@@ -197,11 +197,39 @@ public class MailSender {
       }
       e.printStackTrace();
       throw new Exception(
-          "We are unable to send email at the moment. Error Message: ".concat(e.getMessage()));
+          "We are unable to send email at the moment. Error Message: ".concat(e.getMessage()), e);
     }
   }
 
+
+  private volatile boolean emailSendingBlocked = false;
+
+  private static boolean isNonRetryableMailError(Throwable error) {
+    for (Throwable t = error; t != null; t = t.getCause()) {
+      String name = t.getClass().getName();
+      String msg = t.getMessage();
+      if (name.endsWith("AuthenticationFailedException")
+          || name.endsWith("MailAuthenticationException")
+          || (msg != null
+              && (msg.contains("AuthenticationFailedException")
+                  || msg.contains("Too many login attempts")))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void blockEmailSending(Exception e) {
+    emailSendingBlocked = true;
+    logger.error(
+        "Non-retryable email error. Email scheduler blocked until application restart: "
+            + e.getMessage());
+  }
+
   public void sendEmailContent() {
+    if (emailSendingBlocked) {
+      return;
+    }
 
     try {
       if (Boolean.parseBoolean(
@@ -219,7 +247,11 @@ public class MailSender {
               logger.info(
                   "Error when sending email with ID "
                       + emailContent.getId()
-                      + ": ".concat(e.getMessage()));
+                      + ": ".concat(String.valueOf(e.getMessage())));
+              if (isNonRetryableMailError(e)) {
+                blockEmailSending(e);
+                break;
+              }
               if (e.getMessage() != null
                   && e.getMessage().contains("is not a valid RFC-5321 address")) {
                 MailLog mailLog =
