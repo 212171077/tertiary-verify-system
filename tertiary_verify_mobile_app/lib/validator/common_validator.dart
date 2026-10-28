@@ -30,6 +30,7 @@ class CommonValidator {
   }
 
   static String? validateCellNumber(String? value) {
+    value = value?.trim();
     if (value == null || value.isEmpty) {
       return 'Please enter cell number';
     }

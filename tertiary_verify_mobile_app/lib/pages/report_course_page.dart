@@ -66,7 +66,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   }
 
   Future<void> _submitForm() async {
-    final sessionProvider = Provider.of<SessionProvider>(context);
+    final sessionProvider = Provider.of<SessionProvider>(context, listen: false);
     TertiaryVerifyService.saveStatistic(
         title: 'Report course',
         description: 'Report Course, Submit Button Clicked',
@@ -95,7 +95,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
           instKnownAs: _institution.knownAs,
           courseId: int.parse(courseId),
           courseType: courseType,
-          userCellNumber: _cellController.text,
+          userCellNumber: _cellController.text.trim(),
           courseLevel: courseLevel,
           courseDesc: courseDesc);
 
@@ -196,6 +196,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                     if (_currentPageIndex == 0)
                       TextFormField(
                         controller: _cellController,
+                        keyboardType: TextInputType.phone,
                         decoration: Common.buildInputDecoration(
                             'Cell number', 'Enter cell number'),
                         validator: CommonValidator.validateCellNumber,

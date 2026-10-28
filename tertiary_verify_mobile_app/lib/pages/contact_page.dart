@@ -68,7 +68,7 @@ class _ContactPageState extends State<ContactPage> {
                       keyboardType: TextInputType.phone,
                       validator: CommonValidator.validateCellNumber,
                       onSaved: (value) {
-                        _phone = value!;
+                        _phone = value!.trim();
                       },
                     ),
                     const SizedBox(height: 20),
