@@ -1,0 +1,43 @@
+import { test as base, expect, Page } from '@playwright/test';
+import { MockApi } from './mock-api';
+import { person, Role } from './data';
+
+export const test = base.extend<{ api: MockApi; signIn: (role?: Role) => Promise<void> }>({
+  api: async ({ context, baseURL }, use, info) => {
+    const api = new MockApi();
+    await api.install(context, new URL(baseURL!).origin);
+    await use(api);
+    await info.attach('API calls', { body: JSON.stringify(api.calls.map(({ method, endpoint }) => ({method, endpoint})), null, 2), contentType: 'application/json' });
+    expect(api.unexpected, 'All API calls must be implemented locally').toEqual([]);
+  },
+  signIn: async ({ page, api }, use) => {
+    await use(async (role = 'ADMIN') => {
+      api.role = role;
+      api.user = person(role);
+      await page.goto('/#/login');
+      await page.locator('#input').fill('test');
+      await page.locator('input[type=password]').fill('TestPassword123!');
+      await page.locator('input[type=password]').press('Tab'); // dismiss PrimeNG password-strength overlay
+      await page.getByRole('button', { name: 'SIGN IN' }).click();
+      await expect(page.getByText('REPORTED INSTITUTIONS', { exact: true })).toBeVisible();
+    });
+  },
+  page: async ({ page, api }, use, info) => {
+    const crashes: string[] = [];
+    page.on('pageerror', error => crashes.push(error.message));
+    await use(page);
+    if (info.status !== 'passed') await info.attach('page errors', { body: JSON.stringify(crashes), contentType: 'application/json' });
+    expect(crashes, 'Uncaught browser errors').toEqual([]);
+  },
+});
+export { expect };
+export async function open(page: Page, route: string) { await page.goto('/#/' + route.replace(/^\//, '')); }
+export async function screenshot(page: Page, name: string, info: import('@playwright/test').TestInfo) {
+  // Attach named review evidence to HTML report; failed tests also get automatic traces/screenshots.
+  await info.attach(name, { body: await page.screenshot({ animations: 'disabled', fullPage: true }), contentType: 'image/png' });
+}
+export async function dropdown(page: Page, root: string, text: string) {
+  await page.locator(root).locator('.p-dropdown').click();
+  await page.getByRole('option', { name: text, exact: true }).click();
+}
+export async function confirm(page: Page) { await page.locator('.p-confirm-popup:visible').last().getByRole('button', { name: 'Yes' }).click(); }
