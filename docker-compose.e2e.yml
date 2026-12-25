@@ -1,0 +1,58 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: tertiary_verify_e2e
+      MYSQL_ROOT_PASSWORD: tv_e2e_root_only
+      MYSQL_USER: tv_e2e
+      MYSQL_PASSWORD: tv_e2e_db_only
+      TV_E2E_RUN_ID: ${TV_E2E_RUN_ID:?Run via run-e2e-live-tests.sh}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./e2e-live/mysql/01-guard.sh:/docker-entrypoint-initdb.d/01-guard.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u tv_e2e -ptv_e2e_db_only -D tertiary_verify_e2e -Nse 'SELECT run_id FROM e2e_guard' | grep -Fx \"$$TV_E2E_RUN_ID\""]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    networks: [testnet]
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    ports:
+      - "127.0.0.1:${E2E_MAIL_PORT:-8126}:8025"
+    networks: [testnet]
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.e2e
+      target: backend
+    environment:
+      TV_E2E_RUN_ID: ${TV_E2E_RUN_ID:?Run via run-e2e-live-tests.sh}
+      SPRING_PROFILES_ACTIVE: e2e
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/tertiary_verify_e2e?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: tv_e2e
+      SPRING_DATASOURCE_PASSWORD: tv_e2e_db_only
+      TV_E2E_SMTP_HOST: mailpit
+      TV_E2E_SMTP_PORT: "1025"
+      SERVER_PORT: "8081"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    networks: [testnet]
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.e2e
+      target: web
+    ports:
+      - "127.0.0.1:${E2E_WEB_PORT:-4310}:80"
+    depends_on: [backend]
+    networks: [testnet]
+networks:
+  testnet:
+    # Runtime egress blocked: not even the backend can reach real SMTP or cloud storage.
+    internal: true
+volumes:
+  db-data:

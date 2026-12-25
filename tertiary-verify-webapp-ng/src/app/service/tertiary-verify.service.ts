@@ -2,14 +2,14 @@ import { Injectable } from "@angular/core";
 import { HttpHeaders, HttpClient } from "@angular/common/http";
 import { Observable, BehaviorSubject, switchMap, timer } from "rxjs";
 import { DatePipe } from "@angular/common";
+import { environment } from "../../environments/environment";
 
 @Injectable({
   providedIn: "root",
 })
 
 export class TertiaryVerifyService {
-  //private baseUrl = "http://localhost:8081";
-  private baseUrl="https://tertiaryverify.dedicated.co.za:8082";
+  private baseUrl = environment.apiBaseUrl;
   private tasksPollInterval = 5000; //5 Seconds
   private dashboardPollInterval = 30000; //30 Seconds
   private authHostName = this.baseUrl + "/api/tertiary_verify/auth/";

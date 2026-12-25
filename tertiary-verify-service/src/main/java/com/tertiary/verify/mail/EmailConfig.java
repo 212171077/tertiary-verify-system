@@ -5,6 +5,7 @@ import java.util.Properties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.thymeleaf.templatemode.TemplateMode;
@@ -17,6 +18,7 @@ public class EmailConfig {
   @Autowired private AppConfigRepository repository;
 
   @Bean
+  @Profile("!e2e")
   public JavaMailSender getMailSender() throws Exception {
     JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 

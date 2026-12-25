@@ -1,0 +1,48 @@
+name: Web live integration
+on:
+  pull_request:
+    paths:
+      - 'tertiary-verify-service/**'
+      - 'tertiary-verify-webapp-ng/**'
+      - 'Dockerfile.e2e*'
+      - 'docker-compose.e2e.yml'
+      - 'e2e-live/**'
+      - 'run-e2e-live-tests.sh'
+      - '.github/workflows/web-e2e-live.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'tertiary-verify-service/**'
+      - 'tertiary-verify-webapp-ng/**'
+      - 'Dockerfile.e2e*'
+      - 'docker-compose.e2e.yml'
+      - 'e2e-live/**'
+      - 'run-e2e-live-tests.sh'
+      - '.github/workflows/web-e2e-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tertiary-verify-webapp-ng/package-lock.json
+      - name: Install Playwright dependencies
+        working-directory: tertiary-verify-webapp-ng
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build and test isolated monorepo stack
+        run: ./run-e2e-live-tests.sh --headless
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-integration-results
+          path: test-results/live/
+          retention-days: 14
