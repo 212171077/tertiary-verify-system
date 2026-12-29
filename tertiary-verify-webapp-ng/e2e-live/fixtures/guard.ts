@@ -29,7 +29,7 @@ export function db(query: string): string {
   const {run, project} = environment();
   if (!/^SELECT\s/i.test(query) || /;/.test(query)) throw Error('Only a single SELECT is permitted');
   const result = execFileSync('docker', [
-    'compose','--project-name',project,'--file',resolve(__dirname,'../../../docker-compose.e2e.yml'),
+    'compose','--env-file',resolve(__dirname,'../../../e2e-live/compose.env'),'--project-name',project,'--file',resolve(__dirname,'../../../docker-compose.e2e.yml'),
     'exec','-T','-e','MYSQL_PWD=tv_e2e_reader_only','db',
     'mysql','--batch','--raw','--skip-column-names','-u','tv_e2e_reader','-D','tertiary_verify_e2e',
     '-e',"SELECT CONCAT(DATABASE(), ':', run_id) FROM e2e_guard; "+query,

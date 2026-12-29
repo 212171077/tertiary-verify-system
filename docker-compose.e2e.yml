@@ -18,8 +18,6 @@ services:
     networks: [testnet]
   mailpit:
     image: axllent/mailpit:v1.21.8
-    ports:
-      - "127.0.0.1:${E2E_MAIL_PORT:-8126}:8025"
     networks: [testnet]
   backend:
     build:
@@ -48,11 +46,17 @@ services:
       target: web
     ports:
       - "127.0.0.1:${E2E_WEB_PORT:-4310}:80"
-    depends_on: [backend]
-    networks: [testnet]
+      - "127.0.0.1:${E2E_MAIL_PORT:-8126}:8025"
+    depends_on: [backend, mailpit]
+    # Only the HTTP proxy is dual-homed so the host can reach the published ports.
+    networks: [testnet, host_access]
+    sysctls:
+      net.ipv4.ip_forward: "0"
 networks:
   testnet:
     # Runtime egress blocked: not even the backend can reach real SMTP or cloud storage.
     internal: true
+  host_access:
+    driver: bridge
 volumes:
   db-data:

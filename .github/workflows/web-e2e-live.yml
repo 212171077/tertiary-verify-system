@@ -38,6 +38,8 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - name: Check readiness probe regressions
+        run: node --test e2e-live/wait-ready.test.mjs
       - name: Build and test isolated monorepo stack
         run: ./run-e2e-live-tests.sh --headless
       - uses: actions/upload-artifact@v4
