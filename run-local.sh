@@ -13,7 +13,7 @@ LOCAL_LINE='  private baseUrl="http://localhost:8081";'
 
 MODE="${1:-all}"
 export DB_URL="${DB_URL:-jdbc:mysql://localhost:3306/tertiary_verify_prod}"
-export DB_PASSWORD="${DB_PASSWORD:-}"  # set DB_PASSWORD in your environment
+export DB_PASSWORD="${DB_PASSWORD:-Venus@18}"  # local dev default only
 
 # Creates the database and imports the SQL dump (only if the database is missing).
 # Uses DB_USERNAME (default root) and DB_PASSWORD; override DB_HOST/DB_PORT/DB_NAME if needed.

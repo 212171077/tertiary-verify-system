@@ -14,6 +14,18 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
 
+## Deployment TLS
+
+The root Dockerfile uses `config/cert.pem`, `config/chain.pem`,
+`config/fullchain.pem` (leaf certificate followed by the CA bundle), and
+`config/privkey.pem`; it no longer uses `config-selfsigned/`.
+Spring Boot uses `../tertiary-verify-service/src/main/resources/keystore/keystore.p12`
+with alias `tertiaryverify` and its existing configured password.
+The certificate renewed in October 2026 covers only
+`tertiaryverify.dedicated.co.za` and expires on 9 May 2027.
+Keep private keys and keystores out of commits. Rebuild and redeploy the
+container, or repackage and restart standalone services, after renewal.
+
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
