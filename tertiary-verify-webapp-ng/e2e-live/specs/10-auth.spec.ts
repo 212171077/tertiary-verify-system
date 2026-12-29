@@ -37,6 +37,9 @@ test('role-based API enforcement with actual signed tokens',async({request})=>{
 });
 test('first login changes password in real backend',async({page,request},info)=>{
   const alias='first-'+info.project.name;
+  const recipient=email(alias);
+  const firstLoginCount=(required:boolean)=>db('SELECT COUNT(*) FROM users WHERE email='+sql(recipient)+' AND change_password = '+(required?'TRUE':'FALSE'));
+  expect(firstLoginCount(true),'Fixture requires a first-login password change').toBe('1');
   await open(page,'login');
   await page.locator('#input').fill(email(alias));
   await page.locator('input[type=password]').fill(password);
@@ -48,17 +51,19 @@ test('first login changes password in real backend',async({page,request},info)=>
   await page.locator('input[type=password]').nth(1).press('Tab');
   await page.getByRole('button',{name:'SUBMIT'}).click();
   await expect(page.getByText('REPORTED INSTITUTIONS',{exact:true})).toBeVisible();
-  expect(db('SELECT change_password FROM users WHERE email='+sql(email(alias)))).toBe('0');
+  await expect.poll(()=>firstLoginCount(false),{message:'Persisted first-login flag is false'}).toBe('1');
   const old=await request.post('/api/tertiary_verify/auth/login',{data:{username:email(alias),password}});
   expect(old.status()).toBe(401);
   const fresh=await loginApi(request,alias,'ChangedPassword123@');expect(fresh.changePassword).toBe(false);
-  await expect.poll(()=>mailCount(email(alias),'Password Updated Successfully'),{timeout:30_000}).toBeGreaterThan(0);
+  await expect.poll(()=>mailCount(recipient,'Password Updated Successfully'),{timeout:30_000}).toBeGreaterThan(0);
 });
 test('password reset changes database and sends real captured email',async({page,request},info)=>{
   const alias='reset-'+info.project.name;
   const recipient=email(alias);
   const id=info.project.name==='desktop'?'9001010000050':'9001010000060';
   const before=db('SELECT password FROM users WHERE email='+sql(recipient));
+  expect(before,'Existing fixture password hash').not.toBe('');
+  expect(db('SELECT COUNT(*) FROM users WHERE email='+sql(recipient)+' AND change_password = FALSE')).toBe('1');
   await open(page,'login?dispaly-form=forgot-password');
   await page.locator('#email').fill(recipient);
   await page.locator('input[type=number]').fill(id);
@@ -66,12 +71,19 @@ test('password reset changes database and sends real captured email',async({page
   const response=page.waitForResponse(r=>r.url().endsWith('/auth/forgot_password')&&r.request().method()==='POST');
   await page.getByRole('button',{name:'SUBMIT'}).click();
   expect((await response).status()).toBe(200);
-  await expect.poll(()=>db('SELECT password FROM users WHERE email='+sql(recipient))).not.toBe(before);
-  expect(db('SELECT change_password FROM users WHERE email='+sql(recipient))).toBe('1');
+  // MySQL BIT(1) is returned as binary by the raw CLI; count an actual TRUE row.
+  // A missing or NULL flag must not be treated as false, and an empty hash cannot pass.
+  await expect.poll(()=>{
+    const updated=db('SELECT password FROM users WHERE email='+sql(recipient));
+    return updated.length>0 && updated!==before;
+  }).toBe(true);
+  await expect.poll(()=>db('SELECT COUNT(*) FROM users WHERE email='+sql(recipient)+' AND change_password = TRUE'),{message:'Password reset requires change on next login'}).toBe('1');
   await expect.poll(()=>mailCount(recipient,'New Password for Your Account'),{timeout:30_000}).toBeGreaterThan(0);
   const msg=await findMail(recipient,'New Password for Your Account');
   const newPass=(msg?.HTML||'').match(/New Password:<\/strong>\s*([^<]+)<\/li>/i)?.[1]?.trim();
   expect(newPass,'Mailpit captured the generated synthetic temporary password').toBeTruthy();
+  const old=await request.post('/api/tertiary_verify/auth/login',{data:{username:recipient,password}});
+  expect(old.status()).toBe(401);
   const session=await loginApi(request,alias,newPass);
   expect(session.changePassword).toBe(true);
 });

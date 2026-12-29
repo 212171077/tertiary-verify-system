@@ -1,4 +1,5 @@
 import { test, expect, open, dropdown, confirm, screenshot } from '../fixtures/test';
+import { refreshInstitutionRow } from '../fixtures/institution-directory';
 
 test('register institution and reload the list with saved data', async ({ page, signIn, api }, info) => {
   await signIn();
@@ -145,4 +146,24 @@ test('notification opens assigned verification task',async({page,signIn,api})=>{
   await page.locator('.layout-topbar-icon:has(.pi-bell)').click();
   await page.getByText('Complete test verification',{exact:true}).click();
   await expect(page.locator('#institutionName')).toHaveValue('Test College Alpha');
+});
+
+// Regression: a cached first directory response does not include the just-created
+// institution. The actual Angular table still has to display the subsequent result.
+test('directory refresh waits for a newly persisted institution before filtering', async ({page, signIn, api}) => {
+  await signIn();
+  await open(page, 'pages/institution-registration');
+  await expect(page.getByText('Test College Alpha', {exact:true})).toBeVisible();
+  const record = {...api.institutions[0], id:101, uuid:'delayed-institution', institutionName:'Delayed College', accreditationNumber:'DELAYED-101'};
+  let requests=0;
+  await page.route('**/find_all_institution_details', async route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    requests++;
+    // First GET simulates the stale list; the second exposes the persisted record.
+    const records = requests === 1 ? api.institutions : [...api.institutions, record];
+    await route.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type'}, body:JSON.stringify(records)});
+  });
+  const row = await refreshInstitutionRow(page, record.id, record.institutionName);
+  await expect(row.getByText(record.institutionName, {exact:true})).toBeVisible();
+  expect(requests).toBeGreaterThanOrEqual(2);
 });

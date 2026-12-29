@@ -1,5 +1,6 @@
 import { test, expect, open, select, confirm, db, sql, mailCount, screenshot, loginApi, getApi, postApi } from '../fixtures/test';
-import {Page, TestInfo, APIRequestContext} from '@playwright/test';
+import {Page, TestInfo} from '@playwright/test';
+import {refreshInstitutionRow} from '../../e2e/fixtures/institution-directory';
 
 async function completeWizard(page:Page,name:string,accreditation:string,info:TestInfo) {
   await open(page,'pages/institution-registration');
@@ -12,16 +13,17 @@ async function completeWizard(page:Page,name:string,accreditation:string,info:Te
   await dialog.locator('#contactNumber').fill('0110000000');
   await dialog.locator('#alternativeContactNumber').fill('0710000000');
   await dialog.locator('#email').fill(accreditation.toLowerCase()+'@example.invalid');
+  const registration=page.waitForResponse(r=>r.url().endsWith('/register_institution') && r.request().method()==='POST');
   await dialog.getByRole('button',{name:'Save'}).click();
-  // Registration is asynchronous; verify DB persistence rather than trusting the toast.
+  expect((await registration).status()).toBe(200);
+  await expect(dialog).toBeHidden();
+  // Registration is asynchronous. Wait for both persistence and task creation
+  // before fetching the directory so the cache eviction can complete.
   await expect.poll(()=>db('SELECT COUNT(*) FROM institution WHERE accreditation_number='+sql(accreditation)),{timeout:30_000}).toBe('1');
-  await page.reload();
-  const search=page.getByPlaceholder('Search Keyword');
-  await search.fill(name);
-  const row=page.locator('tbody tr').filter({hasText:name});
-  await expect(row).toBeVisible();
-  const instId=db('SELECT id FROM institution WHERE accreditation_number='+sql(accreditation));
-  await expect.poll(()=>db('SELECT COUNT(*) FROM task WHERE class_id='+Number(instId)+' AND completed=0')).toBe('1');
+  const instId=Number(db('SELECT id FROM institution WHERE accreditation_number='+sql(accreditation)));
+  expect(instId).toBeGreaterThan(0);
+  await expect.poll(()=>db('SELECT COUNT(*) FROM task WHERE class_id='+instId+' AND completed=0'),{timeout:30_000}).toBe('1');
+  const row=await refreshInstitutionRow(page,instId,name);
   await row.locator('button:has(.pi-database)').click();
   await expect(page.locator('#institutionName')).toHaveValue(name);
   await page.getByRole('button',{name:'Next Page'}).click();
@@ -102,9 +104,7 @@ test('incomplete institution cannot be submitted; protected API removal persists
   expect(invalid.status()).toBe(400);
   expect(db('SELECT status FROM institution WHERE id='+id)).toBe('7');
   await signIn('admin');await open(page,'pages/institution-registration');
-  await page.getByPlaceholder('Search Keyword').fill(name);
-  const row=page.locator('tbody tr').filter({hasText:name});
-  await expect(row).toBeVisible();
+  const row=await refreshInstitutionRow(page,id,name);
   // Verify the actual protected endpoint and the resulting UI after refresh.
   // The existing duplicate PrimeNG confirmation popup defect can swallow pointer actions.
   const deletion=await request.delete('/api/tertiary_verify/delete_institution/'+id,{headers:{Authorization:'Bearer '+session.token}});
