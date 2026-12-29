@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <style>
     .profile-image {
         border: 4px solid #ccc;
@@ -40,8 +41,8 @@
         showEffect="fade" [style]="{width: '20vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
 
         <div class="card flex justify-content-center" style="width: 100%;">
-            <p-calendar styleClass="width: 100%;" [(ngModel)]="startDate" [showIcon]="true" [touchUI]="true"
-                [readonlyInput]="true"></p-calendar>
+            <p-datepicker styleClass="width: 100%;" [(ngModel)]="startDate" [showIcon]="true" [touchUI]="true"
+                [readonlyInput]="true"></p-datepicker>
         </div>
 
         <ng-template pTemplate="footer">
@@ -96,10 +97,10 @@
 
             <div class="field col">
                 <label for="institutionType">Type of institution</label>
-                <p-dropdown id="institutionType" [options]="manageInstDetails.institutionTypeList"
+                <p-select id="institutionType" [options]="manageInstDetails.institutionTypeList"
                     placeholder="Select the type of institution" optionLabel="option" [filter]="true" filterBy="option"
                     [showClear]="true" [(ngModel)]="updateInstDetails.institutionType"
-                    [formControl]="institutionTypeControl"></p-dropdown>
+                    [formControl]="institutionTypeControl"></p-select>
 
                 <div *ngIf="institutionTypeControl.invalid && institutionTypeControl.touched" class="text-danger">
                     <small *ngIf="institutionTypeControl.errors?.required" class="error-message">
@@ -194,13 +195,13 @@
         <div class="p-fluid p-formgrid grid">
             <div class="field col-12 md:col-3">
                 <label htmlFor="state">Accreditation start date</label>
-                <p-calendar styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationStartDate"
-                    [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-calendar>
+                <p-datepicker styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationStartDate"
+                    [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-datepicker>
             </div>
             <div class="field col-12 md:col-3">
                 <label htmlFor="zip">Accreditation end date</label>
-                <p-calendar styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationEndDate"
-                    [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-calendar>
+                <p-datepicker styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationEndDate"
+                    [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-datepicker>
             </div>
 
             <div class="field col">
@@ -226,7 +227,6 @@
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
                 (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event)" class="p-button-danger mr-2 mb-2"></button>
         </span>

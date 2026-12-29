@@ -4,6 +4,7 @@ import {Product} from '../domain/product';
 import {ProductService} from '../service/productservice';
 
 @Component({
+    standalone: false,
     templateUrl: './listdemo.component.html',
     styleUrls: ['../../../assets/demo/badges.scss']
 

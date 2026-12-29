@@ -3,6 +3,7 @@ import { ConfirmationService, MessageService } from "primeng/api";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
+    standalone: false,
   selector: "app-all-reported-institutions",
   templateUrl: "./all-reported-institutions.component.html",
   providers: [MessageService, ConfirmationService],

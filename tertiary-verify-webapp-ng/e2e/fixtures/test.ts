@@ -37,7 +37,7 @@ export async function screenshot(page: Page, name: string, info: import('@playwr
   await info.attach(name, { body: await page.screenshot({ animations: 'disabled', fullPage: true }), contentType: 'image/png' });
 }
 export async function dropdown(page: Page, root: string, text: string) {
-  await page.locator(root).locator('.p-dropdown').click();
+  await page.locator(root).getByRole('combobox').click();
   await page.getByRole('option', { name: text, exact: true }).click();
 }
-export async function confirm(page: Page) { await page.locator('.p-confirm-popup:visible').last().getByRole('button', { name: 'Yes' }).click(); }
+export async function confirm(page: Page) { await page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'Yes' }).click(); }

@@ -29,7 +29,7 @@ for(const spec of editors) {
     const inputs=form.locator('input[pinputtext]');
     for(let i=0;i<values.length;i++) await inputs.nth(i).fill(values[i]);
     if('choices' in spec) for(let i=0;i<spec.choices.length;i++){
-      await form.locator('p-dropdown .p-dropdown').nth(i).click();
+      await form.locator('p-select').nth(i).click();
       await page.getByRole('option',{name:spec.choices[i],exact:true}).click();
     }
     await submit.click();
@@ -47,7 +47,7 @@ for(const spec of editors) {
     await expect.poll(()=>db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(revised)+" AND deleted=0")).toBe('1');
     expect(db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(name)+" AND deleted=0")).toBe('0');
     if(spec.route==='titles') await screenshot(page,'live-lookup',info);
-    // Use a single confirmation to avoid the existing duplicate-popup cancel defect.
+    // Confirm a real soft-delete from the loaded table.
     await row.locator('button:has(.pi-trash)').click();
     await confirm(page);
     await expect(row).toHaveCount(0);

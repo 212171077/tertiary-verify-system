@@ -7,6 +7,7 @@ import {MenuService} from './app.menu.service';
 import {AppMainComponent} from './app.main.component';
 
 @Component({
+    standalone: false,
     /* tslint:disable:component-selector */
     selector: '[app-menuitem]',
     /* tslint:enable:component-selector */

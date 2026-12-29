@@ -6,6 +6,7 @@ import { TertiaryVerifyService } from "./service/tertiary-verify.service";
 import { SessionService } from "./service/session.service";
 
 @Component({
+    standalone: false,
   selector: "app-topbar",
   templateUrl: "./app.topbar.component.html",
 })

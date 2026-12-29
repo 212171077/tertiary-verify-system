@@ -7,6 +7,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-confirm-institution-details",
   templateUrl: "./confirm-institution-details.component.html",
   styleUrls: ["../../../../assets/demo/badges.scss"],
@@ -126,7 +127,7 @@ export class ConfirmInstitutionDetailsComponent {
    
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure you want submit the institution details for verification?",
       accept: () => {
         this.confirmLoading = true;

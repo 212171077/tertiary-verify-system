@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
+    standalone: false,
   templateUrl: './blocks.component.html'
 })
 export class BlocksComponent{

@@ -1,11 +1,12 @@
 import { Component, OnInit } from "@angular/core";
-import { PrimeNGConfig } from "primeng/api";
+import { PrimeNG } from "primeng/config";
 import { SessionService } from "./service/session.service";
 import { Router } from "@angular/router";
 import { TertiaryVerifyService } from "./service/tertiary-verify.service";
 import { LoginResponse } from "./model/LoginResponse";
 
 @Component({
+    standalone: false,
   selector: "app-root",
   templateUrl: "./app.component.html",
 })
@@ -31,14 +32,14 @@ export class AppComponent implements OnInit {
   intervalId: any;
 
   constructor(
-    private primengConfig: PrimeNGConfig,
+    private primengConfig: PrimeNG,
     private sessionService: SessionService,
     private router: Router,
     private tertiaryVerifyService: TertiaryVerifyService
   ) {}
 
   ngOnInit() {
-    this.primengConfig.ripple = true;
+    this.primengConfig.ripple.set(true);
 
     this.sessionService
       .getTokenExpiredObservable()

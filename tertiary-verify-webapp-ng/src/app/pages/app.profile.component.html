@@ -294,8 +294,8 @@
 
         <div class="field col-12 md:col-6">
             <label for="profileGender">Gender</label>
-            <p-dropdown id="profileGender" [options]="userDetails.genders" [(ngModel)]="profileDraft.gender"
-                optionLabel="option" [formControl]="genderControl"></p-dropdown>
+            <p-select id="profileGender" [options]="userDetails.genders" [(ngModel)]="profileDraft.gender"
+                optionLabel="option" [formControl]="genderControl"></p-select>
             <small *ngIf="genderControl.invalid && genderControl.touched" class="error-message">
                 Please select your gender.
             </small>
@@ -303,8 +303,8 @@
 
         <div class="field col-12 md:col-6">
             <label for="profileTitle">Title</label>
-            <p-dropdown id="profileTitle" [options]="userDetails.titles" [(ngModel)]="profileDraft.title"
-                optionLabel="option" [formControl]="titleControl"></p-dropdown>
+            <p-select id="profileTitle" [options]="userDetails.titles" [(ngModel)]="profileDraft.title"
+                optionLabel="option" [formControl]="titleControl"></p-select>
             <small *ngIf="titleControl.invalid && titleControl.touched" class="error-message">
                 Please select your title.
             </small>

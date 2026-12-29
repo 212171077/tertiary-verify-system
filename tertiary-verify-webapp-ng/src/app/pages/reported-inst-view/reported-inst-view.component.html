@@ -232,8 +232,8 @@
                     <div class="p-formgrid grid">
                         <div class="field col">
                             <label>Select status</label>
-                            <p-dropdown [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select a City"
-                                [showClear]="true"></p-dropdown>
+                            <p-select [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select a City"
+                                [showClear]="true"></p-select>
                         </div>
                         <div class="field col">
 
@@ -243,7 +243,7 @@
                     <div class="p-formgrid grid">
                         <div class="field col">
                             <label>Investigation Feedback</label>
-                            <textarea [(ngModel)]="feedbackDetails" rows="8" pInputTextarea
+                            <textarea [(ngModel)]="feedbackDetails" rows="8" pTextarea
                                 placeholder="Enter your feedback"></textarea>
                         </div>
                     </div>

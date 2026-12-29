@@ -59,7 +59,7 @@ started=1
 echo "Waiting for seeded application and Mailpit readiness..."
 node e2e-live/wait-ready.mjs 2>&1 | tee "$logdir/readiness.log"
 cd tertiary-verify-webapp-ng
-if [[ ! -x node_modules/.bin/playwright ]]; then npm ci; fi
+node e2e/ensure-deps.mjs
 if [[ -z "${E2E_CHROMIUM_EXECUTABLE:-}" ]]; then npx playwright install chromium; fi
 set +e
 npx playwright test --config e2e-live/playwright.live.config.ts "${args[@]}"

@@ -8,6 +8,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-institution-registration",
   templateUrl: "./institution-registration.component.html",
   styleUrls: ["../../../assets/demo/badges.scss"],
@@ -86,7 +87,7 @@ export class InstitutionRegistrationComponent {
   deleteData(event: Event, data: any) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this institution?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
@@ -127,7 +128,7 @@ export class InstitutionRegistrationComponent {
     console.info("Discard Data...");
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want discard the changes?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

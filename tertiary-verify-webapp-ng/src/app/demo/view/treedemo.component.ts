@@ -3,6 +3,7 @@ import {NodeService} from '../service/nodeservice';
 import {TreeNode} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './treedemo.component.html'
 })
 export class TreeDemoComponent implements OnInit {

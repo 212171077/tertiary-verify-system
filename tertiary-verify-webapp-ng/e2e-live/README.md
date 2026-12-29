@@ -4,7 +4,7 @@ This suite tests the actual Angular app, Spring Boot 2.2 / Java 8 backend, MySQL
 
 ## Run locally
 
-Prerequisites: Docker Engine with Docker Compose v2, Node 20+, free loopback ports 4310 (web) and 8126 (Mailpit), and Playwright's Chromium system dependencies (`npx playwright install --with-deps chromium` from the web directory if needed).
+Prerequisites: Docker Engine with Docker Compose v2, Node 22.22.2+ on the 22.x release line (or supported Node 24), free loopback ports 4310 (web) and 8126 (Mailpit), and Playwright's Chromium system dependencies (`npx playwright install --with-deps chromium` from the web directory if needed).
 
 From the **repository root**:
 
@@ -57,3 +57,5 @@ The UI-only suite also covers legacy template routes and documented UI defects. 
 GitHub Actions runs this separately from the mock suite on pull requests, master pushes and manual dispatch. Never point the script at a running development or production container. If the local Docker daemon is stopped, the runner fails before creating or deleting anything.
 
 The readiness probe checks the Nginx proxy, seeded Spring run/database marker, and Mailpit API separately. On a failure, the runner prints container status and recent stack logs before cleanup. Set `E2E_READY_TIMEOUT_SECONDS=300` for a slow machine (15–600 seconds). To run the readiness regression tests without Docker: `node --test e2e-live/wait-ready.test.mjs`.
+
+The web package uses the security-patched Angular 20 / PrimeNG 20 stack shared with School Verify. Both Docker images and host test setup use Node 22; the runners reinstall dependencies when the package manifest or lockfile changes. Run `npm audit` from the web directory to verify the dependency audit.

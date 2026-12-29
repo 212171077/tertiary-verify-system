@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
+    standalone: false,
   selector: 'app-confirmation',
   template: `
   <div class="flex flex-column align-items-center justify-content-center h-full py-5 px-3">

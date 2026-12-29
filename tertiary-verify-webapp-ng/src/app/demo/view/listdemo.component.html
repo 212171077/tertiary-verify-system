@@ -5,7 +5,7 @@
 			<p-dataView #dv [value]="products" [paginator]="true" [rows]="9" filterBy="name" [sortField]="sortField" [sortOrder]="sortOrder" layout="grid">
 				<ng-template pTemplate="header">
 					<div class="grid grid-nogutter flex-column md:flex-row justify-content-between">
-						<p-dropdown [options]="sortOptions" [(ngModel)]="sortKey" placeholder="Sort By Price" (onChange)="onSortChange($event)"></p-dropdown>
+						<p-select [options]="sortOptions" [(ngModel)]="sortKey" placeholder="Sort By Price" (onChange)="onSortChange($event)"></p-select>
 						<span class="p-input-icon-left mb-2 md:mb-0">
                             <i class="pi pi-search"></i>
                             <input type="search" pInputText placeholder="Search by Name" (input)="dv.filter($event.target.value)">
@@ -14,8 +14,8 @@
 					</div>
 				</ng-template>
 
-				<ng-template let-product pTemplate="listItem">
-					<div class="col-12">
+				<ng-template let-products pTemplate="listItem">
+					<div class="col-12" *ngFor="let product of products">
 						<div class="flex flex-column md:flex-row align-items-center p-3 w-full">
 							<img [src]="'assets/demo/images/product/' + product.image" [alt]="product.name" class="my-4 md:my-0 w-9 md:w-10rem shadow-2 mr-5"/>
 							<div class="flex-1 text-center md:text-left">
@@ -36,8 +36,9 @@
 					</div>
 				</ng-template>
 
-				<ng-template let-product pTemplate="gridItem">
-					<div class="col-12 md:col-4">
+				<ng-template let-products pTemplate="gridItem">
+					<div class="grid grid-nogutter" >
+					<div class="col-12 md:col-4" *ngFor="let product of products">
 						<div class="card m-3 border-1 surface-border">
 							<div class="flex align-items-center justify-content-between">
 								<div class="flex align-items-center">
@@ -58,6 +59,7 @@
 							</div>
 						</div>
 					</div>
+					</div>
 				</ng-template>
 			</p-dataView>
 		</div>
@@ -66,8 +68,7 @@
 	<div class="col-12 lg:col-8">
 		<div class="card">
 			<h5>PickList</h5>
-			<p-pickList [source]="sourceCities" [target]="targetCities" sourceHeader="From" targetHeader="To" dragdrop="true"
-						[responsive]="true" [sourceStyle]="{'height':'250px'}" [targetStyle]="{'height':'250px'}">
+			<p-pickList [source]="sourceCities" [target]="targetCities" sourceHeader="From" targetHeader="To" dragdrop="true" [sourceStyle]="{'height':'250px'}" [targetStyle]="{'height':'250px'}">
 				<ng-template let-city pTemplate="item">
 					<div>{{city.name}}</div>
 				</ng-template>

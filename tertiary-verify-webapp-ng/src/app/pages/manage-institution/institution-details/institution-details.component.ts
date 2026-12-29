@@ -22,6 +22,7 @@ function validLinkOrEmpty(control: FormControl) {
 }
 
 @Component({
+    standalone: false,
   selector: "app-institution-details",
   templateUrl: "./institution-details.component.html",
   providers: [MessageService, ConfirmationService],
@@ -378,7 +379,7 @@ export class InstitutionDetailsComponent {
     console.info("Discard Data...");
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want discard the changes?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

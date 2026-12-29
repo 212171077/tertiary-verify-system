@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <app-lookup-menu></app-lookup-menu>
 <div class="grid"  id="mainForm">
     <p-toast key="tst" [baseZIndex]="99999"></p-toast>
@@ -33,7 +34,6 @@
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
                             icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
                             [disabled]="descControl.invalid"></button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
                             icon="pi pi-times" (click)="clearData()" class="p-button-primary mr-2 mb-2"></button>
                     </span>
@@ -103,7 +103,6 @@
                             <p-toast></p-toast>
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
 
                             <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteData($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>

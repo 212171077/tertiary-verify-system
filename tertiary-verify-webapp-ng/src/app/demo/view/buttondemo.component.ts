@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {MenuItem} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './buttondemo.component.html'
 })
 export class ButtonDemoComponent implements OnInit {

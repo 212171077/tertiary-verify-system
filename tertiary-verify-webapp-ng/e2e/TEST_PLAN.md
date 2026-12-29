@@ -20,9 +20,9 @@ Follow the Poultry Pal convention: expected-failure tests assert correct behavio
 | ID | Existing defect | Evidence / desired outcome |
 |---|---|---|
 | TV-001 | Password recovery success message is not visible on the recovery form | Real UI invokes forgot_password and receives success, but successMssg is rendered only inside the sign-in branch. Show the outcome on the active form. |
-| TV-002 | Repeated confirmation popup instances use the same key | Deleting a lookup can show several Yes/No overlays simultaneously. One action should create exactly one confirmation. CRUD scenarios dismiss or reload before reconfirming, not force-click through UI. |
+| TV-002 (resolved) | Repeated confirmation popup instances used the same key | One shared confirmation popup per page; tests now require a single overlay and cancel/reconfirm without a reload. |
 | TV-003 | Event/faculty deletion appears successful even though no DELETE is sent | Both handlers show a deleted toast, but leave the record in the table and do not call their backend delete endpoints. Implement persistence and verify server errors. |
-| TV-004 | The password-strength popup obstructs the Sign In button on mobile | After typing the password, the overlay intercepts the click. A user should be able to click Sign In directly. Other mobile tests dismiss the overlay by keyboard Tab (normal blur), not by force-clicking. |
+| TV-004 (resolved) | The password-strength popup obstructed Sign In on mobile | PrimeNG 20 popup no longer intercepts the Sign In control in the desktop/mobile regression; test now requires a normal pointer action. |
 
 Candidate TV-005 (intermittent, investigate separately): the final institution submit confirmation clipped outside the mobile viewport and intercepted a pointer click during one full wizard run. A direct-route geometry check did not reproduce it consistently. Wizard submission is tested via native keyboard activation on mobile; no expected-failure marker is used for this candidate.
 

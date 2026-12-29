@@ -2,6 +2,7 @@ import { Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './menus.component.html',
     encapsulation: ViewEncapsulation.None
 })

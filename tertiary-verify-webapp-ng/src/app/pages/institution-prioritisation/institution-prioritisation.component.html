@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <style>
     .green-text {
         color: green;
@@ -149,12 +150,11 @@
                 <ng-template pTemplate="footer">
                     <span class="button-container">
                         <p-toast></p-toast>
-                        <p-button styleClass="p-button-lg p-button-success p-button-raised" label="APPROVE"
+                        <p-button styleClass="p-button-lg p-button-success p-button-raised" label="APPROVE" ariaLabel="APPROVE"
                             icon="pi pi-save" (click)="approveInstPrioritisation($event)"
                             class="p-button-success mr-2 mb-2"></p-button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
 
-                        <p-button styleClass="p-button-lg p-button-danger p-button-raised" label="REJECT"
+                        <p-button styleClass="p-button-lg p-button-danger p-button-raised" label="REJECT" ariaLabel="REJECT"
                             icon="pi pi-save" (click)="rejectInstPrioritisation($event)"
                             class="p-button-success mr-2 mb-2"></p-button>
                     </span>

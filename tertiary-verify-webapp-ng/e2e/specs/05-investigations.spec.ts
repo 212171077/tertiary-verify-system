@@ -22,7 +22,7 @@ test('investigator validates and submits feedback',async({page,signIn,api},info)
   const dialog=page.getByRole('dialog');
   await dialog.getByRole('button',{name:'Submit'}).click();
   await expect(page.getByText('Please enter feedback details')).toBeVisible();
-  await dialog.locator('.p-dropdown').click();
+  await dialog.locator('.p-select').click();
   await page.getByRole('option',{name:'Under Investigation'}).click();
   await dialog.getByPlaceholder('Enter your feedback').fill('Test investigation complete');
   await screenshot(page,'investigation-feedback',info);

@@ -13,9 +13,9 @@ test('user list, filtering, and role editor', async ({page, signIn, api}, info) 
   await row.locator('button:has(.pi-search-plus)').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await dialog.locator('.p-picklist-source .p-picklist-item').filter({hasText:'INV'}).click();
-  await dialog.locator('button:has(.pi-angle-right)').click();
-  await expect(dialog.locator('.p-picklist-target .p-picklist-item').filter({hasText:'INV'})).toBeVisible();
+  await dialog.locator('.p-picklist-source-list-container .p-listbox-option').filter({hasText:'INV'}).click();
+  await dialog.getByRole('button',{name:'Move to Target',exact:true}).click();
+  await expect(dialog.locator('.p-picklist-target-list-container .p-listbox-option').filter({hasText:'INV'})).toBeVisible();
   await screenshot(page,'user-roles',info);
   await dialog.getByRole('button',{name:'Save'}).click();
   await expect.poll(() => api.calls.find(c=>c.endpoint==='user/update_user_roles')?.body.roleIds).toEqual([2,3]);
@@ -82,14 +82,14 @@ test('administrator creates a user and confirms removal',async({page,signIn,api}
   await signIn();
   await open(page,'pages/users');
   const form=page.locator('#mainForm');
-  const fields=form.locator('input[pinputtext]:not(.p-dropdown-filter)');
+  const fields=form.locator('input[pinputtext]:not(.p-select-filter)');
   const submit=form.getByRole('button',{name:'Submit'});
   await expect(submit).toBeDisabled();
   await fields.nth(0).fill('Automation');
   await fields.nth(1).fill('Tester');
-  await page.locator('#title .p-dropdown').click();
+  await page.locator('#title').getByRole('combobox').click();
   await page.getByRole('option',{name:'Test Title'}).click();
-  await page.locator('#gender .p-dropdown').click();
+  await page.locator('#gender').getByRole('combobox').click();
   await page.getByRole('option',{name:'Test Gender'}).click();
   // Synthetic ID, generated with Luhn check digit from non-real fixture digits.
   const prefix='000101000000';
@@ -105,6 +105,6 @@ test('administrator creates a user and confirms removal',async({page,signIn,api}
   await expect(row).toBeVisible();
   expect(api.calls.find(c=>c.endpoint==='user/register_user')?.body).toMatchObject({name:'Automation',surname:'Tester',email:'automation@example.invalid'});
   await row.locator('button:has(.pi-trash)').click();
-  await page.locator('.p-confirm-popup:visible').last().getByRole('button',{name:'Yes'}).click();
+  await page.locator('.p-confirmpopup:visible').last().getByRole('button',{name:'Yes'}).click();
   await expect(row).toHaveCount(0);
 });

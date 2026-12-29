@@ -7,6 +7,7 @@ import { DropDown } from "../model/DropDown";
 import { TertiaryVerifyService } from "../service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-profile",
   templateUrl: "./app.profile.component.html",
   providers: [MessageService],

@@ -9,16 +9,16 @@
             </div>
             <div class="field">
                 <label for="autocomplete">AutoComplete</label>
-                <p-autoComplete inputId="autocomplete" [(ngModel)]="value1" [suggestions]="filteredCountries" (completeMethod)="searchCountry($event)" field="name" class="ng-invalid ng-dirty"></p-autoComplete>
+                <p-autoComplete inputId="autocomplete" [(ngModel)]="value1" [suggestions]="filteredCountries" (completeMethod)="searchCountry($event)" optionLabel="name" class="ng-invalid ng-dirty"></p-autoComplete>
 
             </div>
             <div class="field">
                 <label for="calendar">Calendar</label>
-                <p-calendar inputId="calendar" [(ngModel)]="value2" class="ng-invalid ng-dirty" [showIcon]="true"></p-calendar>
+                <p-datepicker inputId="calendar" [(ngModel)]="value2" class="ng-invalid ng-dirty" [showIcon]="true"></p-datepicker>
             </div>
             <div class="field">
                 <label for="chips">Chips</label>
-                <p-chips inputId="chips" [(ngModel)]="value3" class="ng-invalid ng-dirty"></p-chips>
+                <p-autocomplete inputId="chips" [(ngModel)]="value3" class="ng-invalid ng-dirty" [multiple]="true" [typeahead]="false"></p-autocomplete>
             </div>
             <div class="field">
                 <label for="password">Password</label>
@@ -37,7 +37,7 @@
             </div>
             <div class="field">
                 <label for="dropdown">Dropdown</label>
-                <p-dropdown inputId="dropdown" [autoDisplayFirst]="false" [options]="cities" [(ngModel)]="value9" optionLabel="name" class="ng-invalid ng-dirty"></p-dropdown>
+                <p-select inputId="dropdown" [options]="cities" [(ngModel)]="value9" optionLabel="name" class="ng-invalid ng-dirty"></p-select>
             </div>
             <div class="field">
                 <label for="multiselect">MultiSelect</label>
@@ -45,7 +45,7 @@
             </div>
             <div class="field">
                 <label for="textarea">Textarea</label>
-                <textarea inputId="textarea" rows="3" cols="30" [(ngModel)]="value4" pInputTextarea class="ng-invalid ng-dirty"></textarea>
+                <textarea inputId="textarea" rows="3" cols="30" [(ngModel)]="value4" pTextarea class="ng-invalid ng-dirty"></textarea>
             </div>
         </div>
     </div>

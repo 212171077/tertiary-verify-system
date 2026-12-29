@@ -3,6 +3,7 @@ import {CountryService} from '../service/countryservice';
 import {SelectItem} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './inputdemo.component.html',
     styles: [`:host ::ng-deep .p-multiselect {
 		min-width: 15rem;

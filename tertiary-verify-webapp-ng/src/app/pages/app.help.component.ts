@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
+    standalone: false,
     templateUrl: './app.help.component.html',
 })
 export class AppHelpComponent {

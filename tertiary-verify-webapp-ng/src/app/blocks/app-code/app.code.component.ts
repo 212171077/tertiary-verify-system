@@ -2,6 +2,7 @@ import { Component, ElementRef, AfterViewInit, Input, NgModule, ViewChild } from
 import { CommonModule } from '@angular/common';
 
 @Component({
+    standalone: false,
     selector: 'app-code',
     template: `
         <pre [ngClass]="'language-' + lang"><code #code><ng-content></ng-content>

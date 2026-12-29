@@ -7,6 +7,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-pending-approval-view",
   templateUrl: "./pending-approval-view.component.html",
   providers: [MessageService, ConfirmationService],
@@ -154,7 +155,7 @@ export class PendingApprovalViewComponent {
 
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message:
         "Are you sure the institution details have been accurately verified, and you wish to grant approval to this institution?",
         icon: "pi pi-exclamation-triangle",
@@ -220,7 +221,7 @@ export class PendingApprovalViewComponent {
     } else {
       this.confirmationService.confirm({
         key: "confirm2",
-        target: event.target,
+        target: event.currentTarget as EventTarget,
         message:
           "Are you sure the institution details have been accurately verified, and you wish to reject this institution?",
         accept: () => {

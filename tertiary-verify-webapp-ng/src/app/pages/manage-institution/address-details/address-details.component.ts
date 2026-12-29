@@ -9,6 +9,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-address-details",
   templateUrl: "./address-details.component.html",
   providers: [MessageService, ConfirmationService],
@@ -155,7 +156,7 @@ export class AddressDetailsComponent implements OnInit {
     console.info("Discard Data...");
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want discard the changes?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
@@ -256,7 +257,7 @@ export class AddressDetailsComponent implements OnInit {
   deleteAddress(event: Event, data: any) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message:
         "Only address that are not linked to a course can be deleted. Are you sure that you want delete this address?",
       icon: "pi pi-exclamation-triangle",

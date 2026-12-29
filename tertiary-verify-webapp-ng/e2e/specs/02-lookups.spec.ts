@@ -25,7 +25,7 @@ for (const spec of lookupSpec) {
     for (let i = 0; i < values.length; i++) await fields.nth(i).fill(values[i]);
     if ('dropdowns' in spec) {
       for (let i = 0; i < spec.dropdowns.length; i++) {
-        await form.locator('p-dropdown .p-dropdown').nth(i).click();
+        await form.locator('p-select').nth(i).click();
         await page.getByRole('option', { name: spec.dropdowns[i], exact: true }).click();
       }
     }
@@ -42,12 +42,10 @@ for (const spec of lookupSpec) {
     row = rows.filter({ hasText: updated });
     await expect(row).toBeVisible();
     await row.locator('button:has(.pi-trash)').click();
-    await page.locator('.p-confirm-popup:visible').last().getByRole('button', { name: 'No' }).click();
+    await page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'No' }).click();
     await expect(row).toBeVisible();
-    await expect(page.locator('.p-confirm-popup:visible')).toHaveCount(0);
-    // Reload after cancel to avoid the known duplicate-popup defect (TV-002).
-    await page.reload();
-    await expect(row).toBeVisible();
+    await expect(page.locator('.p-confirmpopup:visible')).toHaveCount(0);
+    // Cancellation must preserve the row and allow the next confirmation without reloading.
     await row.locator('button:has(.pi-trash)').click();
     await confirm(page);
     await expect(row).toHaveCount(0);

@@ -7,6 +7,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-course-details",
   templateUrl: "./course-details.component.html",
   providers: [MessageService, ConfirmationService],
@@ -132,7 +133,7 @@ export class CourseDetailsComponent {
   deleteCourse(event: Event, data: any) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this course?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

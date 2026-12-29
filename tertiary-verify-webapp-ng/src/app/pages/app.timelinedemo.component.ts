@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {PrimeIcons} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './app.timelinedemo.component.html',
     styles: [`
         .custom-marker {

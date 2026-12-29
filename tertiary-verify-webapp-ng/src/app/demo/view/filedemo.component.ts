@@ -2,6 +2,7 @@ import {Component} from '@angular/core';
 import {MessageService} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './filedemo.component.html',
     providers: [MessageService]
 })

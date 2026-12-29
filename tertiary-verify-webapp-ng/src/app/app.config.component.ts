@@ -3,6 +3,7 @@ import { AppComponent } from './app.component';
 import { AppMainComponent } from './app.main.component';
 
 @Component({
+    standalone: false,
     selector: 'app-config',
     template: `
        <!-- <div class="layout-config" [ngClass]="{'layout-config-active': appMain.configActive}" (click)="appMain.onConfigClick($event)">

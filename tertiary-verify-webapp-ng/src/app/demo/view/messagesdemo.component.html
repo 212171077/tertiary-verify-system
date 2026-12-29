@@ -18,7 +18,7 @@
             <button type="button" pButton (click)="showWarnViaMessages()" label="Warn" class="p-button-warning mr-2"></button>
             <button type="button" pButton (click)="showErrorViaMessages()" label="Error" class="p-button-danger"></button>
 
-            <p-messages [value]="msgs"></p-messages>
+            <p-message *ngFor="let msg of msgs" [severity]="msg.severity">{{msg.summary}}: {{msg.detail}}</p-message>
         </div>
     </div>
 

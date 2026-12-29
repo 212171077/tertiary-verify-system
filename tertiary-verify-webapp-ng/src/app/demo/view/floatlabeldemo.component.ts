@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {CountryService} from '../service/countryservice';
 
 @Component({
+    standalone: false,
     templateUrl: './floatlabeldemo.component.html',
 })
 export class FloatLabelDemoComponent implements OnInit {

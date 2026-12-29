@@ -1,6 +1,7 @@
 import {Component} from '@angular/core';
 
 @Component({
+    standalone: false,
     templateUrl: './formlayoutdemo.component.html'
 })
 export class FormLayoutDemoComponent {

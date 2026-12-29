@@ -1,6 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 
 @Component({
+    standalone: false,
     templateUrl: './miscdemo.component.html',
 })
 export class MiscDemoComponent implements OnInit {

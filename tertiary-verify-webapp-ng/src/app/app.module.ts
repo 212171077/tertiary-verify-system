@@ -1,5 +1,12 @@
 
 import {NgModule} from '@angular/core';
+import {providePrimeNG} from 'primeng/config';
+import Aura from '@primeuix/themes/aura';
+import {definePreset} from '@primeuix/themes';
+import {InputGroupModule} from 'primeng/inputgroup';
+import {InputGroupAddonModule} from 'primeng/inputgroupaddon';
+
+const TertiaryPreset = definePreset(Aura, {semantic: {primary: {50:'{blue.50}',100:'{blue.100}',200:'{blue.200}',300:'{blue.300}',400:'{blue.400}',500:'{blue.500}',600:'{blue.600}',700:'{blue.700}',800:'{blue.800}',900:'{blue.900}',950:'{blue.950}'}}});
 import {FormsModule} from '@angular/forms';
 import {HttpClientModule} from '@angular/common/http';
 import {BrowserModule} from '@angular/platform-browser';
@@ -14,15 +21,13 @@ import {AvatarGroupModule} from 'primeng/avatargroup';
 import {BadgeModule} from 'primeng/badge';
 import {BreadcrumbModule} from 'primeng/breadcrumb';
 import {ButtonModule} from 'primeng/button';
-import {CalendarModule} from 'primeng/calendar';
+import {DatePickerModule} from 'primeng/datepicker';
 import {CardModule} from 'primeng/card';
 import {CarouselModule} from 'primeng/carousel';
 import {CascadeSelectModule} from 'primeng/cascadeselect';
 import {ChartModule} from 'primeng/chart';
 import {CheckboxModule} from 'primeng/checkbox';
 import {ChipModule} from 'primeng/chip';
-import {ChipsModule} from 'primeng/chips';
-import {CodeHighlighterModule} from 'primeng/codehighlighter';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {ConfirmPopupModule} from 'primeng/confirmpopup';
 import {ColorPickerModule} from 'primeng/colorpicker';
@@ -30,7 +35,7 @@ import {ContextMenuModule} from 'primeng/contextmenu';
 import {DataViewModule} from 'primeng/dataview';
 import {DialogModule} from 'primeng/dialog';
 import {DividerModule} from 'primeng/divider';
-import {DropdownModule} from 'primeng/dropdown';
+import {SelectModule} from 'primeng/select';
 import {FieldsetModule} from 'primeng/fieldset';
 import {FileUploadModule} from 'primeng/fileupload';
 import {GalleriaModule} from 'primeng/galleria';
@@ -38,21 +43,19 @@ import {ImageModule} from 'primeng/image';
 import {InplaceModule} from 'primeng/inplace';
 import {InputNumberModule} from 'primeng/inputnumber';
 import {InputMaskModule} from 'primeng/inputmask';
-import {InputSwitchModule} from 'primeng/inputswitch';
+import {ToggleSwitchModule} from 'primeng/toggleswitch';
 import {InputTextModule} from 'primeng/inputtext';
-import {InputTextareaModule} from 'primeng/inputtextarea';
+import {TextareaModule} from 'primeng/textarea';
 import {KnobModule} from 'primeng/knob';
-import {LightboxModule} from 'primeng/lightbox';
 import {ListboxModule} from 'primeng/listbox';
 import {MegaMenuModule} from 'primeng/megamenu';
 import {MenuModule} from 'primeng/menu';
 import {MenubarModule} from 'primeng/menubar';
-import {MessagesModule} from 'primeng/messages';
 import {MessageModule} from 'primeng/message';
 import {MultiSelectModule} from 'primeng/multiselect';
 import {OrderListModule} from 'primeng/orderlist';
 import {OrganizationChartModule} from 'primeng/organizationchart';
-import {OverlayPanelModule} from 'primeng/overlaypanel';
+import {PopoverModule} from 'primeng/popover';
 import {PaginatorModule} from 'primeng/paginator';
 import {PanelModule} from 'primeng/panel';
 import {PanelMenuModule} from 'primeng/panelmenu';
@@ -65,16 +68,14 @@ import {RippleModule} from 'primeng/ripple';
 import {ScrollPanelModule} from 'primeng/scrollpanel';
 import {ScrollTopModule} from 'primeng/scrolltop';
 import {SelectButtonModule} from 'primeng/selectbutton';
-import {SidebarModule} from 'primeng/sidebar';
+import {DrawerModule} from 'primeng/drawer';
 import {SkeletonModule} from 'primeng/skeleton';
-import {SlideMenuModule} from 'primeng/slidemenu';
 import {SliderModule} from 'primeng/slider';
 import {SplitButtonModule} from 'primeng/splitbutton';
 import {SplitterModule} from 'primeng/splitter';
-import {StepsModule} from 'primeng/steps';
-import {TabMenuModule} from 'primeng/tabmenu';
+import {StepperModule} from 'primeng/stepper';
 import {TableModule} from 'primeng/table';
-import {TabViewModule} from 'primeng/tabview';
+import {TabsModule} from 'primeng/tabs';
 import {TagModule} from 'primeng/tag';
 import {TerminalModule} from 'primeng/terminal';
 import {TieredMenuModule} from 'primeng/tieredmenu';
@@ -85,7 +86,7 @@ import {ToolbarModule} from 'primeng/toolbar';
 import {TooltipModule} from 'primeng/tooltip';
 import {TreeModule} from 'primeng/tree';
 import {TreeTableModule} from 'primeng/treetable';
-import {VirtualScrollerModule} from 'primeng/virtualscroller';
+import {ScrollerModule} from 'primeng/scroller';
 import {FullCalendarModule} from '@fullcalendar/angular';
 
 import {AppComponent} from './app.component';
@@ -163,13 +164,12 @@ import { InstitutionDetailsComponent } from './pages/manage-institution/institut
 import { AddressDetailsComponent } from './pages/manage-institution/address-details/address-details.component';
 import { CourseDetailsComponent } from './pages/manage-institution/course-details/course-details.component';
 import { ConfirmInstitutionDetailsComponent } from './pages/manage-institution/confirm-institution-details/confirm-institution-details.component';
-import { EditorModule } from 'primeng/editor';
 import { ReportedInstViewComponent } from './pages/reported-inst-view/reported-inst-view.component';
 import { PendingApprovalViewComponent } from './pages/pending-approval-view/pending-approval-view.component';
 import { InstitutionPrioritisationComponent } from './pages/institution-prioritisation/institution-prioritisation.component';
 @NgModule({
     imports: [
-        EditorModule,
+
         BrowserModule,
         FormsModule,
         AppRoutingModule,
@@ -183,15 +183,14 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         BadgeModule,
         BreadcrumbModule,
         ButtonModule,
-        CalendarModule,
+        DatePickerModule,
         CardModule,
         CarouselModule,
         CascadeSelectModule,
         ChartModule,
         CheckboxModule,
         ChipModule,
-        ChipsModule,
-        CodeHighlighterModule,
+
         ConfirmDialogModule,
         FullCalendarModule,
         ConfirmPopupModule,
@@ -200,7 +199,7 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         DataViewModule,
         DialogModule,
         DividerModule,
-        DropdownModule,
+        SelectModule,
         FieldsetModule,
         FileUploadModule,
         GalleriaModule,
@@ -208,21 +207,21 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         InplaceModule,
         InputNumberModule,
         InputMaskModule,
-        InputSwitchModule,
+        ToggleSwitchModule,
         InputTextModule,
-        InputTextareaModule,
+        TextareaModule,
         KnobModule,
-        LightboxModule,
+
         ListboxModule,
         MegaMenuModule,
         MenuModule,
         MenubarModule,
         MessageModule,
-        MessagesModule,
+
         MultiSelectModule,
         OrderListModule,
         OrganizationChartModule,
-        OverlayPanelModule,
+        PopoverModule,
         PaginatorModule,
         PanelModule,
         PanelMenuModule,
@@ -235,16 +234,16 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         ScrollPanelModule,
         ScrollTopModule,
         SelectButtonModule,
-        SidebarModule,
+        DrawerModule,
         SkeletonModule,
-        SlideMenuModule,
+
         SliderModule,
         SplitButtonModule,
         SplitterModule,
-        StepsModule,
+        StepperModule,
         TableModule,
-        TabMenuModule,
-        TabViewModule,
+
+        TabsModule,
         TagModule,
         TerminalModule,
         TimelineModule,
@@ -255,8 +254,10 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         TooltipModule,
         TreeModule,
         TreeTableModule,
-        VirtualScrollerModule,
-        ReactiveFormsModule
+        ScrollerModule,
+        ReactiveFormsModule,
+        InputGroupModule,
+        InputGroupAddonModule
     ],
     declarations: [
         AppComponent,
@@ -279,7 +280,6 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         OverlaysDemoComponent,
         MediaDemoComponent,
         MenusComponent,
-        MessagesDemoComponent,
         MessagesDemoComponent,
         MiscDemoComponent,
         ChartsDemoComponent,
@@ -329,6 +329,7 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         InstitutionPrioritisationComponent
     ],
     providers: [
+        providePrimeNG({theme:{preset:TertiaryPreset,options:{darkModeSelector:false}},ripple:true}),
         {provide: LocationStrategy, useClass: HashLocationStrategy},
         CountryService, CustomerService, EventService, IconService, NodeService,
         PhotoService, ProductService, MenuService,DatePipe

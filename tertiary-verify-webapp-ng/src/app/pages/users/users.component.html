@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <div class="grid" id="mainForm">
 
     <p-dialog header="Update User Roles" [(visible)]="display" modal="modal" showEffect="fade" [style]="{width: '70vw'}"
@@ -16,7 +17,7 @@
                         <div class="field col">
 
                             <p-pickList [source]="sourceRoles" [target]="targetRoles" sourceHeader="Available roles"
-                                targetHeader="Selected roles" [dragdrop]="true" [responsive]="true"
+                                targetHeader="Selected roles" [dragdrop]="true"
                                 [sourceStyle]="{ height: '10rem' }" [targetStyle]="{ height: '10rem' }">
                                 <ng-template let-role pTemplate="item">
                                     <div class="flex flex-wrap p-2 align-items-center gap-3">
@@ -42,7 +43,6 @@
                 <button pButton pRipple label="Save" icon="pi pi-save" (click)="updateRoles()"
                     class="p-button-success mr-2 mb-2"></button>
 
-                <p-confirmPopup key="confirm2"></p-confirmPopup>
                 <button pButton pRipple label="Close" icon="pi pi-times" (click)="display=false"
                     class="p-button-danger mr-2 mb-2"></button>
             </span>
@@ -110,9 +110,9 @@
 
                         <div class="field col-6">
                             <label for="title">Title</label>
-                            <p-dropdown id="title" [options]="titleList" placeholder="Select title" optionLabel="option"
+                            <p-select id="title" [options]="titleList" placeholder="Select title" optionLabel="option"
                                 [filter]="true" filterBy="option" [showClear]="true" [(ngModel)]="userDetails.title"
-                                [formControl]="titleControl"></p-dropdown>
+                                [formControl]="titleControl"></p-select>
 
                             <div *ngIf="titleControl.invalid && titleControl.touched" class="text-danger">
                                 <small *ngIf="titleControl.errors?.required" class="error-message">
@@ -123,9 +123,9 @@
 
                         <div class="field col-6">
                             <label for="title">Gender</label>
-                            <p-dropdown id="gender" [options]="genderList" placeholder="Select title"
+                            <p-select id="gender" [options]="genderList" placeholder="Select title"
                                 optionLabel="option" [filter]="true" filterBy="option" [showClear]="true"
-                                [(ngModel)]="userDetails.gender" [formControl]="genderControl"></p-dropdown>
+                                [(ngModel)]="userDetails.gender" [formControl]="genderControl"></p-select>
 
                             <div *ngIf="genderControl.invalid && genderControl.touched" class="text-danger">
                                 <small *ngIf="genderControl.errors?.required" class="error-message">
@@ -188,7 +188,6 @@
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
                             icon="pi pi-save" (click)="saveUserData()" class="p-button-success mr-2 mb-2"
                             [disabled]="titleControl.invalid || nameControl.invalid || surnameControl.invalid || idNumberControl.invalid || emailControl.invalid || cellNumberControl.invalid"></button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
                             icon="pi pi-times" (click)="clearUserData()" class="p-button-primary mr-2 mb-2"></button>
                     </span>
@@ -271,7 +270,6 @@
                             <p-toast></p-toast>
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
 
                             <button type="button" pButton pRipple icon="pi pi-search-plus"
                                 (click)="showRolesDialog(data)" style="margin-inline-end: 0.30rem;"

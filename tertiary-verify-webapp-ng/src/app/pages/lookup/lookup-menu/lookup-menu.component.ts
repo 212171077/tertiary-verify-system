@@ -4,6 +4,7 @@ import { UserDetails } from "src/app/model/UserDetails";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
+    standalone: false,
   selector: "app-lookup-menu",
   templateUrl: "./lookup-menu.component.html",
 })

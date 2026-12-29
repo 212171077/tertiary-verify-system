@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <div class="grid">
     <p-toast key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
@@ -18,11 +19,11 @@
                             <div class="p-formgrid grid">
                                 <div class="field col">
                                     <label for="institutionType">Type of institution</label>
-                                    <p-dropdown id="institutionType" [options]="institutionTypeList"
+                                    <p-select id="institutionType" [options]="institutionTypeList"
                                         placeholder="Select the type of institution" optionLabel="description"
                                         [filter]="true" filterBy="description" [showClear]="true"
                                         [(ngModel)]="updateInstDetails.institutionType" optionValue="description"
-                                        required="true" [formControl]="institutionTypeControl"></p-dropdown>
+                                        required="true" [formControl]="institutionTypeControl"></p-select>
 
                                     <div *ngIf="institutionTypeControl.invalid && institutionTypeControl.touched"
                                         class="text-danger">
@@ -133,7 +134,6 @@
                         <button pButton pRipple label="Save" [loading]="regLoading"  icon="pi pi-save" (click)="registerInstitution()"
                             class="p-button-success mr-2 mb-2"
                             [disabled]="institutionTypeControl.invalid || institutionNameControl.invalid || accreditationNumberControl.invalid || contactNumberControl.invalid || alternativeContactNumberControl.invalid  || emailControl.invalid"></button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
 
                         <button pButton pRipple label="Close" icon="pi pi-times" (click)="closeDialog($event)"
                             class="p-button-danger mr-2 mb-2"></button>
@@ -271,7 +271,6 @@
                             <p-toast></p-toast>
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
 
                             <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteData($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>

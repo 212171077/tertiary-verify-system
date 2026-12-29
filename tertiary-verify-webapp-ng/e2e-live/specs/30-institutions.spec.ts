@@ -1,6 +1,6 @@
 import { test, expect, open, select, confirm, db, sql, mailCount, screenshot, loginApi, getApi, postApi } from '../fixtures/test';
 import {Page, TestInfo} from '@playwright/test';
-import {refreshInstitutionRow} from '../../e2e/fixtures/institution-directory';
+import {refreshInstitutionRow, verifyInstitutionRemoved} from '../../e2e/fixtures/institution-directory';
 
 async function completeWizard(page:Page,name:string,accreditation:string,info:TestInfo) {
   await open(page,'pages/institution-registration');
@@ -23,10 +23,10 @@ async function completeWizard(page:Page,name:string,accreditation:string,info:Te
   const instId=Number(db('SELECT id FROM institution WHERE accreditation_number='+sql(accreditation)));
   expect(instId).toBeGreaterThan(0);
   await expect.poll(()=>db('SELECT COUNT(*) FROM task WHERE class_id='+instId+' AND completed=0'),{timeout:30_000}).toBe('1');
-  const row=await refreshInstitutionRow(page,instId,name);
+  const row=await refreshInstitutionRow(page,name,accreditation);
   await row.locator('button:has(.pi-database)').click();
   await expect(page.locator('#institutionName')).toHaveValue(name);
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
 
   const save=page.getByRole('button',{name:'Save',exact:true});
   await expect(save).toBeDisabled();
@@ -38,15 +38,15 @@ async function completeWizard(page:Page,name:string,accreditation:string,info:Te
   await save.click();
   await expect(page.getByText('22 Test Road',{exact:true})).toBeVisible();
   expect(db('SELECT COUNT(*) FROM address WHERE institution_id='+Number(instId))).toBe('1');
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await page.locator('#courseList input').fill('Test Computing');
-  await page.locator('.p-autocomplete-panel').getByText('Test Computing',{exact:true}).click();
-  await page.locator('p-table tbody tr').filter({hasText:'22 Test Road'}).locator('.p-checkbox-box').click();
+  await page.locator('.p-autocomplete-overlay').getByText('Test Computing',{exact:true}).click();
+  await page.locator('p-table tbody tr').filter({hasText:'22 Test Road'}).getByRole('checkbox').check();
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await expect(page.getByText('Course successfully added')).toBeVisible();
   expect(db('SELECT COUNT(*) FROM institution_course WHERE institution_id='+Number(instId))).toBe('1');
   expect(db('SELECT COUNT(*) FROM inst_course_address a JOIN institution_course c ON a.institution_course_id=c.id WHERE c.institution_id='+Number(instId))).toBe('1');
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page.getByRole('heading',{name:'Institution Details'})).toBeVisible();
   await expect(page.getByText('Test Computing',{exact:true}).first()).toBeVisible();
   await screenshot(page,'live-confirm-institution',info);
@@ -104,15 +104,13 @@ test('incomplete institution cannot be submitted; protected API removal persists
   expect(invalid.status()).toBe(400);
   expect(db('SELECT status FROM institution WHERE id='+id)).toBe('7');
   await signIn('admin');await open(page,'pages/institution-registration');
-  const row=await refreshInstitutionRow(page,id,name);
+  await refreshInstitutionRow(page,name,accreditation);
   // Verify the actual protected endpoint and the resulting UI after refresh.
-  // The existing duplicate PrimeNG confirmation popup defect can swallow pointer actions.
+  // Keep coverage of the protected deletion API and actual filtered UI.
   const deletion=await request.delete('/api/tertiary_verify/delete_institution/'+id,{headers:{Authorization:'Bearer '+session.token}});
   expect(deletion.status()).toBe(200);
   expect(db('SELECT deleted FROM institution WHERE id='+id)).toBe('1');
-  await page.reload();
-  await page.getByPlaceholder('Search Keyword').fill(name);
-  await expect(row).toHaveCount(0);
+  await verifyInstitutionRemoved(page,accreditation);
 });
 for(const action of ['prioritise','deprioritise']){
   test('supervisor handles '+action+' task via real notifications',async({page,signIn,request},info)=>{

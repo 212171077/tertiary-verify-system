@@ -1,7 +1,8 @@
 import {Component} from '@angular/core';
-import {Message, MessageService} from 'primeng/api';
+import {ToastMessageOptions, MessageService} from 'primeng/api';
 
 @Component({
+    standalone: false,
     templateUrl: './messagesdemo.component.html',
     styles: [`
 		:host ::ng-deep .p-message {
@@ -16,7 +17,7 @@ import {Message, MessageService} from 'primeng/api';
 })
 export class MessagesDemoComponent {
 
-    msgs: Message[] = [];
+    msgs: ToastMessageOptions[] = [];
 
     constructor(private service: MessageService) {}
 

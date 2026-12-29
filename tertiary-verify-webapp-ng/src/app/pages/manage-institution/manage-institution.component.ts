@@ -6,6 +6,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-manage-institution",
   templateUrl: "./manage-institution.component.html",
 })

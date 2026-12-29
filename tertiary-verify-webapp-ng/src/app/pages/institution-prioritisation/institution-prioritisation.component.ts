@@ -7,6 +7,7 @@ import { SessionService } from 'src/app/service/session.service';
 import { TertiaryVerifyService } from 'src/app/service/tertiary-verify.service';
 
 @Component({
+    standalone: false,
   selector: 'app-institution-prioritisation',
   templateUrl: './institution-prioritisation.component.html',
   styleUrls: ["../../../assets/demo/badges.scss"],
@@ -76,7 +77,7 @@ export class InstitutionPrioritisationComponent {
   approveInstPrioritisation(event: Event) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure you want approve?",
       accept: () => {
         const request = {
@@ -122,7 +123,7 @@ export class InstitutionPrioritisationComponent {
   rejectInstPrioritisation(event: Event) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure you want reject?",
       accept: () => {
         const request = {

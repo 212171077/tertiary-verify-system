@@ -1,5 +1,5 @@
 import { test, expect, open, dropdown, confirm, screenshot } from '../fixtures/test';
-import { refreshInstitutionRow } from '../fixtures/institution-directory';
+import { refreshInstitutionRow, verifyInstitutionRemoved } from '../fixtures/institution-directory';
 
 test('register institution and reload the list with saved data', async ({ page, signIn, api }, info) => {
   await signIn();
@@ -27,13 +27,13 @@ test('institution details, address, courses and confirmation wizard', async ({ p
   await page.locator('tbody tr').filter({ hasText: 'Test College Alpha' }).locator('button:has(.pi-database)').click();
   await expect(page).toHaveURL(/institution-details/);
   await expect(page.locator('#institutionName')).toHaveValue('Test College Alpha');
-  await page.getByRole('button', {name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page).toHaveURL(/address-details/);
   await expect(page.getByText('10 Test Road', { exact: true })).toBeVisible();
-  await page.getByRole('button', {name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page).toHaveURL(/courses-details/);
   await expect(page.getByText('Test Computing', { exact: true })).toBeVisible();
-  await page.getByRole('button', {name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page).toHaveURL(/confirm-details/);
   await expect(page.getByRole('heading', {name:'Institution Details'})).toBeVisible();
   await expect(page.getByText('10 Test Road', { exact: true }).first()).toBeVisible();
@@ -41,7 +41,7 @@ test('institution details, address, courses and confirmation wizard', async ({ p
   await page.getByRole('button', { name: 'SUBMIT INSTITUTION DETAILS' }).click();
   // TV-005: the narrow viewport can clip the confirmation popup. Use its keyboard
   // activation to cover submission independently of the tracked pointer defect.
-  const yes = page.locator('.p-confirm-popup:visible').last().getByRole('button', { name: 'Yes' });
+  const yes = page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'Yes' });
   await expect(yes).toBeVisible();
   if (info.project.name === 'mobile') await yes.press('Enter'); else await yes.click();
   await expect.poll(() => api.calls.find(c => c.endpoint === 'confirm_institution_details')?.body.institutionId).toBe(100);
@@ -100,7 +100,7 @@ test('address validation and creation',async({page,signIn,api})=>{
   await signIn();
   await open(page,'pages/manage-institution/institution-details?uuid=test-institution');
   await expect(page.locator('#institutionName')).toHaveValue('Test College Alpha');
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page.getByText('10 Test Road',{exact:true})).toBeVisible();
   const save=page.getByRole('button',{name:'Save',exact:true});
   await expect(save).toBeDisabled();
@@ -129,13 +129,13 @@ test('assign a course to a campus and verify association',async({page,signIn,api
   await signIn();
   await open(page,'pages/manage-institution/institution-details?uuid=test-institution');
   await expect(page.locator('#institutionName')).toHaveValue('Test College Alpha');
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page.getByText('10 Test Road',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Next Page'}).click();
+  await page.locator('button[label="Next Page"]').click();
   await expect(page.getByText('Add course details',{exact:true})).toBeVisible();
   await page.locator('#courseList input').fill('Test Computing');
-  await page.locator('.p-autocomplete-panel').getByText('Test Computing',{exact:true}).click();
-  await page.locator('p-table tbody tr').filter({hasText:'10 Test Road'}).locator('.p-checkbox-box').click();
+  await page.locator('.p-autocomplete-overlay').getByText('Test Computing',{exact:true}).click();
+  await page.locator('p-table tbody tr').filter({hasText:'10 Test Road'}).getByRole('checkbox').check();
   await page.getByRole('button',{name:'Save',exact:true}).click();
   await expect(page.getByText('Course successfully added')).toBeVisible();
   expect(api.calls.find(c=>c.endpoint==='save_institution_course')?.body).toMatchObject({courseId:1,institutionId:100,addressIdList:[10]});
@@ -163,7 +163,47 @@ test('directory refresh waits for a newly persisted institution before filtering
     const records = requests === 1 ? api.institutions : [...api.institutions, record];
     await route.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type'}, body:JSON.stringify(records)});
   });
-  const row = await refreshInstitutionRow(page, record.id, record.institutionName);
+  const row = await refreshInstitutionRow(page, record.institutionName, record.accreditationNumber);
   await expect(row.getByText(record.institutionName, {exact:true})).toBeVisible();
   expect(requests).toBeGreaterThanOrEqual(2);
+});
+
+
+// Regression: navigating straight to the directory can leave its first GET
+// in flight when a reload starts. Only the newly rendered table is evidence.
+test('directory reload ignores a superseded request and waits for deletion rendering', async ({page, signIn, api}) => {
+  await signIn();
+  const record = {...api.institutions[0], id:102, uuid:'inflight-institution', institutionName:'In-flight College', accreditationNumber:'INFLIGHT-102'};
+  let requests=0;
+  let visible=true;
+  let markFirstRequest!: () => void;
+  const firstRequest=new Promise<void>(resolve => { markFirstRequest=resolve; });
+  let releaseFirstRequest!: () => void;
+  const firstResponse=new Promise<void>(resolve => { releaseFirstRequest=resolve; });
+  await page.route('**/find_all_institution_details', async route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const count=++requests;
+    if (count===1) {
+      markFirstRequest();
+      await firstResponse;
+    } else {
+      // The second request can only arrive after the first page is replaced.
+      releaseFirstRequest();
+    }
+    const records=count===1 || !visible ? api.institutions : [...api.institutions,record];
+    try {
+      await route.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type'}, body:JSON.stringify(records)});
+    } catch (error) {
+      // The initial browser request is deliberately aborted by navigation.
+      if (count!==1) throw error;
+    }
+  });
+  await open(page, 'pages/institution-registration');
+  await firstRequest;
+  const row=await refreshInstitutionRow(page, record.institutionName, record.accreditationNumber);
+  await expect(row).toBeVisible();
+  expect(requests).toBeGreaterThanOrEqual(2);
+  visible=false;
+  await verifyInstitutionRemoved(page, record.accreditationNumber);
+  await expect(row).toHaveCount(0);
 });

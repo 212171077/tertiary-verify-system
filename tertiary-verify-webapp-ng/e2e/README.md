@@ -15,7 +15,7 @@ From the repository root:
 ./run-e2e-tests.sh --headless 06-defects
 ```
 
-Prerequisites: Node 20 (same as the repository Dockerfile), npm, Chromium dependencies (`npx playwright install --with-deps chromium` on Linux when needed). The runner installs npm dependencies and Chromium if necessary, builds the app and starts the server; it never launches the production Dockerfile. `E2E_SLOWMO=1000` controls action speed for a headed run; `E2E_PORT` defaults to 4300. From the web directory, `npm run e2e` runs the same suite, and `npm run e2e:report` opens the HTML report. A previously built app can be tested with `npx playwright test`. Optional `E2E_CHROMIUM_EXECUTABLE` allows an existing Chromium executable (video capture disabled in that mode; screenshots and traces still captured).
+Prerequisites: Node 22.22.2+ on the 22.x release line (same as the repository Dockerfile), npm, Chromium dependencies (`npx playwright install --with-deps chromium` on Linux when needed). The runner installs npm dependencies and Chromium if necessary, builds the app and starts the server; it never launches the production Dockerfile. `E2E_SLOWMO=1000` controls action speed for a headed run; `E2E_PORT` defaults to 4300. From the web directory, `npm run e2e` runs the same suite, and `npm run e2e:report` opens the HTML report. A previously built app can be tested with `npx playwright test`. Optional `E2E_CHROMIUM_EXECUTABLE` allows an existing Chromium executable (video capture disabled in that mode; screenshots and traces still captured).
 
 ## Test isolation & diagnostics
 

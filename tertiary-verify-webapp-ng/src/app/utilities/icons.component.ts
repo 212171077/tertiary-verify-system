@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import { IconService } from '../demo/service/iconservice';
 
 @Component({
+    standalone: false,
     templateUrl: './icons.component.html',
 })
 export class IconsComponent implements OnInit {

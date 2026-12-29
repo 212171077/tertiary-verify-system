@@ -4,6 +4,7 @@ import {Product} from '../domain/product';
 import {ProductService} from '../service/productservice';
 
 @Component({
+    standalone: false,
     templateUrl: './overlaysdemo.component.html',
     providers: [ConfirmationService, MessageService]
 })

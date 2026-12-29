@@ -4,6 +4,7 @@ import { PhotoService } from '../service/photoservice';
 import { Product } from '../domain/product';
 
 @Component({
+    standalone: false,
     templateUrl: './mediademo.component.html',
     styleUrls: ['../../../assets/demo/badges.scss']
 })

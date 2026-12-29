@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <style>
 
 </style>
@@ -21,7 +22,7 @@
                         <label for="courseList">Select course</label>
                         <p-autoComplete id="courseList" class="col-6" style="width: 50%;" [(ngModel)]="selectedCourse"
                             [suggestions]="filteredCourseList" (completeMethod)="filterCourse($event)"
-                            [forceSelection]="true" field="description" [dropdown]="true">
+                            [forceSelection]="true" optionLabel="description" [dropdown]="true">
                             <ng-template let-course pTemplate="item">
                                 <div class="course-card">
                                     <h6 class="course-title">{{ course.description }}</h6>
@@ -151,7 +152,6 @@
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
                 (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event)" class="p-button-danger mr-2 mb-2"></button>
         </span>
@@ -213,7 +213,7 @@
                         style="margin-inline-end: 0.30rem;" class="p-button-info mr-2 mb-2"></button>
 
 
-                        <p-overlayPanel #op2 [showCloseIcon]="true" [style]="{width: '1200px'}">
+                        <p-popover #op2 [style]="{width: '1200px'}">
                             <ng-template pTemplate>
                                 <p-table [value]="data.addressList"  [paginator]="true" [rows]="5" responsiveLayout="scroll">
                                     <ng-template pTemplate="header">
@@ -297,10 +297,9 @@
                                     </ng-template>
                                 </p-table>
                             </ng-template>
-                        </p-overlayPanel>
+                        </p-popover>
 
 
-                    <p-confirmPopup key="confirm2"></p-confirmPopup>
                     <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteCourse($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
 

@@ -26,13 +26,13 @@
             <div class="grid formgrid">
                 <div class="col-6">
                     <button type="button" pButton label="Image" (click)="op1.toggle($event)" class="p-button-success"></button>
-                    <p-overlayPanel #op1 [showCloseIcon]="true" [style]="{width: '450px'}">
+                    <p-popover #op1 [style]="{width: '450px'}">
                         <img src="assets/demo/images/nature/nature1.jpg" alt="Nature 1" style="width:100%"/>
-                    </p-overlayPanel>
+                    </p-popover>
                 </div>
                 <div class="col-6">
                     <button type="button" pButton label="DataTable" (click)="op2.toggle($event)" class="p-button-success"></button>
-                    <p-overlayPanel #op2 [showCloseIcon]="true" [style]="{width: '450px'}">
+                    <p-popover #op2 [style]="{width: '450px'}">
                         <ng-template pTemplate>
                             <p-table [value]="products" selectionMode="single" [(selection)]="selectedProduct" [paginator]="true" [rows]="5" (onRowSelect)="op2.hide()" responsiveLayout="scroll">
                                 <ng-template pTemplate="header">
@@ -51,7 +51,7 @@
                                 </ng-template>
                             </p-table>
                         </ng-template>
-                    </p-overlayPanel>
+                    </p-popover>
                 </div>
             </div>
         </div>
@@ -71,25 +71,25 @@
 
         <div class="card">
             <h5>Sidebar</h5>
-            <p-sidebar [(visible)]="visibleSidebar1" [baseZIndex]="10000">
+            <p-drawer [(visible)]="visibleSidebar1" [baseZIndex]="10000">
                 <h3 style="font-weight:normal">Left Sidebar</h3>
-            </p-sidebar>
+            </p-drawer>
 
-            <p-sidebar [(visible)]="visibleSidebar2" position="right" [baseZIndex]="10000">
+            <p-drawer [(visible)]="visibleSidebar2" position="right" [baseZIndex]="10000">
                 <h3 style="font-weight:normal">Right Sidebar</h3>
-            </p-sidebar>
+            </p-drawer>
 
-            <p-sidebar [(visible)]="visibleSidebar3" position="top" [baseZIndex]="10000">
+            <p-drawer [(visible)]="visibleSidebar3" position="top" [baseZIndex]="10000">
                 <h3 style="font-weight:normal">Top Sidebar</h3>
-            </p-sidebar>
+            </p-drawer>
 
-            <p-sidebar [(visible)]="visibleSidebar4" position="bottom" [baseZIndex]="10000">
+            <p-drawer [(visible)]="visibleSidebar4" position="bottom" [baseZIndex]="10000">
                 <h3 style="font-weight:normal">Bottom Sidebar</h3>
-            </p-sidebar>
+            </p-drawer>
 
-            <p-sidebar [(visible)]="visibleSidebar5" [fullScreen]="true" [baseZIndex]="10000">
+            <p-drawer [(visible)]="visibleSidebar5" [fullScreen]="true" [baseZIndex]="10000">
                 <h3 style="font-weight:normal">Full Screen Sidebar</h3>
-            </p-sidebar>
+            </p-drawer>
 
             <button pButton type="button" (click)="visibleSidebar1 = true" icon="pi pi-arrow-right" class="p-button-warning mr-2"></button>
             <button pButton type="button" (click)="visibleSidebar2 = true" icon="pi pi-arrow-left" class="p-button-warning mr-2"></button>
@@ -118,7 +118,7 @@
 
             <p-toast></p-toast>
             <button (click)="confirm2($event)" pButton icon="pi pi-check" label="Confirm"></button>
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
+            <p-confirmpopup key="confirm2"></p-confirmpopup>
         </div>
     </div>
 </div>

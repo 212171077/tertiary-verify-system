@@ -11,7 +11,7 @@
         <div class="field col-12 md:col-4">
             <span class="p-float-label">
                 <p-autoComplete inputId="autocomplete" [(ngModel)]="value2" [suggestions]="filteredCountries"
-                (completeMethod)="searchCountry($event)" field="name"></p-autoComplete>
+                (completeMethod)="searchCountry($event)" optionLabel="name"></p-autoComplete>
                 <label for="autocomplete">AutoComplete</label>
             </span>
         </div>
@@ -31,13 +31,13 @@
         </div>
         <div class="field col-12 md:col-4">
             <span class="p-float-label">
-                <p-calendar inputId="calendar" [(ngModel)]="value5"></p-calendar>
+                <p-datepicker inputId="calendar" [(ngModel)]="value5"></p-datepicker>
                 <label for="calendar">Calendar</label>
             </span>
         </div>
         <div class="field col-12 md:col-4">
             <span class="p-float-label">
-                <p-chips inputId="chips" [(ngModel)]="value6"></p-chips>
+                <p-autocomplete inputId="chips" [(ngModel)]="value6" [multiple]="true" [typeahead]="false"></p-autocomplete>
                 <label for="chips">Chips</label>
             </span>
         </div>
@@ -54,19 +54,24 @@
             </span>
         </div>
         <div class="field col-12 md:col-4">
-            <div class="p-inputgroup">
-                <span class="p-inputgroup-addon">
+            <p-inputGroup>
+                <p-inputGroupAddon>
                     <i class="pi pi-user"></i>
-                </span>
+                </p-inputGroupAddon>
                 <span class="p-float-label">
-                    <input type="text" inputId="inputgroup" pInputText [(ngModel)]="value9"> 
+                    <input
+                        type="text"
+                        inputId="inputgroup"
+                        pInputText
+                        [(ngModel)]="value9"
+                    />
                     <label for="inputgroup">InputGroup</label>
                 </span>
-            </div>
+            </p-inputGroup>
         </div>
         <div class="field col-12 md:col-4">
             <span class="p-float-label">
-                <p-dropdown inputId="dropdown" [autoDisplayFirst]="false" [options]="cities" [(ngModel)]="value10" optionLabel="name"></p-dropdown>
+                <p-select inputId="dropdown" [options]="cities" [(ngModel)]="value10" optionLabel="name"></p-select>
                 <label for="dropdown">Dropdown</label>
             </span>
         </div>
@@ -78,7 +83,7 @@
         </div>
         <div class="field col-12 md:col-4">
             <span class="p-float-label">
-                <textarea inputId="textarea" rows="3" cols="30" [(ngModel)]="value12" pInputTextarea></textarea>
+                <textarea inputId="textarea" rows="3" cols="30" [(ngModel)]="value12" pTextarea></textarea>
                 <label for="textarea">Textarea</label>
             </span>
         </div>

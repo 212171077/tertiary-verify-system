@@ -8,6 +8,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-provinces",
   templateUrl: "./provinces.component.html",
   providers: [MessageService, ConfirmationService],
@@ -130,7 +131,7 @@ export class ProvincesComponent {
     console.info("Delete Data: ", data);
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this record?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

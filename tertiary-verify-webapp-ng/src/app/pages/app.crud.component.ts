@@ -5,6 +5,7 @@ import {ConfirmationService, MessageService} from 'primeng/api';
 import {Table} from 'primeng/table';
 
 @Component({
+    standalone: false,
     templateUrl: './app.crud.component.html',
     providers: [MessageService, ConfirmationService],
     styleUrls: ['../../assets/demo/badges.scss']

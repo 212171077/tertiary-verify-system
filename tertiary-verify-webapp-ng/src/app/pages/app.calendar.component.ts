@@ -6,6 +6,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
 
 @Component({
+    standalone: false,
     templateUrl: './app.calendar.component.html',
     styles: [`
         @media screen and (max-width: 960px) {

@@ -9,6 +9,7 @@ import { FormControl, Validators } from "@angular/forms";
 import { ConfirmationService, MessageService } from "primeng/api";
 
 @Component({
+    standalone: false,
   selector: "app-login",
   templateUrl: "./app.login.component.html",
   providers: [MessageService, ConfirmationService],

@@ -539,7 +539,7 @@
 
                             <div class="col-12 username-container">
                                 <div class="login-input">
-                                    <textarea [formControl]="messageControl" inputId="textarea" rows="3" cols="30" [(ngModel)]="contactUsRequest.message" pInputTextarea placeholder="Enter your message"></textarea>
+                                    <textarea [formControl]="messageControl" inputId="textarea" rows="3" cols="30" [(ngModel)]="contactUsRequest.message" pTextarea placeholder="Enter your message"></textarea>
                                     <div *ngIf="messageControl.invalid && messageControl.touched" class="text-danger">
                                         <small *ngIf="messageControl.errors?.required" class="error-message">
                                             Please enter your message.

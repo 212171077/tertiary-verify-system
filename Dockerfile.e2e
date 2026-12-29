@@ -1,6 +1,6 @@
 # Test-only image targets. Same sources/toolchain as the production monorepo,
 # without production certificates, SQL dump, configs, or credentials.
-FROM node:20 AS webapp-build
+FROM node:22 AS webapp-build
 WORKDIR /app
 COPY tertiary-verify-webapp-ng/package*.json ./
 RUN npm ci --no-audit --no-fund

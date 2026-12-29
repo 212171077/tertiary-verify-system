@@ -10,6 +10,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
+    standalone: false,
   templateUrl: "./dashboard.component.html",
   styleUrls: ["../../../assets/demo/badges.scss"],
   styles: [

@@ -7,6 +7,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: 'app-reported-inst-view',
   templateUrl: './reported-inst-view.component.html',
   providers: [MessageService, ConfirmationService],

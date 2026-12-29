@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <p-toast key="tst" [baseZIndex]="99999"></p-toast>
 
 
@@ -65,10 +66,10 @@
 
             <div class="field col">
                 <label for="province">Province</label>
-                <p-dropdown id="province" [options]="provinceList"
+                <p-select id="province" [options]="provinceList"
                     placeholder="Select a province" optionLabel="description" [filter]="true" filterBy="description"
                     [showClear]="true" optionValue="description" [(ngModel)]="residentialAddress.province"
-                    [formControl]="ressAddressProvinceControl"></p-dropdown>
+                    [formControl]="ressAddressProvinceControl"></p-select>
 
                 <div *ngIf="ressAddressProvinceControl.invalid && ressAddressProvinceControl.touched"
                     class="text-danger">
@@ -80,10 +81,10 @@
 
             <div class="field col">
                 <label for="city">City</label>
-                <p-dropdown id="city" [options]="cityList" placeholder="Select a city"
+                <p-select id="city" [options]="cityList" placeholder="Select a city"
                     optionLabel="description" [filter]="true" filterBy="description" [showClear]="true"
                     [(ngModel)]="residentialAddress.city" optionValue="description"
-                    [formControl]="ressAddressCityControl"></p-dropdown>
+                    [formControl]="ressAddressCityControl"></p-select>
 
                 <div *ngIf="ressAddressCityControl.invalid && ressAddressCityControl.touched" class="text-danger">
                     <small *ngIf="ressAddressCityControl.errors?.required" class="error-message">
@@ -140,7 +141,6 @@
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
                 (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event, 'Residential')" class="p-button-primary mr-2 mb-2"></button>
         </span>
@@ -255,7 +255,6 @@
                     <p-toast></p-toast>
                     <button type="button" pButton pRipple icon="pi pi-database" (click)="updateAddressData(data)"
                         style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                    <p-confirmPopup key="confirm2"></p-confirmPopup>
 
                     <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteAddress($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>

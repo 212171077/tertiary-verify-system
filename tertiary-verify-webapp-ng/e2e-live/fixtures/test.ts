@@ -43,11 +43,11 @@ export async function screenshot(page:Page, name:string, info:TestInfo) {
   await info.attach(name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
 }
 export async function select(page:Page, locator:string, name:string) {
-  await page.locator(locator).locator('.p-dropdown').click();
+  await page.locator(locator).getByRole('combobox').click();
   await page.getByRole('option',{name,exact:true}).click();
 }
 export async function confirm(page:Page, keyboard=false) {
-  const yes=page.locator('.p-confirm-popup:visible').last().getByRole('button',{name:'Yes'});
+  const yes=page.locator('.p-confirmpopup:visible').last().getByRole('button',{name:'Yes'});
   await expect(yes).toBeVisible();
   if(keyboard) await yes.press('Enter'); else await yes.click();
 }

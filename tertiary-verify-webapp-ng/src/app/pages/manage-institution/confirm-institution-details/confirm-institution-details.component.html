@@ -1,3 +1,4 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <p-toast key="tst" [baseZIndex]="99999"></p-toast>
 <p-panel header="" [toggleable]="false">
     <ng-template pTemplate="header">
@@ -268,7 +269,7 @@
                                     (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
 
-                                <p-overlayPanel #op2 [showCloseIcon]="true" [style]="{width: '1200px'}">
+                                <p-popover #op2 [style]="{width: '1200px'}">
                                     <ng-template pTemplate>
                                         <p-table [value]="data.addressList" [paginator]="true" [rows]="5"
                                             responsiveLayout="scroll">
@@ -352,7 +353,7 @@
                     </ng-template>
                 </p-table>
                 </ng-template>
-                </p-overlayPanel>
+                </p-popover>
                 </td>
                 </tr>
                 </ng-template>
@@ -374,7 +375,6 @@
     <ng-template pTemplate="footer">
         <span class="button-container">
             <p-toast></p-toast>
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <p-button styleClass="p-button-lg p-button-success p-button-raised"
                 style="margin-left: 5px;margin-top: 10px;" label="SUBMIT INSTITUTION DETAILS" icon="pi pi-save"
                 [loading]="confirmLoading" (click)="confirmInstDetails($event)" class="p-button-success mr-2 mb-2"></p-button>

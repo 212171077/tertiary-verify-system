@@ -8,6 +8,7 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: 'app-pending-institutions',
   templateUrl: './pending-institutions.component.html',
   providers: [MessageService, ConfirmationService],

@@ -24,10 +24,10 @@
         <div class="card card-w-title flex flex-wrap">
             <div class="col-12 md:col-8 h-full">
                 <h5>TabMenu</h5>
-                <p-tabMenu styleClass="mb-5" [model]="routeItems"></p-tabMenu>
+                <p-tabs value="0" class="mb-5"><p-tablist><p-tab *ngFor="let item of routeItems; let i = index" [value]="i.toString()" [routerLink]="item.routerLink">{{item.label}}</p-tab></p-tablist></p-tabs>
 
                 <h5>Steps</h5>
-                <p-steps [model]="routeItems" styleClass="mt-5" [readonly]="false"></p-steps>
+                <p-stepper [value]="1" class="mt-5"><p-step-list><p-step *ngFor="let item of routeItems; let i = index" [value]="i + 1" [routerLink]="item.routerLink">{{item.label}}</p-step></p-step-list></p-stepper>
             </div>
             <div class="col-12 md:col-4 mt-5 md:mt-0">
                 <router-outlet></router-outlet>

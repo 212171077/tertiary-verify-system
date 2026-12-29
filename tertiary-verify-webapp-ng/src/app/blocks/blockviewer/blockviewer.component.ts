@@ -6,6 +6,7 @@ enum BlockView {
 }
 
 @Component({
+    standalone: false,
   selector: 'block-viewer',
   template: `
     <div class="block-section">
