@@ -38,7 +38,11 @@ test('admin mail log table sorts and paginates populated records',async({page,si
   await signIn();
   const table=page.locator('.card').filter({has:page.getByRole('heading',{name:'All Mail Logs'})}).locator('p-table');
   await expect(table.locator('tbody tr')).toHaveCount(5);
-  await table.getByRole('columnheader',{name:/Subject/}).click();
+  // On mobile the horizontal table can clip the header centre beside the column filter.
+  // Click the actual sort icon (not the filter) at its visible pointer target.
+  const sort = table.locator('th[pSortableColumn="subject"] p-sorticon');
+  await sort.scrollIntoViewIfNeeded();
+  await sort.click();
   await expect(table.locator('tbody tr').first()).toContainText('Synthetic subject 01');
   await table.getByRole('button',{name:/Next Page/i}).click();
   await expect(table.locator('tbody tr').first()).toContainText('Synthetic subject 06');
