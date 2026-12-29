@@ -2,8 +2,8 @@
     <p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <header class="tv-public-header">
         <a href="#/login?dispaly-form=login" class="tv-public-brand" aria-label="Tertiary Verify login">
-            <span class="tv-brand-mark"><i class="pi pi-check-circle" aria-hidden="true"></i></span>
-            <img src="assets/layout/images/logo.png" alt="Tertiary Verify">
+            <img class="tv-original-logo" src="assets/layout/images/pages/logo.png" alt="">
+            <span class="tv-public-brand-name">Tertiary Verify</span>
         </a>
         <nav aria-label="Public navigation">
             <ul id="login-menu">
@@ -16,11 +16,13 @@
     </header>
     <main class="tv-public-content" [class.tv-auth-layout]="displayForm === 'login' || displayForm === 'forgot-password' || displayForm === 'change-password'">
         <aside class="tv-auth-hero" *ngIf="displayForm === 'login' || displayForm === 'forgot-password' || displayForm === 'change-password'">
-            <div class="tv-hero-symbol"><i class="pi pi-check-circle" aria-hidden="true"></i></div>
-            <span class="tv-eyebrow">TERTIARY VERIFY</span>
-            <h1>Confidence in higher education.</h1>
-            <p>Manage institutional accreditation, verify education information and respond to reported concerns in one secure workspace.</p>
-            <div class="tv-hero-features"><span><i class="pi pi-building"></i> Institutions</span><span><i class="pi pi-book"></i> Accredited courses</span><span><i class="pi pi-shield"></i> Verification</span></div>
+            <img class="tv-auth-photo" src="assets/layout/images/pages/tertiary-bg-new.jpg" alt="" width="1800" height="732">
+            <div class="tv-auth-copy">
+                <span class="tv-eyebrow">TERTIARY VERIFY</span>
+                <h1>Confidence in higher education.</h1>
+                <p>Manage institutional accreditation, verify education information and respond to reported concerns in one secure workspace.</p>
+                <div class="tv-hero-features"><span><i class="pi pi-building"></i> Institutions</span><span><i class="pi pi-book"></i> Accredited courses</span><span><i class="pi pi-shield"></i> Verification</span></div>
+            </div>
         </aside>
 
     <!--Login form-->

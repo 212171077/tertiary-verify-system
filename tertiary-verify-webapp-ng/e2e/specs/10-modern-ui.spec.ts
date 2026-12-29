@@ -10,6 +10,17 @@ test('modern public layout keeps brand navigation and forms inside the viewport'
   await open(page,'login');
   await expect(page.getByRole('button',{name:'SIGN IN'})).toBeVisible();
   await expect(page.locator('.tv-auth-hero')).toBeVisible();
+  const originalLogo=page.locator('.tv-public-brand .tv-original-logo');
+  await expect(originalLogo).toHaveAttribute('src','assets/layout/images/pages/logo.png');
+  await expect(originalLogo).toBeVisible();
+  const photo=page.locator('.tv-auth-photo');
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveAttribute('src','assets/layout/images/pages/tertiary-bg-new.jpg');
+  await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>img.complete && img.naturalWidth > 0)).toBe(true);
+  const photoBounds=await photo.evaluate((img:HTMLImageElement)=>({width:img.clientWidth,height:img.clientHeight,sourceWidth:img.naturalWidth,sourceHeight:img.naturalHeight,fit:getComputedStyle(img).objectFit}));
+  expect(photoBounds.fit).toBe('contain');
+  expect(Math.abs(photoBounds.height-photoBounds.width*photoBounds.sourceHeight/photoBounds.sourceWidth)).toBeLessThanOrEqual(1);
+  await screenshot(page,'restored-original-logo-login',info);
   await fitViewport(page);
   await expect(page.locator('#input')).toBeVisible();
   expect((await page.locator('#input').boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -31,6 +42,9 @@ test('modern public layout keeps brand navigation and forms inside the viewport'
 
 test('workspace cards, task menu and lookup fields use the responsive design', async ({page,signIn},info) => {
   await signIn();
+  await expect(page.locator('#topbar-logo')).toHaveAttribute('src','assets/layout/images/logo-white.png');
+  await expect(page.locator('#topbar-logo')).toBeVisible();
+  await screenshot(page,'restored-original-logo-dashboard',info);
   await expect(page.locator('.tv-metric')).toHaveCount(4);
   await expect(page.locator('.overview-box-value')).toHaveText(['3','2','7','5']);
   await expect(page.locator('.tv-metric img')).toHaveCount(0);
