@@ -1,35 +1,70 @@
 import { test, expect, open, db, sql, screenshot, loginApi, getApi, postApi } from '../fixtures/test';
 
-test('TV-LIVE-001: investigator should be authorised to load assigned reports',async({request})=>{
-  const session=await loginApi(request,'investigator');
-  expect(session.roles).toContain('ROLE_INV');
-  const response=await request.get('/api/tertiary_verify/find_open_reported_institution/'+session.id,{headers:{Authorization:'Bearer '+session.token}});
-  // Existing controller allows ADMIN or SPVS, but the investigator menu calls this endpoint.
-  // Only record the known 403 as expected; unrelated errors remain unexpected.
-  expect([200,403]).toContain(response.status());
-  test.fail(true,'TV-LIVE-001: investigator is excluded from the assigned-report endpoint');
-  expect(response.status()).toBe(200);
+test('investigator can load only own open assigned reports; other users cannot access or modify them',async({request},info)=>{
+  const investigator=await loginApi(request,'investigator');
+  const other=await loginApi(request,'other-investigator');
+  const worker=await loginApi(request,'worker');
+  const admin=await loginApi(request,'admin');
+  const name='E2E Report '+info.project.name;
+  const otherName='E2E Other Report '+info.project.name;
+  const closedName='E2E Closed Report '+info.project.name;
+  expect(investigator.roles).toContain('ROLE_INV');
+  const endpoint='/api/tertiary_verify/find_open_reported_institution/';
+  const headers=(token:string)=>({Authorization:'Bearer '+token});
+  const own=await getApi(request,'find_open_reported_institution/'+investigator.id,investigator.token);
+  expect(own.map((item:any)=>item.institutionName)).toContain(name);
+  expect(own.map((item:any)=>item.institutionName)).not.toContain(otherName);
+  expect(own.map((item:any)=>item.institutionName)).not.toContain(closedName);
+  expect((await request.get(endpoint+other.id,{headers:headers(investigator.token)})).status()).toBe(403);
+  expect((await request.get(endpoint+investigator.id,{headers:headers(other.token)})).status()).toBe(403);
+  expect((await request.get(endpoint+investigator.id,{headers:headers(worker.token)})).status()).toBe(403);
+  expect((await request.get('/api/tertiary_verify/find_all_reported_institution',{headers:headers(investigator.token)})).status()).toBe(403);
+  const assigned=await getApi(request,'find_open_reported_institution/'+other.id,other.token);
+  expect(assigned.map((item:any)=>item.institutionName)).toContain(otherName);
+  const adminView=await getApi(request,'find_open_reported_institution/'+other.id,admin.token);
+  expect(adminView.map((item:any)=>item.institutionName)).toContain(otherName);
+  const foreignId=Number(db('SELECT id FROM reported_institutions WHERE institution_name='+sql(otherName)));
+  const before=db('SELECT status FROM reported_institutions WHERE id='+foreignId);
+  const denied=await postApi(request,'save_investigation',investigator.token,{reportedInstitutionId:foreignId,status:'UnderInvestigation',feedbackDetails:'Unauthorized synthetic feedback'});
+  expect(denied.status()).toBe(403);
+  expect(db('SELECT status FROM reported_institutions WHERE id='+foreignId)).toBe(before);
+  expect(db('SELECT COUNT(*) FROM investigation WHERE reported_institution_id='+foreignId)).toBe('0');
 });
 
-test('administrator views report; real investigator feedback persists status and history',async({page,request,signIn},info)=>{
+test('investigator submits feedback through assigned reports; administrator views report and history',async({page,request,signIn},info)=>{
   const name='E2E Report '+info.project.name;
-  await signIn('admin');await open(page,'pages/all-reported-institutions');
+  const id=Number(db('SELECT id FROM reported_institutions WHERE institution_name='+sql(name)));
+  const feedback='Synthetic investigation feedback '+info.project.name;
+  await signIn('investigator');await open(page,'pages/my-reported-institutions');
+  await expect(page.getByRole('heading',{name:'My Reported Institutions'})).toBeVisible();
   await page.getByPlaceholder('Search Keyword').fill(name);
   const row=page.locator('p-table tbody tr').filter({hasText:name});
   await expect(row).toBeVisible();
-  await expect(row.locator('button:has(.pi-database)')).toHaveCount(0);
-  const id=Number(db('SELECT id FROM reported_institutions WHERE institution_name='+sql(name)));
-  const session=await loginApi(request,'investigator');
-  const feedback='Synthetic investigation feedback '+info.project.name;
-  // The investigator's list API denies its own role (TV-LIVE-001).
-  // Exercise the real, permitted write endpoint independently without elevating privileges.
-  const res=await postApi(request,'save_investigation',session.token,{reportedInstitutionId:id,status:'UnderInvestigation',feedbackDetails:feedback});
-  expect(res.status()).toBe(200);
+  await row.locator('button:has(.pi-database)').click();
+  const dialog=page.getByRole('dialog',{name:'Investigator Feedback'});
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.p-select').click();
+  await page.getByRole('option',{name:'Under Investigation',exact:true}).click();
+  await dialog.getByPlaceholder('Enter your feedback').fill(feedback);
+  const saved=page.waitForResponse(r=>r.url().endsWith('/save_investigation') && r.request().method()==='POST');
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  expect((await saved).status()).toBe(200);
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText('Under Investigation',{exact:true})).toBeVisible();
   expect(db('SELECT status FROM reported_institutions WHERE id='+id)).toBe('1');
   expect(db('SELECT description FROM investigation WHERE reported_institution_id='+id)).toBe(feedback);
-  await page.reload();
+  await screenshot(page,'live-investigator-assigned-report',info);
+  await page.context().clearCookies();
+  await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+  await signIn('admin');await open(page,'pages/all-reported-institutions');
   await page.getByPlaceholder('Search Keyword').fill(name);
   await expect(row.getByText('Under Investigation',{exact:true})).toBeVisible();
+  await expect(row.locator('button:has(.pi-database)')).toHaveCount(0);
+  await row.locator('button:has(.pi-eye)').click();
+  const details=page.getByRole('dialog',{name:'Reported Institution Details'});
+  await expect(details.getByLabel('Province',{exact:true})).toHaveValue('Test Province');
+  await details.getByRole('button',{name:'Ok'}).click();
+  await expect(details).toBeHidden();
   await row.locator('button:has(.pi-verified)').click();
   await expect(page.getByText(feedback,{exact:true})).toBeVisible();
   await screenshot(page,'live-investigation-history',info);

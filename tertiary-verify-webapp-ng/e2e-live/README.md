@@ -41,9 +41,9 @@ If a desktop display is present, omit `--headless` to watch the browser. Use `E2
 | 20-lookups | 10 editing modules: create/update/delete with independent DB checks; Events and Faculties list reads |
 | 30-institutions | Admin registration, asynchronous task creation, address/course associations, submit for review, supervisor approval/rejection, notification emails; incomplete submission validation and real protected deletion; prioritisation request and decision |
 | 40-users-profile | User registration and welcome email, role update and fresh JWT, profile edit, password update, soft-delete by actual protected API |
-| 50-investigations | Admin visibility, real investigator feedback API, persisted status and audit history; expected role-access defect |
+| 50-investigations | Assigned investigator access, cross-user denials, real feedback UI, admin visibility and persisted status/history |
 
-**Known live defect TV-LIVE-001:** the investigator’s web menu opens `find_open_reported_institution`, but the controller authorises ADMIN/SPVS and denies INV. The test asserts the desired investigator access and marks only the existing verified 403 as expected failure. Feedback persistence is exercised through the investigator-authorised write endpoint and the administrator’s real history view.
+**Investigator access regression (TV-LIVE-001):** signed investigator tokens can list only their own open, non-deleted assignments. The suite checks cross-investigator and ordinary-user denials, rejects feedback on another investigator's report, submits assigned feedback through the real UI, and verifies persistence and administrator history.
 
 The UI-only suite also covers legacy template routes and documented UI defects. The live suite focuses on functional integrations, not combinatorial or physical-device coverage. Actual institution/user image storage, accreditation date scheduler edge cases and other external/mobile workflows can be added with safe local dependencies and fixtures.
 

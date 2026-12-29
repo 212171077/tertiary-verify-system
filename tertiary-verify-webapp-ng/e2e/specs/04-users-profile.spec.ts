@@ -56,19 +56,33 @@ test('profile edit validation and persisted name', async ({page,signIn,api},info
   expect(api.calls.filter(c=>c.endpoint==='user/update_user_details').map(c=>c.body)).toEqual([expect.objectContaining({name:'Updated',surname:'USER',email:'test-update@example.invalid',cellNumber:'0710000000',title:expect.objectContaining({id:1,option:'Test Title'}),gender:expect.objectContaining({id:1,option:'Test Gender'})})]);
   await screenshot(page,'profile-updated',info);
 });
-test('password change checks confirmation', async ({page,signIn,api}) => {
+test('password change checks confirmation after saving personal details', async ({page,signIn,api}) => {
   await signIn('USER');
   await open(page,'pages/profile');
+  await page.locator('button[ptooltip="Edit profile details"]').click();
+  const profile=page.getByRole('dialog',{name:'Update personal details'});
+  await profile.locator('#profileName').fill('Updated Profile');
+  await profile.getByRole('button',{name:'Save',exact:true}).click();
+  const profileToast=page.getByText(/Your user details have been successfully updated/);
+  await expect(profileToast).toBeVisible();
+  await expect(profile).toBeHidden();
   await page.locator('button[ptooltip="Update password"]').click();
-  const dialog=page.getByRole('dialog');
+  const dialog=page.getByRole('dialog',{name:'Update password'});
+  await expect(dialog).toBeVisible();
   await dialog.locator('#oldPassword').fill('TestPassword123!');
   await dialog.locator('#newPassword').fill('UpdatedPassword123@');
   await dialog.locator('#confirmPassword').fill('Mismatch123!');
   const save=dialog.getByRole('button',{name:'Save password'});
   await expect(save).toBeDisabled();
   await dialog.locator('#confirmPassword').fill('UpdatedPassword123@');
+  await expect(save).toBeEnabled();
+  await expect(dialog.locator('#oldPassword')).toHaveValue('TestPassword123!');
+  await expect(dialog.locator('#newPassword')).toHaveValue('UpdatedPassword123@');
+  await expect(dialog.locator('#confirmPassword')).toHaveValue('UpdatedPassword123@');
   await save.click();
-  await expect.poll(()=>api.calls.some(c=>c.endpoint==='user/update_password')).toBe(true);
+  await expect(page.getByText(/Your password has been successfully updated/)).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(api.calls.filter(c=>c.endpoint==='user/update_password').map(c=>c.body)).toEqual([{userId:1,oldPassword:'TestPassword123!',newPassword:'UpdatedPassword123@',confirmPassword:'UpdatedPassword123@'}]);
 });
 for (const role of ['USER','INV','SPVS','ADMIN'] as Role[]) {
   test(role+' sees appropriate navigation',async({page,signIn},info)=>{

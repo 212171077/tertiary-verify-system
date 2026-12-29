@@ -57,6 +57,9 @@ public interface ReportedInstitutionsRepository
   List<ReportedInstitutions> findByInvestigatorAndStatusNot(
       User investigator, ReportedInstitutionsStatus status);
 
+  List<ReportedInstitutions> findByInvestigatorAndStatusNotAndDeleted(
+      User investigator, ReportedInstitutionsStatus status, Boolean deleted);
+
   long count();
 
   long countByStatus(ReportedInstitutionsStatus status);

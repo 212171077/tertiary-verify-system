@@ -506,9 +506,11 @@ public class TertiaryVerifyService {
     }
 
     public List<ReportedInstitutionDetails> findByInvestigatorOpenInstitution(Long id) {
+        User investigator = userService.findByIdAndDeleted(id, false);
+        if (investigator == null) return new ArrayList<>();
         List<ReportedInstitutions> institutionsList =
-                reportedInstitutionsRepository.findByInvestigatorAndStatusNot(
-                        userService.findByIdAndDeleted(id, false), ReportedInstitutionsStatus.Closed);
+                reportedInstitutionsRepository.findByInvestigatorAndStatusNotAndDeleted(
+                        investigator, ReportedInstitutionsStatus.Closed, false);
         List<ReportedInstitutionDetails> responseList = new ArrayList<>();
         if (institutionsList != null) {
             responseList =

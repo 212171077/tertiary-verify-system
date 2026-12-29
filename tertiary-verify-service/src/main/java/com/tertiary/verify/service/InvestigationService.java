@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -48,13 +49,19 @@ public class InvestigationService extends AbstractService {
     return repository.findByIdAndDeleted(parseLong, false);
   }
 
-  public ResponseEntity<?> saveInvestigation(InvestigationRequest request) {
+  public ResponseEntity<?> saveInvestigation(InvestigationRequest request, Long investigatorId) {
     ReportedInstitutions reportedInstitutions =
         reportedInstitutionsService.findById(request.getReportedInstitutionId());
-    if (reportedInstitutions == null) {
+    if (reportedInstitutions == null || Boolean.TRUE.equals(reportedInstitutions.getDeleted())) {
       LOGGER.error("Invalid Reported Institution ID :{} ", request.getReportedInstitutionId());
       return ResponseEntity.badRequest()
           .body(new MessageResponse(false, "Invalid Reported Institution ID", null));
+    }
+    // A signed investigator token may only change reports assigned to that investigator.
+    if (reportedInstitutions.getInvestigator() == null
+        || !reportedInstitutions.getInvestigator().getId().equals(investigatorId)) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN)
+          .body(new MessageResponse(false, "Report is not assigned to this investigator", null));
     }
     reportedInstitutions.setStatus(request.getStatus());
     reportedInstitutionsService.saveReportedInstitutions(reportedInstitutions);

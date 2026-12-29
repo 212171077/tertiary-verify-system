@@ -246,11 +246,12 @@
 </div>
 
 <p-dialog header="Update personal details" [(visible)]="displayProfileDetails" [modal]="true"
+    [focusOnShow]="false" (onShow)="focusDialogField(profileNameField)"
     [style]="{ width: 'min(600px, 95vw)' }" [draggable]="false" [resizable]="false">
     <div class="p-fluid grid" *ngIf="updatedUser">
         <div class="field col-12">
             <label for="profileName">Name</label>
-            <input id="profileName" type="text" pInputText maxlength="50"
+            <input #profileNameInput id="profileName" type="text" pInputText maxlength="50"
                 [formControl]="nameControl" />
             <small *ngIf="nameControl.invalid && nameControl.touched" class="error-message">
                 <ng-container *ngIf="nameControl.errors?.required">Please enter your name.</ng-container>
@@ -320,11 +321,12 @@
 </p-dialog>
 
 <p-dialog header="Update password" [(visible)]="displayLoginDetails" [modal]="true"
+    [focusOnShow]="false" (onShow)="focusDialogField(oldPasswordField)"
     [style]="{ width: 'min(500px, 95vw)' }" [draggable]="false" [resizable]="false">
     <div class="p-fluid grid">
         <div class="field col-12">
             <label for="oldPassword">Current password</label>
-            <input id="oldPassword" type="password" pInputText autocomplete="current-password"
+            <input #oldPasswordInput id="oldPassword" type="password" pInputText autocomplete="current-password"
                 [formControl]="oldPasswordControl" />
             <small *ngIf="oldPasswordControl.invalid && oldPasswordControl.touched" class="error-message">
                 Please enter your current password.
@@ -359,6 +361,6 @@
         <button pButton type="button" label="Cancel" class="p-button-text"
             (click)="displayLoginDetails = false"></button>
         <button pButton type="button" label="Save password" [loading]="passwordLoading"
-            [disabled]="!isPasswordFormValid()" (click)="updatePassword()"></button>
+            [disabled]="passwordLoading || !isPasswordFormValid()" (click)="updatePassword()"></button>
     </ng-template>
 </p-dialog>

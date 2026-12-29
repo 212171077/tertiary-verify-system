@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <div class="col-12" *ngIf="selectedInstitution?.reportedCourseList.length >0">
+        <div class="col-12" *ngIf="selectedInstitution?.reportedCourseList?.length >0">
             <h5>Bogus Courses</h5>
             <div class="card">
                 <p-table [value]="selectedInstitution?.reportedCourseList" [tableStyle]="{ 'min-width': '50rem' }">
@@ -106,8 +106,8 @@
                                 disabled="true" type="text" />
                         </div>
                         <div class="field col">
-                            <label for="institutionType">Province</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.province | date: 'MM/dd/yyyy'}}"
+                            <label for="reportedProvince">Province</label>
+                            <input id="reportedProvince" class="read-out-input" [value]="selectedInstitution?.province ?? ''"
                                 pInputText disabled="true" type="text" />
                         </div>
                     </div>

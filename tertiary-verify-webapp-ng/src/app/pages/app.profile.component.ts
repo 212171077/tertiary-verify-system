@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, ElementRef, ViewChild } from "@angular/core";
 import { MessageService } from "primeng/api";
 import { UserDetails } from "../model/UserDetails";
 import { SessionService } from "../service/session.service";
@@ -13,6 +13,8 @@ import { TertiaryVerifyService } from "../service/tertiary-verify.service";
   providers: [MessageService],
 })
 export class ProfileComponent {
+  @ViewChild("profileNameInput") profileNameField?: ElementRef<HTMLInputElement>;
+  @ViewChild("oldPasswordInput") oldPasswordField?: ElementRef<HTMLInputElement>;
   userDetails: UserDetails;
   updatedUser: any;
   loginDetails: any;
@@ -102,6 +104,16 @@ export class ProfileComponent {
     );
   }
 
+  // PrimeNG schedules its default autofocus after the entrance animation.
+  // If someone has already selected an input, never move their focus or type into another field.
+  focusDialogField(field?: ElementRef<HTMLInputElement>) {
+    const input = field?.nativeElement;
+    const dialog = input?.closest('[role="dialog"]');
+    if (dialog && !dialog.contains(input.ownerDocument.activeElement)) {
+      input.focus();
+    }
+  }
+
   openLoginDetails() {
     this.oldPasswordControl.reset("");
     this.newPasswordControl.reset("");
@@ -123,6 +135,8 @@ export class ProfileComponent {
   }
 
   updatePassword() {
+    // Ignore duplicate submit events while the previous request is in flight.
+    if (this.passwordLoading) return;
     if (!this.isPasswordFormValid()) {
       this.oldPasswordControl.markAsTouched();
       this.newPasswordControl.markAsTouched();

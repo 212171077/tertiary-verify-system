@@ -2,11 +2,14 @@ package com.tertiary.verify.controllers;
 
 import com.tertiary.verify.data_model.model.beans.*;
 import com.tertiary.verify.service.*;
+import com.tertiary.verify.security.services.impl.UserDetailsImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -220,15 +223,16 @@ public class TertiaryVerifyController {
         return institutionRejectReasonService.findByInstitutionId(id);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    // Investigators can only read their own assignments. Preserve administrative access.
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS') or (hasRole('INV') and #id == principal.id)")
     @GetMapping("/find_open_reported_institution/{userId}")
     public List<ReportedInstitutionDetails> findOpenReportedInstitution(
-            @PathVariable("userId") Long id) {
+            @P("id") @PathVariable("userId") Long id) {
         LOGGER.info("Find Reported Institution By User ID {}", id);
         return tertiaryVerifyService.findByInvestigatorOpenInstitution(id);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('INV') or hasRole('SPVS')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
     @GetMapping("/find_all_reported_institution")
     public List<ReportedInstitutionDetails> findAllReportedInstitution() {
         LOGGER.info("Find All Reported Institution");
@@ -327,9 +331,10 @@ public class TertiaryVerifyController {
 
     @PreAuthorize("hasRole('INV')")
     @PostMapping("/save_investigation")
-    public ResponseEntity<?> saveInvestigation(@Valid @RequestBody InvestigationRequest request) {
+    public ResponseEntity<?> saveInvestigation(@Valid @RequestBody InvestigationRequest request,
+            @AuthenticationPrincipal UserDetailsImpl investigator) {
         LOGGER.info("Save Investigation, Request: {}", request);
-        return investigationService.saveInvestigation(request);
+        return investigationService.saveInvestigation(request, investigator.getId());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

@@ -11,6 +11,7 @@ test('administrator filters all reported institutions and views detail',async({p
   await page.getByPlaceholder('Search Keyword').clear();
   await row.locator('button:has(.pi-eye)').click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').getByLabel('Province',{exact:true})).toHaveValue('Test Province');
   await screenshot(page,'reported-institution-details',info);
   await page.getByRole('dialog').getByRole('button',{name:'Ok'}).click();
 });

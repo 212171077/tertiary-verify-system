@@ -54,7 +54,7 @@ test('profile updates persist and actual password changes invalidate old credent
   const alias='profile-'+info.project.name;
   await signIn(alias);await open(page,'pages/profile');
   await page.locator('button[ptooltip="Edit profile details"]').click();
-  let dialog=page.getByRole('dialog');
+  let dialog=page.getByRole('dialog',{name:'Update personal details'});
   const saveProfile=dialog.getByRole('button',{name:'Save',exact:true});
   // Verify the independently seeded required values before editing.
   await expect(dialog.locator('#profileName')).toHaveValue('E2E');
@@ -70,17 +70,29 @@ test('profile updates persist and actual password changes invalidate old credent
   await dialog.locator('#profileEmail').fill(email(alias));
   await expect(saveProfile).toBeEnabled();
   await saveProfile.click();
-  await expect(page.getByText(/Your user details have been successfully updated/)).toBeVisible();
+  const profileToast=page.getByText(/Your user details have been successfully updated/);
+  await expect(profileToast).toBeVisible();
+  await expect(dialog).toBeHidden();
   expect(db('SELECT name FROM users WHERE email='+sql(email(alias)))).toBe('Updated '+info.project.name);
   await page.locator('button[ptooltip="Update password"]').click();
-  dialog=page.getByRole('dialog');
+  dialog=page.getByRole('dialog',{name:'Update password'});
+  await expect(dialog).toBeVisible();
   await dialog.locator('#oldPassword').fill(password);
   await dialog.locator('#newPassword').fill('UpdatedPassword123@');
   await dialog.locator('#confirmPassword').fill('Mismatch123@');
   const save=dialog.getByRole('button',{name:'Save password'});
   await expect(save).toBeDisabled();await dialog.locator('#confirmPassword').fill('UpdatedPassword123@');
+  await expect(save).toBeEnabled();
+  await expect(dialog.locator('#oldPassword')).toHaveValue(password);
+  await expect(dialog.locator('#newPassword')).toHaveValue('UpdatedPassword123@');
+  await expect(dialog.locator('#confirmPassword')).toHaveValue('UpdatedPassword123@');
+  const updated=page.waitForResponse(r=>r.url().endsWith('/user/update_password') && r.request().method()==='POST',{timeout:30_000});
+  // Check the actual network result as well as the UI; a missing click or a rejected password
+  // must not masquerade as an absent, short-lived toast.
   await save.click();
+  expect((await updated).status()).toBe(200);
   await expect(page.getByText(/Your password has been successfully updated/)).toBeVisible();
+  await expect(dialog).toBeHidden();
   expect((await request.post('/api/tertiary_verify/auth/login',{data:{username:email(alias),password}})).status()).toBe(401);
   const session=await loginApi(request,alias,'UpdatedPassword123@');
   const user=await getApi(request,'user/find_user_details_by_id/'+session.id,session.token);

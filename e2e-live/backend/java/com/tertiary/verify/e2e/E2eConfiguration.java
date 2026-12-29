@@ -88,6 +88,7 @@ public class E2eConfiguration {
     User admin = user("admin", "Admin", "9001010000010", title, gender, roles, ERole.ROLE_ADMIN, encoder, false);
     User supervisor = user("supervisor", "Supervisor", "9001010000020", title, gender, roles, ERole.ROLE_SPVS, encoder, false);
     User investigator = user("investigator", "Investigator", "9001010000030", title, gender, roles, ERole.ROLE_INV, encoder, false);
+    User otherInvestigator = user("other-investigator", "Other Investigator", "9001010000130", title, gender, roles, ERole.ROLE_INV, encoder, false);
     user("worker", "Worker", "9001010000040", title, gender, roles, null, encoder, false);
     user("reset-desktop", "ResetDesktop", "9001010000050", title, gender, roles, null, encoder, false);
     user("reset-mobile", "ResetMobile", "9001010000060", title, gender, roles, null, encoder, false);
@@ -113,6 +114,16 @@ public class E2eConfiguration {
       Address address = Address.builder().addressLine1("10 Test Road").addressLine2("Test Campus").city(city)
           .province(province).code("1234").createDate(now).build();
       em.persist(address);
+      em.persist(ReportedInstitutions.builder().institutionName("E2E Other Report "+project).knownAs("")
+          .reportType(ReportTypeEnum.BogusInstitute).status(ReportedInstitutionsStatus.Submitted)
+          .address(address).refNumber("E2E-OTHER-"+project).investigator(otherInvestigator).reporterName("Synthetic")
+          .reporterSurname("Reporter").reporterEmail("other-reporter@example.invalid")
+          .reporterCell("0710000000").createDate(now).deleted(false).build());
+      em.persist(ReportedInstitutions.builder().institutionName("E2E Closed Report "+project).knownAs("")
+          .reportType(ReportTypeEnum.BogusInstitute).status(ReportedInstitutionsStatus.Closed)
+          .address(address).refNumber("E2E-CLOSED-"+project).investigator(investigator).reporterName("Synthetic")
+          .reporterSurname("Reporter").reporterEmail("closed-reporter@example.invalid")
+          .reporterCell("0710000000").createDate(now).deleted(false).build());
       em.persist(ReportedInstitutions.builder().institutionName("E2E Report "+project).knownAs("")
           .reportType(ReportTypeEnum.BogusInstitute).status(ReportedInstitutionsStatus.Submitted)
           .address(address).refNumber("E2E-"+project).investigator(investigator).reporterName("Synthetic")
