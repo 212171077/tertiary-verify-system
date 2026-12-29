@@ -18,6 +18,10 @@ export const test = base.extend<{ signIn: (username: string, pass?: string) => P
       return route.abort('blockedbyclient');
     });
     page.on('pageerror', e => errors.push(e.message));
+    // Angular's ErrorHandler reports runtime errors to console instead of always throwing pageerror.
+    page.on('console', message => {
+      if (message.type() === 'error' && /\bNG\d{4,5}\b/.test(message.text())) errors.push(message.text());
+    });
     page.on('response', r => {
       if (r.url().startsWith(origin+prefix) && r.status()>=500) serverErrors.push(r.status()+' '+new URL(r.url()).pathname);
     });

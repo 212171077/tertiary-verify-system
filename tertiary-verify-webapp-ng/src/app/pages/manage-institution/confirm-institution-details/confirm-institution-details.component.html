@@ -376,7 +376,7 @@
         <span class="button-container">
             <p-toast></p-toast>
             <p-button styleClass="p-button-lg p-button-success p-button-raised"
-                style="margin-left: 5px;margin-top: 10px;" label="SUBMIT INSTITUTION DETAILS" icon="pi pi-save"
+                [style]="{'margin-left': '5px', 'margin-top': '10px'}" label="SUBMIT INSTITUTION DETAILS" icon="pi pi-save"
                 [loading]="confirmLoading" (click)="confirmInstDetails($event)" class="p-button-success mr-2 mb-2"></p-button>
         </span>
     </ng-template>

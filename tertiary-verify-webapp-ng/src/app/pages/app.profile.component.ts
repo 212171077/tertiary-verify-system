@@ -15,7 +15,6 @@ import { TertiaryVerifyService } from "../service/tertiary-verify.service";
 export class ProfileComponent {
   userDetails: UserDetails;
   updatedUser: any;
-  profileDraft: any;
   loginDetails: any;
   displayProfileDetails = false;
   displayLoginDetails = false;
@@ -70,7 +69,6 @@ export class ProfileComponent {
       title: this.findSelectedOption(this.userDetails.titles),
       gender: this.findSelectedOption(this.userDetails.genders),
     };
-    this.profileDraft = { ...this.updatedUser };
   }
 
   findSelectedOption(options: DropDown[] | null | undefined) {
@@ -82,14 +80,14 @@ export class ProfileComponent {
   }
 
 
+  // One source of truth for editing, validation and submission; do not mix ngModel with reactive controls.
   openProfileDetails() {
-    this.profileDraft = { ...this.updatedUser };
-    this.nameControl.reset(this.profileDraft.name || "");
-    this.surnameControl.reset(this.profileDraft.surname || "");
-    this.emailControl.reset(this.profileDraft.email || "");
-    this.cellNumberControl.reset(this.profileDraft.cellNumber || "");
-    this.genderControl.reset(this.profileDraft.gender || null);
-    this.titleControl.reset(this.profileDraft.title || null);
+    this.nameControl.reset(this.updatedUser.name || "");
+    this.surnameControl.reset(this.updatedUser.surname || "");
+    this.emailControl.reset(this.updatedUser.email || "");
+    this.cellNumberControl.reset(this.updatedUser.cellNumber || "");
+    this.genderControl.reset(this.updatedUser.gender || null);
+    this.titleControl.reset(this.updatedUser.title || null);
     this.displayProfileDetails = true;
   }
 
@@ -234,12 +232,12 @@ export class ProfileComponent {
 
     const request = {
       id: this.userDetails.id,
-      name: this.profileDraft.name,
-      surname: this.profileDraft.surname,
-      email: this.profileDraft.email,
-      cellNumber: this.profileDraft.cellNumber,
-      title: this.profileDraft.title,
-      gender: this.profileDraft.gender,
+      name: this.nameControl.value,
+      surname: this.surnameControl.value,
+      email: this.emailControl.value,
+      cellNumber: this.cellNumberControl.value,
+      title: this.titleControl.value,
+      gender: this.genderControl.value,
     };
 
     this.userDetailsLoading = true;

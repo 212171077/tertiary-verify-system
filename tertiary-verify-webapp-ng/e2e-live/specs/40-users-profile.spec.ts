@@ -55,11 +55,21 @@ test('profile updates persist and actual password changes invalidate old credent
   await signIn(alias);await open(page,'pages/profile');
   await page.locator('button[ptooltip="Edit profile details"]').click();
   let dialog=page.getByRole('dialog');
+  const saveProfile=dialog.getByRole('button',{name:'Save',exact:true});
+  // Verify the independently seeded required values before editing.
+  await expect(dialog.locator('#profileName')).toHaveValue('E2E');
+  await expect(dialog.locator('#profileSurname')).toHaveValue('Profile');
+  await expect(dialog.locator('#profileCellNumber')).toHaveValue('0710000000');
+  await expect(dialog.locator('#profileEmail')).toHaveValue(email(alias));
+  await expect(dialog.locator('#profileTitle').getByRole('combobox')).toHaveText('Test Title');
+  await expect(dialog.locator('#profileGender').getByRole('combobox')).toHaveText('Female');
+  await expect(saveProfile).toBeEnabled();
   await dialog.locator('#profileName').fill('Updated '+info.project.name);
   await dialog.locator('#profileEmail').fill('invalid');
-  await expect(dialog.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
+  await expect(saveProfile).toBeDisabled();
   await dialog.locator('#profileEmail').fill(email(alias));
-  await dialog.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(saveProfile).toBeEnabled();
+  await saveProfile.click();
   await expect(page.getByText(/Your user details have been successfully updated/)).toBeVisible();
   expect(db('SELECT name FROM users WHERE email='+sql(email(alias)))).toBe('Updated '+info.project.name);
   await page.locator('button[ptooltip="Update password"]').click();

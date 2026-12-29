@@ -25,6 +25,10 @@ export const test = base.extend<{ api: MockApi; signIn: (role?: Role) => Promise
   page: async ({ page, api }, use, info) => {
     const crashes: string[] = [];
     page.on('pageerror', error => crashes.push(error.message));
+    // Angular's ErrorHandler reports runtime errors to console instead of always throwing pageerror.
+    page.on('console', message => {
+      if (message.type() === 'error' && /\bNG\d{4,5}\b/.test(message.text())) crashes.push(message.text());
+    });
     await use(page);
     if (info.status !== 'passed') await info.attach('page errors', { body: JSON.stringify(crashes), contentType: 'application/json' });
     expect(crashes, 'Uncaught browser errors').toEqual([]);

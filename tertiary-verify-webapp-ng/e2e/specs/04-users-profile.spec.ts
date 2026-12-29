@@ -26,13 +26,34 @@ test('profile edit validation and persisted name', async ({page,signIn,api},info
   await expect(page.getByRole('heading',{name:'My Profile'})).toBeVisible();
   await page.locator('button[ptooltip="Edit profile details"]').click();
   const dialog=page.getByRole('dialog');
-  await dialog.locator('#profileName').fill('Updated');
+  const save=dialog.getByRole('button',{name:'Save',exact:true});
+  await expect(dialog.locator('#profileName')).toHaveValue('Test');
+  await expect(dialog.locator('#profileSurname')).toHaveValue('USER');
+  await expect(dialog.locator('#profileCellNumber')).toHaveValue('0710000000');
+  await expect(dialog.locator('#profileTitle').getByRole('combobox')).toHaveText('Test Title');
+  await expect(dialog.locator('#profileGender').getByRole('combobox')).toHaveText('Test Gender');
+  await expect(save).toBeEnabled();
+  await dialog.locator('#profileName').fill('Discarded');
   await dialog.locator('#profileEmail').fill('invalid');
-  await expect(dialog.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
-  await dialog.locator('#profileEmail').fill('test-update@example.invalid');
-  await dialog.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(save).toBeDisabled();
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(dialog).toBeHidden();
+  await page.locator('button[ptooltip="Edit profile details"]').click();
+  await expect(dialog.locator('#profileName')).toHaveValue('Test');
+  await expect(dialog.locator('#profileEmail')).toHaveValue('tester1@example.invalid');
+  await expect(save).toBeEnabled();
+  await dialog.locator('#profileName').fill('Updated');
+  // Restoring the original email must enable saving; repeating the transition
+  // catches a second model overwriting the current reactive-control value.
+  for (const valid of ['tester1@example.invalid','test-update@example.invalid']) {
+    await dialog.locator('#profileEmail').fill('invalid');
+    await expect(save).toBeDisabled();
+    await dialog.locator('#profileEmail').fill(valid);
+    await expect(save).toBeEnabled();
+  }
+  await save.click();
   await expect(page.getByText(/Your user details have been successfully updated/)).toBeVisible();
-  expect(api.calls.find(c=>c.endpoint==='user/update_user_details')?.body).toMatchObject({name:'Updated',email:'test-update@example.invalid'});
+  expect(api.calls.filter(c=>c.endpoint==='user/update_user_details').map(c=>c.body)).toEqual([expect.objectContaining({name:'Updated',surname:'USER',email:'test-update@example.invalid',cellNumber:'0710000000',title:expect.objectContaining({id:1,option:'Test Title'}),gender:expect.objectContaining({id:1,option:'Test Gender'})})]);
   await screenshot(page,'profile-updated',info);
 });
 test('password change checks confirmation', async ({page,signIn,api}) => {

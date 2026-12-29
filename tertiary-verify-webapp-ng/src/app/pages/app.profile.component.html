@@ -247,10 +247,10 @@
 
 <p-dialog header="Update personal details" [(visible)]="displayProfileDetails" [modal]="true"
     [style]="{ width: 'min(600px, 95vw)' }" [draggable]="false" [resizable]="false">
-    <div class="p-fluid grid" *ngIf="profileDraft">
+    <div class="p-fluid grid" *ngIf="updatedUser">
         <div class="field col-12">
             <label for="profileName">Name</label>
-            <input id="profileName" type="text" pInputText maxlength="50" [(ngModel)]="profileDraft.name"
+            <input id="profileName" type="text" pInputText maxlength="50"
                 [formControl]="nameControl" />
             <small *ngIf="nameControl.invalid && nameControl.touched" class="error-message">
                 <ng-container *ngIf="nameControl.errors?.required">Please enter your name.</ng-container>
@@ -262,7 +262,7 @@
 
         <div class="field col-12">
             <label for="profileSurname">Surname</label>
-            <input id="profileSurname" type="text" pInputText maxlength="50" [(ngModel)]="profileDraft.surname"
+            <input id="profileSurname" type="text" pInputText maxlength="50"
                 [formControl]="surnameControl" />
             <small *ngIf="surnameControl.invalid && surnameControl.touched" class="error-message">
                 <ng-container *ngIf="surnameControl.errors?.required">Please enter your surname.</ng-container>
@@ -274,7 +274,7 @@
 
         <div class="field col-12">
             <label for="profileEmail">Email</label>
-            <input id="profileEmail" type="email" pInputText [(ngModel)]="profileDraft.email"
+            <input id="profileEmail" type="email" pInputText
                 [formControl]="emailControl" />
             <small *ngIf="emailControl.invalid && emailControl.touched" class="error-message">
                 <ng-container *ngIf="emailControl.errors?.required">Please enter your email address.</ng-container>
@@ -284,7 +284,7 @@
 
         <div class="field col-12">
             <label for="profileCellNumber">Cell number</label>
-            <input id="profileCellNumber" type="text" pInputText [(ngModel)]="profileDraft.cellNumber"
+            <input id="profileCellNumber" type="text" pInputText
                 [formControl]="cellNumberControl" />
             <small *ngIf="cellNumberControl.invalid && cellNumberControl.touched" class="error-message">
                 <ng-container *ngIf="cellNumberControl.errors?.required">Please enter your cell number.</ng-container>
@@ -294,8 +294,8 @@
 
         <div class="field col-12 md:col-6">
             <label for="profileGender">Gender</label>
-            <p-select id="profileGender" [options]="userDetails.genders" [(ngModel)]="profileDraft.gender"
-                optionLabel="option" [formControl]="genderControl"></p-select>
+            <p-select id="profileGender" [options]="userDetails.genders"
+                optionLabel="option" dataKey="id" [formControl]="genderControl"></p-select>
             <small *ngIf="genderControl.invalid && genderControl.touched" class="error-message">
                 Please select your gender.
             </small>
@@ -303,8 +303,8 @@
 
         <div class="field col-12 md:col-6">
             <label for="profileTitle">Title</label>
-            <p-select id="profileTitle" [options]="userDetails.titles" [(ngModel)]="profileDraft.title"
-                optionLabel="option" [formControl]="titleControl"></p-select>
+            <p-select id="profileTitle" [options]="userDetails.titles"
+                optionLabel="option" dataKey="id" [formControl]="titleControl"></p-select>
             <small *ngIf="titleControl.invalid && titleControl.touched" class="error-message">
                 Please select your title.
             </small>
