@@ -1,6 +1,6 @@
 <p-confirmpopup key="confirm2"></p-confirmpopup>
 <div class="grid">
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
             <h4>Pending Approval Institutions</h4>
@@ -104,7 +104,6 @@
                         </td>
 
                         <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
                         </td>

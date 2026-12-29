@@ -117,6 +117,7 @@ export class ConfirmInstitutionDetailsComponent {
             (response) => {
               this.confirmLoading = false;
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution details submitted for verification",

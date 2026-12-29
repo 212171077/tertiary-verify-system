@@ -376,7 +376,7 @@
 </head>
 
 <div class="login-body" [class.login-body-support]="displayForm === 'support'">
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="navbar navbar-panel navbar-panel col-12">
         <img class="navbar-logo" src="/assets/layout/images/pages/logo.png" alt="Logo">
         <h2 class="navbar-heading">TERTIARY VERIFY</h2>

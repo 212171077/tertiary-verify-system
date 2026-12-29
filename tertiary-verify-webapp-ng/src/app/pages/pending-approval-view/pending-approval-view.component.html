@@ -38,7 +38,7 @@
 </p-dialog>
 
 
-<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 <p-panel header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
@@ -304,7 +304,6 @@
                             </td>
 
                             <td class="text-center" style="min-width: 10rem;">
-                                <p-toast></p-toast>
                                 <button type="button" pButton pRipple icon="pi pi-map-marker"
                                     aria-label="View course campuses" (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
@@ -414,7 +413,6 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
 
             <p-button styleClass="p-button-lg p-button-success p-button-raised" label="APPROVE" ariaLabel="APPROVE"
                 icon="pi pi-check-square" (click)="approveInstitution($event)"

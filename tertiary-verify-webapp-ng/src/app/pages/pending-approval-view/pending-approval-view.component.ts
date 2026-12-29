@@ -198,6 +198,7 @@ export class PendingApprovalViewComponent {
       },
       reject: () => {
         this.messageService.add({
+          key: "tst",
           severity: "error",
           summary: "Rejected",
           detail: "You have rejected",
@@ -242,6 +243,7 @@ export class PendingApprovalViewComponent {
             .subscribe(
               (response) => {
                 this.messageService.add({
+                  key: "tst",
                   severity: "info",
                   summary: "Success",
                   detail: "Institution has been successfully regeceded",

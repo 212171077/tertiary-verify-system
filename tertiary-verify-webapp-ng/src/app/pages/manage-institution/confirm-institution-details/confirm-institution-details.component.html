@@ -1,6 +1,6 @@
 <p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <ng-container *ngIf="institutionDetails">
-<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 <p-panel header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
@@ -265,7 +265,6 @@
                             </td>
 
                             <td class="text-center" style="min-width: 10rem;">
-                                <p-toast></p-toast>
                                 <button type="button" pButton pRipple icon="pi pi-map-marker"
                                     aria-label="View course campuses" (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
@@ -375,7 +374,6 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
             <p-button styleClass="p-button-lg p-button-success p-button-raised"
                 [style]="{'margin-left': '5px', 'margin-top': '10px'}" label="SUBMIT INSTITUTION DETAILS" icon="pi pi-save"
                 [loading]="confirmLoading" (click)="confirmInstDetails($event)" class="p-button-success mr-2 mb-2"></p-button>

@@ -96,6 +96,7 @@ export class InstitutionPrioritisationComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation approval successful",
@@ -143,6 +144,7 @@ export class InstitutionPrioritisationComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation rejecation successful",

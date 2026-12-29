@@ -84,7 +84,7 @@ export class TitlesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Gender saved successful",
+            detail: "Title saved successfully",
           });
 
           this.clearData();

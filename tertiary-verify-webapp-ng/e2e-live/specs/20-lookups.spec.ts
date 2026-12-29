@@ -23,6 +23,7 @@ for(const spec of editors) {
     await signIn('admin');
     await open(page,'pages/lookup/'+spec.route);
     await expect(page.getByRole('heading',{name:spec.heading,exact:true})).toBeVisible();
+    await expect(page.locator('p-toast')).toHaveCount(1);
     const form=page.locator('#mainForm');
     const submit=form.getByRole('button',{name:'Submit'});
     await expect(submit).toBeDisabled();
@@ -33,6 +34,10 @@ for(const spec of editors) {
       await page.getByRole('option',{name:spec.choices[i],exact:true}).click();
     }
     await submit.click();
+    const success=page.locator('.p-toast-message').filter({hasText:'Success'});
+    await expect(success).toBeVisible();
+    expect(await success.count()).toBe(1);
+    if(spec.route==='titles') await expect(success).toContainText('Title saved successfully');
     const search=page.getByPlaceholder('Search Keyword');
     await search.fill(name);
     let row=page.locator('p-table tbody tr').filter({hasText:name});
@@ -44,6 +49,7 @@ for(const spec of editors) {
     await search.fill(revised);
     row=page.locator('p-table tbody tr').filter({hasText:revised});
     await expect(row).toBeVisible();
+    expect(await success.count()).toBeLessThanOrEqual(1);
     await expect.poll(()=>db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(revised)+" AND deleted=0")).toBe('1');
     expect(db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(name)+" AND deleted=0")).toBe('0');
     if(spec.route==='titles') await screenshot(page,'live-lookup',info);

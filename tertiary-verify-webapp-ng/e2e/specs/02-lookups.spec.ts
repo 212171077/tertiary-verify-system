@@ -6,6 +6,7 @@ for (const spec of lookupSpec) {
     await signIn();
     await open(page, 'pages/lookup/' + spec.route);
     await expect(page.getByRole('heading', { name: spec.heading, exact: true })).toBeVisible();
+    await expect(page.locator('p-toast')).toHaveCount(1);
     const row = page.locator('p-table tbody tr').filter({ hasText: Object.values(spec.fields)[0] });
     await expect(row).toBeVisible();
     const search = page.getByPlaceholder('Search Keyword');
@@ -52,3 +53,59 @@ for (const spec of lookupSpec) {
     expect(api.calls.filter(c => c.endpoint.startsWith('lookups/delete_' + spec.del + '/'))).toHaveLength(1);
   });
 }
+
+test('Titles save and edit show one notification, with later feedback still available', async ({page, signIn, api}, info) => {
+  await signIn();
+  await open(page, 'pages/lookup/titles');
+  const form = page.locator('#mainForm');
+  const fields = form.locator('input[pinputtext]');
+  const submit = form.getByRole('button', {name:'Submit'});
+  const toasts = page.locator('.p-toast-message');
+  const rows = page.locator('p-table tbody tr');
+  await fields.nth(0).fill('Notification title');
+  await fields.nth(1).fill('NOT');
+  await submit.click();
+  let row = rows.filter({hasText:'Notification title'});
+  await expect(row).toBeVisible();
+  await expect(toasts).toHaveCount(1);
+  await row.locator('button:has(.pi-database)').click();
+  await fields.first().fill('Notification title updated');
+  await submit.click();
+  row = rows.filter({hasText:'Notification title updated'});
+  await expect(row).toBeVisible();
+  expect(api.calls.filter(c=>c.endpoint==='lookups/save_title')).toHaveLength(2);
+  await expect(toasts).toHaveCount(1, {timeout: 500});
+  await expect(toasts).toContainText('Title saved successfully');
+  await screenshot(page, 'single-title-notification', info);
+
+  // Dismissing a toast must not suppress subsequent feedback with the same text.
+  if (await toasts.count()) await toasts.locator('.p-toast-close-button').click();
+  await expect(toasts).toHaveCount(0);
+  await row.locator('button:has(.pi-database)').click();
+  await fields.first().fill('Notification title final');
+  await submit.click();
+  await expect(rows.filter({hasText:'Notification title final'})).toBeVisible();
+  await expect(toasts).toHaveCount(1);
+  await expect(toasts).toContainText('Title saved successfully');
+});
+
+test('Titles repeated errors do not stack or hide a distinct warning', async ({page, signIn, api}) => {
+  await signIn();
+  await open(page, 'pages/lookup/titles');
+  const form = page.locator('#mainForm');
+  const submit = form.getByRole('button', {name:'Submit'});
+  const toasts = page.locator('.p-toast-message');
+  await form.locator('input[pinputtext]').nth(0).fill('Notification error');
+  await form.locator('input[pinputtext]').nth(1).fill('ERR');
+  api.errors.set('lookups/save_title', {status:400,body:{message:'Title already exists'}});
+  await submit.click();
+  await expect(toasts).toHaveText(/Title already exists/);
+  // Wait for the second response, then allow Angular to render it before checking duplicates.
+  await Promise.all([page.waitForResponse(r=>r.url().endsWith('/lookups/save_title') && r.status()===400),submit.click()]);
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  expect(await toasts.filter({hasText:'Title already exists'}).count()).toBe(1);
+  api.errors.set('lookups/save_title', {status:400,body:{message:'Code already exists'}});
+  await submit.click();
+  await expect(toasts.filter({hasText:'Code already exists'})).toHaveCount(1);
+  await expect(toasts.filter({hasText:'Title already exists'})).toHaveCount(1);
+});

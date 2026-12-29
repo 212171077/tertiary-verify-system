@@ -1,7 +1,7 @@
 <p-confirmpopup key="confirm2"></p-confirmpopup>
 <app-lookup-menu></app-lookup-menu>
 <div class="grid" id="mainForm" >
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
             <h4>Titles</h4>
@@ -42,7 +42,6 @@
                 </div>
                 <ng-template pTemplate="footer">
                     <span class="button-container">
-                        <p-toast></p-toast>
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
                             icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
                             [disabled]="descControl.invalid || codeControl.invalid "></button>
@@ -120,7 +119,6 @@
                         </td>
 
                         <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
 
