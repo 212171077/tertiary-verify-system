@@ -146,26 +146,26 @@
                 <div class="p-fluid">
                     <div class="p-formgrid grid">
                         <div class="field col">
-                            <label>Name</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorName}}" pInputText
+                            <label for="investigatorName">Name</label>
+                            <input id="investigatorName" class="read-out-input" value="{{selectedInstitution?.investigatorName}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                         <div class="field col">
-                            <label>Surname</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorSurname}}"
+                            <label for="investigatorSurname">Surname</label>
+                            <input id="investigatorSurname" class="read-out-input" value="{{selectedInstitution?.investigatorSurname}}"
                                 pInputText disabled="true" type="text" />
                         </div>
                     </div>
 
                     <div class="p-formgrid grid">
                         <div class="field col">
-                            <label>Email</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorEmail}}" pInputText
+                            <label for="investigatorEmail">Email</label>
+                            <input id="investigatorEmail" class="read-out-input" value="{{selectedInstitution?.investigatorEmail}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                         <div class="field col">
-                            <label>Cell Number</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorCell}}" pInputText
+                            <label for="investigatorCell">Cell Number</label>
+                            <input id="investigatorCell" class="read-out-input" value="{{selectedInstitution?.investigatorCell}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                     </div>
@@ -188,25 +188,25 @@
                 <div class="p-fluid">
                     <div class="p-formgrid grid">
                         <div class="field col">
-                            <label>Name</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterName}}" pInputText
+                            <label for="reporterName">Name</label>
+                            <input id="reporterName" class="read-out-input" value="{{selectedInstitution?.reporterName}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                         <div class="field col">
-                            <label>Surname</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterSurname}}" pInputText
+                            <label for="reporterSurname">Surname</label>
+                            <input id="reporterSurname" class="read-out-input" value="{{selectedInstitution?.reporterSurname}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                     </div>
                     <div class="p-formgrid grid">
                         <div class="field col">
-                            <label>Email</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterEmail}}" pInputText
+                            <label for="reporterEmail">Email</label>
+                            <input id="reporterEmail" class="read-out-input" value="{{selectedInstitution?.reporterEmail}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                         <div class="field col">
-                            <label>Cell Number</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterCell}}" pInputText
+                            <label for="reporterCell">Cell Number</label>
+                            <input id="reporterCell" class="read-out-input" value="{{selectedInstitution?.reporterCell}}" pInputText
                                 disabled="true" type="text" />
                         </div>
                     </div>
@@ -232,7 +232,7 @@
                     <div class="p-formgrid grid">
                         <div class="field col">
                             <label>Select status</label>
-                            <p-select [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select a City"
+                            <p-select [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select status"
                                 [showClear]="true"></p-select>
                         </div>
                         <div class="field col">
@@ -243,7 +243,7 @@
                     <div class="p-formgrid grid">
                         <div class="field col">
                             <label>Investigation Feedback</label>
-                            <textarea [(ngModel)]="feedbackDetails" rows="8" pTextarea
+                            <textarea [(ngModel)]="feedbackDetails" rows="8" pTextarea maxlength="5000"
                                 placeholder="Enter your feedback"></textarea>
                         </div>
                     </div>
@@ -253,9 +253,9 @@
         </div>
     </div>
     <ng-template pTemplate="footer">
-        <button pButton icon="pi pi-save" (click)="submitFeedback()" label="Submit" class="p-button-outlined"></button>
+        <button pButton icon="pi pi-save" (click)="submitFeedback()" [loading]="savingFeedback" label="Submit" class="p-button-outlined"></button>
 
-        <button pButton icon="pi pi-times" (click)="displayFeedbackDetails=false" label="Close"
+        <button pButton icon="pi pi-times" (click)="displayFeedbackDetails=false" [disabled]="savingFeedback" label="Close"
             class="p-button-outlined"></button>
     </ng-template>
 </p-dialog>

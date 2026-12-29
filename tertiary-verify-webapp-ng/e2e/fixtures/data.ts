@@ -8,10 +8,11 @@ export const lookupSpec = [
   { route: 'courses', list: 'courses', save: 'course', del: 'course', heading: 'Courses', fields: { description: 'Test Computing' }, dropdowns: ['Test Course Type', 'Test Level'] },
   { route: 'course-levels', list: 'course_levels', save: 'course_levels', del: 'course_level', heading: 'Course Levels', fields: { description: 'Test Level' } },
   { route: 'course-types', list: 'course_types', save: 'course_type', del: 'course_type', heading: 'Course Types', fields: { description: 'Test Course Type' } },
-  { route: 'events', list: 'events', heading: 'Events', fields: { title: 'Test Open Day', subTitle: 'Open day', description: 'Demo event', location: 'Test City', imageUrl: image, dateAndTime: date } },
-  { route: 'faculties', list: 'faculties', heading: 'Faculties', fields: { description: 'Test Faculty' } },
+  { route: 'events', list: 'events', save: 'event', del: 'event', heading: 'Events', fields: { title: 'Test Open Day', code: 'EV001', active: true, imagePath: 'profile.png', subTitle: 'Open day', description: 'Demo event', location: 'Test City', imageUrl: image, dateAndTime: date } },
+  { route: 'faculties', list: 'faculties', save: 'faculty', del: 'faculty', heading: 'Faculties', fields: { description: 'Test Faculty', code: 'FC001' } },
   { route: 'genders', list: 'genders', save: 'gender', del: 'gender', heading: 'Genders', fields: { genderName: 'Test Gender', code: 'TG' } },
   { route: 'institution-types', list: 'institution_types', save: 'institution_type', del: 'institution_type', heading: 'Type of Institutions', fields: { description: 'Test College' } },
+  { route: 'news', list: 'news', save: 'news', del: 'news', heading: 'News', fields: { title: 'Test News', code: 'NEWS01', subTitle: 'Test update', description: 'Synthetic news', imageUrl: 'profile.png', active: true } },
   { route: 'provinces', list: 'provinces', save: 'province', del: 'province', heading: 'Provinces', fields: { description: 'Test Province', code: 'TP' } },
   { route: 'reject-reasons', list: 'reject_reasons', save: 'reject_reason', del: 'reject_reason', heading: 'Reject Reasons', fields: { description: 'Test missing documents', detailInfo: 'Documentation needed' } },
   { route: 'titles', list: 'titles', save: 'title', del: 'title', heading: 'Titles', fields: { description: 'Test Title', code: 'TT' } },
@@ -28,7 +29,7 @@ export function menus(role: Role) {
     ...(role === 'ADMIN' ? [{ label: 'Configurations', icon: 'pi pi-fw pi-cog', items: [
       { label: 'Lookups', items: [
         { label: 'Location', items: lookups(['cities', 'provinces']) },
-        { label: 'Education', items: lookups(['courses', 'course-levels', 'course-types', 'institution-types']) },
+        { label: 'Education', items: lookups(['courses', 'course-levels', 'course-types', 'institution-types', 'faculties']) },
         { label: 'News and Events', items: [...lookups(['events']), link('News', '/pages/lookup/news')] },
         { label: 'Miscellaneous', items: lookups(['app-config', 'reject-reasons', 'genders', 'titles']) },
       ] },

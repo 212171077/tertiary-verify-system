@@ -2,6 +2,8 @@ package com.tertiary.verify.data_model.model.beans.lookup;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,10 +16,10 @@ import lombok.NoArgsConstructor;
 public class NewsRequest {
 
   private Long id;
-  @NotNull private String code;
-  @NotNull private String title;
-  @NotNull private String subTitle;
-  @NotNull private String imageUrl;
-  @NotNull private String description;
+  @NotBlank @Size(max = 10) private String code;
+  @NotBlank @Size(max = 500) private String title;
+  @NotBlank @Size(max = 500) private String subTitle;
+  @NotNull @Size(max = 500) private String imageUrl;
+  @NotBlank private String description;
   @NotNull private Boolean active;
 }

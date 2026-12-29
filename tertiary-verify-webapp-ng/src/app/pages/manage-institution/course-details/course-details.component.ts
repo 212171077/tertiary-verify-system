@@ -1,4 +1,5 @@
-import { Component } from "@angular/core";
+import { Component, DestroyRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { ConfirmationService, MessageService } from "primeng/api";
 import { DropDown } from "src/app/model/DropDown";
@@ -32,7 +33,8 @@ export class CourseDetailsComponent {
     private tertiaryVerifyService: TertiaryVerifyService,
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
-    private router: Router
+    private router: Router,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
@@ -45,6 +47,7 @@ export class CourseDetailsComponent {
       .subscribe(
         (response) => {
           this.courseList = response;
+          this.loadingCourses = false;
         },
         (error) => {
           console.error("Error: ", error);
@@ -60,47 +63,16 @@ export class CourseDetailsComponent {
       );
 
     this.loadingAddress = true;
-    this.tertiaryVerifyService.manageInstDetails$.subscribe((data) => {
+    this.loginResponse = this.sessionService.getLoginObject();
+    this.token = this.loginResponse.token;
+    this.tertiaryVerifyService.manageInstDetails$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
+      if (!data?.id) { this.institutionDetails = null; return; }
       this.uuid = data.uuid;
-
-      if (
-        this.uuid !== undefined &&
-        (this.tertiaryVerifyService === null ||
-          this.institutionDetails === undefined ||
-          Object.keys(this.institutionDetails).length === 0)
-      ) {
-        console.info("On Init, confirm details, fetching institution details");
-        this.loginResponse = this.sessionService.getLoginObject();
-        this.token = this.loginResponse.token;
-
-        this.tertiaryVerifyService
-          .tertiaryGenericGet(
-            this.token,
-            "find_institution_by_uuid/" + this.uuid
-          )
-          .subscribe(
-            (response) => {
-              this.loadingAddress = false;
-              this.institutionDetails = response;
-
-              this.loadInstitutionCourse();
-
-              this.buildAddressList(this.institutionDetails.addressList);
-              this.tertiaryVerifyService.setManageInstDetails(response);
-            },
-            (error) => {
-              this.loadingAddress = false;
-              console.error(
-                "Fetch institution details error: " + JSON.stringify(error)
-              );
-              if (error.status === 402) {
-                this.router.navigate(["/access"]);
-              } else {
-                this.router.navigate(["/error"]);
-              }
-            }
-          );
-      }
+      this.institutionDetails = data;
+      this.loadingAddress = false;
+      this.buildAddressList(data.addressList);
+      this.discardData();
+      this.loadInstitutionCourse();
     });
   }
 
@@ -131,12 +103,13 @@ export class CourseDetailsComponent {
   }
 
   deleteCourse(event: Event, data: any) {
+    if (this.updateLoading) return;
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this course?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
+        this.updateLoading = true;
         this.tertiaryVerifyService
           .tertiaryGenericDelete(
             this.sessionService.getLoginObject().token,
@@ -150,9 +123,10 @@ export class CourseDetailsComponent {
                 summary: "Success",
                 detail: "Course successfully deleted",
               });
-              this.loadInstitutionCourse();
+              this.refreshInstitution();
             },
             (error) => {
+              this.updateLoading = false;
               console.error("Error: ", error);
               this.messageService.add({
                 key: "tst",
@@ -171,7 +145,7 @@ export class CourseDetailsComponent {
   }
 
   saveCourseDetails() {
-    this.updateLoading = true;
+    if (this.updateLoading || !this.institutionDetails) return;
     if (this.selectedCourse == null || this.selectedCourse == undefined) {
       this.messageService.add({
         key: "tst",
@@ -191,6 +165,7 @@ export class CourseDetailsComponent {
         detail: "Please select at least 1 address",
       });
     } else {
+      this.updateLoading = true;
       const request = {
         courseId: this.selectedCourse.id,
         institutionId: this.institutionDetails.id,
@@ -211,14 +186,12 @@ export class CourseDetailsComponent {
               summary: "Success",
               detail: "Course successfully added",
             });
-            this.discardData();
-            this.loadInstitutionCourse();
-            this.updateLoading = false;
+            this.refreshInstitution();
           },
           (error) => {
             console.error("Error: ", error);
             this.updateLoading = false;
-            let errorMssg = "";
+            let errorMssg = "Sorry, our service is currently unavailable. Please try again later.";
             if (error.status == 400) {
               errorMssg = error.error.message;
             } else if (error.status == 0) {
@@ -238,19 +211,38 @@ export class CourseDetailsComponent {
     }
   }
 
+  // A successful campus/course mutation can withdraw accreditation; refresh the
+  // shared institution snapshot before moving on to the confirmation step.
+  refreshInstitution() {
+    this.tertiaryVerifyService.tertiaryGenericGet(this.token,
+      "find_institution_by_uuid/" + this.uuid).subscribe({
+      next: response => {
+        this.updateLoading = false;
+        this.tertiaryVerifyService.setManageInstDetails(response);
+      },
+      error: () => {
+        this.updateLoading = false;
+        this.messageService.add({key: "tst", severity: "error", summary: "Error",
+          detail: "Course saved or removed, but the institution could not be refreshed. Please reload."});
+        this.loadInstitutionCourse();
+      }
+    });
+  }
+
   nextPage() {
-    this.router.navigate(["/pages/manage-institution/confirm-details"]);
+    this.router.navigate(["/pages/manage-institution/confirm-details"],
+      { queryParams: { uuid: this.uuid } });
   }
 
   discardData() {
-    this.selectedAddresses = null;
+    this.selectedAddresses = [];
     this.selectedCourse = null;
   }
 
   filterCourse(event) {
     const filtered: any[] = [];
     const query = event.query;
-    for (let i = 0; i < this.courseList.length; i++) {
+    for (let i = 0; i < (this.courseList || []).length; i++) {
       const course = this.courseList[i];
       if (course.description.toLowerCase().indexOf(query.toLowerCase()) == 0) {
         filtered.push(course);
@@ -261,7 +253,7 @@ export class CourseDetailsComponent {
 
   buildAddressList(list: any) {
     this.addressList = [];
-    this.institutionDetails.addressList.forEach((addr) => {
+    (list || []).forEach((addr) => {
       const address = {
         id: addr.id,
         institutionId: this.institutionDetails.id,

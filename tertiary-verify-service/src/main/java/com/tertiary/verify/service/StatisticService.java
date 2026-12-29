@@ -9,6 +9,9 @@ import com.tertiary.verify.framework.AbstractService;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Calendar;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,15 +44,26 @@ public class StatisticService extends AbstractService {
 
   public List<StatisticCountResponse> countByTitleForDay(String date) {
     try {
-      return repository.countByTitleForDay(
-          new SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH).parse(date));
+      if (date == null || !date.matches("\\d{2}-\\d{2}-\\d{4}")) {
+        throw new ParseException("Invalid date format", 0);
+      }
+      SimpleDateFormat format = new SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH);
+      format.setLenient(false);
+      Date start = format.parse(date);
+      Calendar end = Calendar.getInstance();
+      end.setTime(start);
+      end.add(Calendar.DATE, 1);
+      return repository.countByTitleForDay(start, end.getTime());
     } catch (ParseException e) {
-      throw new RuntimeException(e);
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected a valid dd-MM-yyyy date");
     }
   }
 
   public List<StatisticCountResponse> countByTitleForMonth(int month) {
-    return repository.countByTitleForMonth(month);
+    if (month < 1 || month > 12) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Month must be 1–12");
+    }
+    return repository.countByTitleForMonth(month, Calendar.getInstance().get(Calendar.YEAR));
   }
 
   public List<StatisticCountResponse> countByTitleForYear(int year) {

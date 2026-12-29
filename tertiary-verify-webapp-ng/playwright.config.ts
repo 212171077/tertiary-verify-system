@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { resolve } from 'node:path';
 
 const ci = Boolean(process.env.CI);
 const headless = ci || process.env.E2E_HEADLESS === '1' || (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY);
@@ -12,7 +13,7 @@ export default defineConfig({
   retries: ci ? 1 : 0,
   timeout: 30000 + slowMo * 150,
   expect: { timeout: 10000 + slowMo * 5 },
-  reporter: [['list'], ['html', { outputFolder: '../test-results/reports/html', open: 'never' }], ['json', { outputFile: '../test-results/reports/results.json' }]],
+  reporter: [['list'], ['html', { outputFolder: '../test-results/reports/html', open: 'never' }], ['json', { outputFile: '../test-results/reports/results.json' }], [require.resolve('./e2e/fixtures/screenshot-gallery'), { outputDir: resolve(__dirname, '../test-results/reports/screenshots') }]],
   outputDir: '../test-results/artifacts',
   use: {
     baseURL: 'http://127.0.0.1:' + port,

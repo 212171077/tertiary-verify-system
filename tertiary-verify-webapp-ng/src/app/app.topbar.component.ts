@@ -1,4 +1,5 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, DestroyRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { AppComponent } from "./app.component";
 import { AppMainComponent } from "./app.main.component";
@@ -19,7 +20,8 @@ export class AppTopBarComponent implements OnInit {
     public appMain: AppMainComponent,
     private tertiaryVerifyService: TertiaryVerifyService,
     private sessionService: SessionService,
-    private router: Router
+    private router: Router,
+    private destroyRef: DestroyRef
   ) {}
 
   logout(event?: Event) {
@@ -34,9 +36,11 @@ export class AppTopBarComponent implements OnInit {
         this.sessionService.getLoginObject().id,
         this.sessionService.getLoginObject().token
       )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(
-        (response) => {
-          this.tasks = response;
+        ({value,failed}) => {
+          if(failed) return;
+          this.tasks = value;
           if (this.tasks != null && this.tasks.length > 0) {
             this.totalTasks = this.tasks.length;
             this.animateShake = true;

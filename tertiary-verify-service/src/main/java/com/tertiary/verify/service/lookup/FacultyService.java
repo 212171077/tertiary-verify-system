@@ -30,8 +30,9 @@ public class FacultyService extends AbstractService {
 
   @CacheEvict(value = "faculties", allEntries = true)
   public void saveFaculty(Faculty faculty) throws Exception {
-    checkIfExist(faculty.getDescription());
+    checkIfExist(faculty.getDescription(), faculty.getId());
     if (faculty.getId() == null) {
+      faculty.setDeleted(false);
       faculty.setCreateDate(new Date());
     } else {
       faculty.setLastUpdateDate(new Date());
@@ -42,6 +43,7 @@ public class FacultyService extends AbstractService {
   @CacheEvict(value = "faculties", allEntries = true)
   public void submitFaculty(Faculty faculty, List<Course> courseList) {
     if (faculty.getId() == null) {
+      faculty.setDeleted(false);
       faculty.setCreateDate(new Date());
       repository.save(faculty);
       if (courseList != null && courseList.size() > 0) {
@@ -69,8 +71,13 @@ public class FacultyService extends AbstractService {
   }
 
   @CacheEvict(value = "faculties", allEntries = true)
-  public void deleteFaculty(Faculty faculty) {
-    repository.delete(faculty);
+  public void deleteFaculty(Faculty faculty) throws Exception {
+    if (facultyCourseService.countByFaculty(faculty) > 0) {
+      throw new Exception("This faculty cannot be deleted because courses are associated with it");
+    }
+    faculty.setDeleted(true);
+    faculty.setLastUpdateDate(new Date());
+    repository.save(faculty);
   }
 
   @CacheEvict(value = "faculties", allEntries = true)
@@ -88,12 +95,13 @@ public class FacultyService extends AbstractService {
     return repository.findByIdAndDeleted(parseLong, false);
   }
 
-  private void checkIfExist(String desc) throws Exception {
+  private void checkIfExist(String desc, Long id) throws Exception {
     List<Faculty> list = findAllFaculty();
     if (!list.isEmpty()) {
       Faculty existingFaculty =
           list.stream()
-              .filter(faculty -> faculty.getDescription().equalsIgnoreCase(desc))
+              .filter(faculty -> faculty.getDescription().equalsIgnoreCase(desc)
+                  && !java.util.Objects.equals(faculty.getId(), id))
               .findAny()
               .orElse(null);
       if (existingFaculty != null) {
@@ -102,12 +110,14 @@ public class FacultyService extends AbstractService {
     }
   }
 
+  @CacheEvict(value = "faculties", allEntries = true)
   public ResponseEntity<? extends Serializable> saveFaculty(FacultyRequest request) {
-    Faculty faculty = findById(request.getId());
+    Faculty faculty = request.getId() == null ? new Faculty() : findById(request.getId());
     if (faculty == null) {
-      faculty = new Faculty();
+      return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid faculty ID", null));
     }
     try {
+      checkIfExist(request.getDescription(), faculty.getId());
       faculty.setDescription(request.getDescription());
       faculty.setCode(request.getCode());
       saveFaculty(faculty);
@@ -118,6 +128,7 @@ public class FacultyService extends AbstractService {
     return ResponseEntity.ok(new MessageResponse(true, "Faculty saved", null));
   }
 
+  @CacheEvict(value = "faculties", allEntries = true)
   public ResponseEntity<? extends Serializable> deleteFaculty(Long id) {
     Faculty faculty = findById(id);
     if (faculty == null) {

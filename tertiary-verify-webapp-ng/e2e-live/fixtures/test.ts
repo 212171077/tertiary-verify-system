@@ -1,3 +1,4 @@
+import { capturePage } from '../../e2e/fixtures/page-screenshots';
 import { test as base, expect, Page, APIRequestContext, TestInfo } from '@playwright/test';
 import { db, environment, sql } from './guard';
 
@@ -26,6 +27,12 @@ export const test = base.extend<{ signIn: (username: string, pass?: string) => P
       if (r.url().startsWith(origin+prefix) && r.status()>=500) serverErrors.push(r.status()+' '+new URL(r.url()).pathname);
     });
     await use(page);
+    // Keep a final review screenshot even for tests that do not explicitly attach one.
+    // Explicit gallery tests assert all individual screens; teardown capture must not mask genuine failures.
+    if (!page.isClosed()) {
+      try { await capturePage(page, 'final-page', info); }
+      catch (error) { await info.attach('final screenshot unavailable', { body: String(error), contentType: 'text/plain' }); }
+    }
     await info.attach('diagnostics',{body:JSON.stringify({errors,serverErrors,blockedExternalOrigins:[...new Set(external)]},null,2),contentType:'application/json'});
     expect(errors,'Uncaught browser errors').toEqual([]);
     expect(serverErrors,'Unexpected API 5xx errors').toEqual([]);
@@ -44,16 +51,16 @@ export const test = base.extend<{ signIn: (username: string, pass?: string) => P
 export {expect, db, sql};
 export async function open(page:Page, route:string) {await page.goto('/#/'+route.replace(/^\//,''));}
 export async function screenshot(page:Page, name:string, info:TestInfo) {
-  await info.attach(name,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
+  await capturePage(page,name,info);
 }
 export async function select(page:Page, locator:string, name:string) {
   await page.locator(locator).getByRole('combobox').click();
   await page.getByRole('option',{name,exact:true}).click();
 }
 export async function confirm(page:Page, keyboard=false) {
-  const yes=page.locator('.p-confirmpopup:visible').last().getByRole('button',{name:'Yes'});
+  const yes=page.locator('.p-confirmpopup:visible, .p-confirmdialog:visible').last().getByRole('button',{name:'Yes'});
   await expect(yes).toBeVisible();
-  if(keyboard) await yes.press('Enter'); else await yes.click();
+  await yes.click();
 }
 export async function loginApi(request:APIRequestContext, username:string, pass=password) {
   const r=await request.post(prefix+'auth/login',{data:{username:email(username),password:pass}});

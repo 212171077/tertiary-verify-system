@@ -1,16 +1,16 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { PrimeNG } from "primeng/config";
 import { SessionService } from "./service/session.service";
 import { Router } from "@angular/router";
 import { TertiaryVerifyService } from "./service/tertiary-verify.service";
-import { LoginResponse } from "./model/LoginResponse";
+import { Subscription } from "rxjs";
 
 @Component({
     standalone: false,
   selector: "app-root",
   templateUrl: "./app.component.html",
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   layoutMode = "static"; //static overlay horizontal slim
 
   lightMenu = true; //true or false
@@ -29,7 +29,9 @@ export class AppComponent implements OnInit {
 
   counter: number = 60;
 
-  intervalId: any;
+  intervalId: ReturnType<typeof setInterval>;
+  renewing = false;
+  private expirySubscription: Subscription;
 
   constructor(
     private primengConfig: PrimeNG,
@@ -41,56 +43,66 @@ export class AppComponent implements OnInit {
   ngOnInit() {
     this.primengConfig.ripple.set(true);
 
-    this.sessionService
-      .getTokenExpiredObservable()
-      .subscribe((expired: boolean) => {
-        this.showPopup = expired;
-        if (expired) {
-          this.startCounter();
-        }
-        console.log("******************* Expired: ", expired);
-      });
+    this.expirySubscription = this.sessionService.getTokenExpiredObservable().subscribe(expiring => {
+      this.showPopup = expiring;
+      if (expiring) this.startCounter();
+      else this.stopCounter();
+    });
+    this.sessionService.restoreExpiryTimer();
+  }
+
+  ngOnDestroy() {
+    this.stopCounter();
+    this.expirySubscription?.unsubscribe();
   }
 
   sessionExpiredContinue() {
-    this.stopCounter();
-    const loginResponse = this.sessionService.getLoginObject();
-    this.tertiaryVerifyService
-      .refreshTokenExpiryTime(loginResponse.email, loginResponse.token)
-      .subscribe(
-        (response) => {
-          console.log("Login successful:", response);
-          this.sessionService.setLoginObject(response);
-          this.showPopup = false;
-        },
-        (error) => {
-          console.error("Login error:", error);
-          this.router.navigate(["/login"]);
+    const login = this.sessionService.getLoginObject();
+    if (this.renewing) return;
+    if (!login || login.changePassword || this.sessionService.isTokenExpired()) {
+      this.sessionExpiredExit();
+      return;
+    }
+    this.renewing = true;
+    this.tertiaryVerifyService.refreshTokenExpiryTime(login.email, login.token).subscribe({
+      next: (response: any) => {
+        this.renewing = false;
+        // A late refresh response must not resurrect a signed-out or replaced account.
+        if (this.sessionService.getLoginObject()?.token !== login.token) return;
+        if (!response?.token || response.id !== login.id) {
+          this.sessionExpiredExit();
+          return;
         }
-      );
+        this.sessionService.setLoginObject(response);
+        if (this.sessionService.isTokenExpired()) this.sessionExpiredExit();
+      },
+      error: () => {
+        this.renewing = false;
+        if (this.sessionService.getLoginObject()?.token === login.token) this.sessionExpiredExit();
+      }
+    });
   }
 
   sessionExpiredExit() {
     this.showPopup = false;
     this.stopCounter();
-    this.sessionService.clearLoginObject();
+    this.sessionService.clearSessionData();
     this.router.navigate(["/login"]);
-    
   }
 
   startCounter() {
-    this.counter = 60;
-    this.intervalId = setInterval(() => {
-      this.counter--;
-      if (this.counter === 0) {
-        this.stopCounter();
-        this.sessionExpiredExit();
-      }
-    }, 1000);
+    this.stopCounter();
+    const update = () => {
+      this.counter = Math.min(60, Math.ceil(this.sessionService.remainingSessionMs() / 1000));
+      if (this.counter <= 0) this.sessionExpiredExit();
+    };
+    update();
+    if (this.counter > 0) this.intervalId = setInterval(update, 250);
   }
 
   stopCounter() {
     clearInterval(this.intervalId);
+    this.intervalId = undefined;
   }
 
   getAnimationDuration(): string {

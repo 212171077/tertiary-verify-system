@@ -1,4 +1,4 @@
-<p-confirmpopup key="confirm2"></p-confirmpopup>
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <style>
     .profile-image {
         border: 4px solid #ccc;
@@ -15,7 +15,7 @@
     <span class="pi pi-building mr-2"></span>
     <span class="font-bold text-lg">Enter Institution Details</span>
 </div>
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="manageInstDetails" header="" [toggleable]="false">
     <p-dialog header="Reject Reasons" [(visible)]="showRejectReasonsPopup" modal="modal" showEffect="fade"
         [style]="{width: '50vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
 
@@ -37,13 +37,10 @@
         </ng-template>
     </p-dialog>
 
-    <p-dialog header="Update Accreditation Start Date" [(visible)]="showUpdateStartDatePopup" modal="modal"
-        showEffect="fade" [style]="{width: '20vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
-
-        <div class="card flex justify-content-center" style="width: 100%;">
-            <p-datepicker styleClass="width: 100%;" [(ngModel)]="startDate" [showIcon]="true" [touchUI]="true"
-                [readonlyInput]="true"></p-datepicker>
-        </div>
+    <p-dialog header="Update Accreditation Start Date" [(visible)]="showUpdateStartDatePopup" [modal]="true" [focusOnShow]="false"
+        [style]="{width: 'min(26rem, calc(100vw - 1rem))'}" [closable]="false">
+        <!-- Use an inline calendar: a second touch overlay inside this modal intercepts pointer clicks. -->
+        <p-datepicker class="w-full" styleClass="w-full" [inline]="true" [(ngModel)]="startDate"></p-datepicker>
 
         <ng-template pTemplate="footer">
             <button pButton icon="pi pi-save" (click)="updateStartDate()" [loading]="updateStartLoading" label="Submit"
@@ -56,11 +53,13 @@
 
     <ng-template pTemplate="header">
         <p-confirmDialog header="Confirmation" key="confirm1" icon="pi pi-exclamation-triangle"
-            [style]="{width: '350px'}" acceptButtonStyleClass="p-button-text"
+            [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" acceptButtonStyleClass="p-button-text"
             rejectButtonStyleClass="p-button-text"></p-confirmDialog>
 
         <div class="flex align-items-center text-primary">
-            <p-splitButton label="Options" icon="pi pi-cog" [model]="optionItems"></p-splitButton>
+            <button type="button" pButton label="Options" icon="pi pi-cog" aria-haspopup="menu"
+                (click)="optionsMenu.toggle($event)"></button>
+            <p-menu #optionsMenu [popup]="true" [model]="optionItems" appendTo="body"></p-menu>
         </div>
 
         <i *ngIf="updateInstDetails.prioritize" class="pi pi-verified"
@@ -76,11 +75,11 @@
             <div class="field col">
             <div class="p-fluid p-formgrid grid">
                 <div class="field col-12 md:col-2">
-                    <img src="{{manageInstDetails.image}}" alt="roma-layout" class="profile-image">
+                    <img src="{{manageInstDetails.image}}" alt="Institution image" class="profile-image">
                 </div>
                 <div class="field col-12 md:col-2">
                     <div class="upload-container" style="margin-top: 50px">
-                        <input type="file" (change)="onFileSelected($event)" id="fileInput" />
+                        <input type="file" (change)="onFileSelected($event)" id="fileInput" accept="image/jpeg,image/png,image/gif" [disabled]="uploadingImage" />
                         <label for="fileInput" class="upload-button">Update Image</label>
                     </div>
                 </div>
@@ -88,7 +87,7 @@
             </div>
 
 
-            
+
         </div>
 
 
@@ -99,7 +98,7 @@
                 <label for="institutionType">Type of institution</label>
                 <p-select id="institutionType" [options]="manageInstDetails.institutionTypeList"
                     placeholder="Select the type of institution" optionLabel="option" [filter]="true" filterBy="option"
-                    [showClear]="true" [(ngModel)]="updateInstDetails.institutionType"
+                    [showClear]="true"
                     [formControl]="institutionTypeControl"></p-select>
 
                 <div *ngIf="institutionTypeControl.invalid && institutionTypeControl.touched" class="text-danger">
@@ -110,7 +109,7 @@
             </div>
             <div class="field col">
                 <label htmlFor="email2">Institution name</label>
-                <input [(ngModel)]="updateInstDetails.institutionName" [formControl]="institutionNameControl" pInputText
+                <input [formControl]="institutionNameControl" pInputText
                     id="institutionName" type="text" />
 
                 <div *ngIf="institutionNameControl.invalid && institutionNameControl.touched" class="text-danger">
@@ -133,7 +132,7 @@
         <div class="p-formgrid grid">
             <div class="field col">
                 <label htmlFor="email2">Accreditation number</label>
-                <input [(ngModel)]="updateInstDetails.accreditationNumber" [formControl]="accreditationNumberControl"
+                <input [formControl]="accreditationNumberControl"
                     pInputText id="accreditationNumber" type="text" />
 
                 <div *ngIf="accreditationNumberControl.invalid && accreditationNumberControl.touched"
@@ -146,7 +145,7 @@
 
             <div class="field col">
                 <label htmlFor="email2">Contact number</label>
-                <input [(ngModel)]="updateInstDetails.contactNumber" [formControl]="contactNumberControl" pInputText
+                <input [formControl]="contactNumberControl" pInputText
                     id="contactNumber" type="text" />
 
                 <div *ngIf="contactNumberControl.invalid && contactNumberControl.touched" class="text-danger">
@@ -159,7 +158,7 @@
         <div class="p-formgrid grid">
             <div class="field col">
                 <label htmlFor="email2">Alternative contact number</label>
-                <input [(ngModel)]="updateInstDetails.alternativeContactNumber"
+                <input
                     [formControl]="alternativeContactNumberControl" pInputText id="alternativeContactNumber"
                     type="text" />
 
@@ -178,7 +177,7 @@
 
             <div class="field col">
                 <label htmlFor="email2">Email address</label>
-                <input [(ngModel)]="updateInstDetails.email" [formControl]="emailControl" pInputText id="email"
+                <input [formControl]="emailControl" pInputText id="email"
                     type="email" />
 
                 <div *ngIf="emailControl.invalid && emailControl.touched" class="text-danger">
@@ -195,19 +194,19 @@
         <div class="p-fluid p-formgrid grid">
             <div class="field col-12 md:col-3">
                 <label htmlFor="state">Accreditation start date</label>
-                <p-datepicker styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationStartDate"
+                <p-datepicker styleClass="width: 100%;" inputId="accreditationStartDate" [(ngModel)]="updateInstDetails.accreditationStartDate"
                     [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-datepicker>
             </div>
             <div class="field col-12 md:col-3">
                 <label htmlFor="zip">Accreditation end date</label>
-                <p-datepicker styleClass="width: 100%;" [(ngModel)]="updateInstDetails.accreditationEndDate"
+                <p-datepicker styleClass="width: 100%;" inputId="accreditationEndDate" [(ngModel)]="updateInstDetails.accreditationEndDate"
                     [showIcon]="true" [touchUI]="true" [readonlyInput]="true"></p-datepicker>
             </div>
 
             <div class="field col">
                 <label htmlFor="email2">Apply link</label>
-                <input [(ngModel)]="updateInstDetails.applyLink" [formControl]="applyLinkControl" pInputText id="email"
-                    type="test" />
+                <input [formControl]="applyLinkControl" pInputText id="applyLink"
+                    type="url" />
 
                 <div *ngIf="applyLinkControl.invalid && applyLinkControl.touched" class="text-danger">
                     <small *ngIf="applyLinkControl.errors?.required" class="error-message">
@@ -220,12 +219,12 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
+
             <button style="margin-left: 15px;margin-top: 10px;" [loading]="updateLoading" pButton pRipple label="Save" icon="pi pi-save"
-                (click)="updateData()" class="p-button-success mr-2 mb-2"></button>
+                [disabled]="!formValid || updateLoading" (click)="updateData()" class="p-button-success mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
-                (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
+                [disabled]="updateLoading || uploadingImage" (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event)" class="p-button-danger mr-2 mb-2"></button>

@@ -24,7 +24,6 @@ export class InstitutionRegistrationComponent {
   @ViewChild("filter") filter: ElementRef;
   @ViewChild("dt") table: Table;
 
-  updateInstDetails: any;
   institutionTypeList: any;
   institutionTypeControl = new FormControl("", [Validators.required]);
   accreditationNumberControl = new FormControl("", [Validators.required]);
@@ -146,12 +145,27 @@ export class InstitutionRegistrationComponent {
     });
   }
 
+  get formValid() {
+    return [this.institutionTypeControl, this.institutionNameControl, this.accreditationNumberControl,
+      this.contactNumberControl, this.alternativeContactNumberControl, this.emailControl].every(control => control.valid);
+  }
+
   registerInstitution() {
+    if (!this.formValid || this.regLoading) return;
     this.regLoading = true;
-    console.info("Request: ", this.updateInstDetails);
+    const request = {
+      creatorUserID: this.loginResponse.id,
+      institutionType: this.institutionTypeControl.value,
+      institutionName: this.institutionNameControl.value,
+      accreditationNumber: this.accreditationNumberControl.value,
+      contactNumber: this.contactNumberControl.value,
+      alternativeContactNumber: this.alternativeContactNumberControl.value,
+      email: this.emailControl.value,
+      image: "",
+    };
     this.tertiaryVerifyService
       .tertiaryGenericPost(
-        this.updateInstDetails,
+        request,
         this.sessionService.getLoginObject().token,
         "register_institution"
       )
@@ -186,16 +200,12 @@ export class InstitutionRegistrationComponent {
   }
 
   prepareInstDetails() {
-    this.updateInstDetails = {
-      creatorUserID: this.loginResponse.id,
-      institutionName: "",
-      contactNumber: "",
-      email: "",
-      alternativeContactNumber: "",
-      accreditationNumber: "",
-      image: "",
-      institutionType: "",
-    };
+    this.institutionTypeControl.reset("");
+    this.institutionNameControl.reset("");
+    this.accreditationNumberControl.reset("");
+    this.contactNumberControl.reset("");
+    this.alternativeContactNumberControl.reset("");
+    this.emailControl.reset("");
   }
 
   loadAllInstitutions() {

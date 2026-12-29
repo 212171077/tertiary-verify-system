@@ -1,3 +1,4 @@
+import { accountSessionGuard, adminPageGuard } from "./service/account-session.guard";
 import { ApplicationConfiguarationComponent } from './pages/lookup/application-configuaration/application-configuaration.component';
 import {RouterModule} from '@angular/router';
 import {NgModule} from '@angular/core';
@@ -58,6 +59,7 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
         RouterModule.forRoot([
             {
                 path: '', component: AppMainComponent,
+                canActivate: [accountSessionGuard], canActivateChild: [accountSessionGuard],
                 children: [
                     {path: '', component: DashboardDemoComponent},
                     {path: 'uikit/formlayout', component: FormLayoutDemoComponent},
@@ -86,20 +88,20 @@ import { InstitutionPrioritisationComponent } from './pages/institution-prioriti
                     {path: 'documentation', component: DocumentationComponent},
                     {path: 'blocks', component: BlocksComponent},
                     {path: 'pages/profile', component: ProfileComponent},
-                    {path: 'pages/lookup/app-config', component: ApplicationConfiguarationComponent},
-                    {path: 'pages/lookup/cities', component: CitiesComponent},
-                    {path: 'pages/lookup/courses', component: CoursesComponent},
-                    {path: 'pages/lookup/course-levels', component: CourseLevelsComponent},
-                    {path: 'pages/lookup/course-types', component: CourseTypesComponent},
-                    {path: 'pages/lookup/events', component: EventsComponent},
-                    {path: 'pages/lookup/faculties', component: FacultiesComponent},
-                    {path: 'pages/lookup/genders', component: GendersComponent},
-                    {path: 'pages/lookup/institution-types', component: InstitutionTypesComponent},
-                    {path: 'pages/lookup/news', component: NewsComponent},
-                    {path: 'pages/lookup/provinces', component: ProvincesComponent},
-                    {path: 'pages/lookup/reject-reasons', component: RejectReasonsComponent},
-                    {path: 'pages/lookup/titles', component: TitlesComponent},
-                    {path: 'pages/users', component: UsersComponent},
+                    {path: 'pages/lookup/app-config', component: ApplicationConfiguarationComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/cities', component: CitiesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/courses', component: CoursesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/course-levels', component: CourseLevelsComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/course-types', component: CourseTypesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/events', component: EventsComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/faculties', component: FacultiesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/genders', component: GendersComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/institution-types', component: InstitutionTypesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/news', component: NewsComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/provinces', component: ProvincesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/reject-reasons', component: RejectReasonsComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/lookup/titles', component: TitlesComponent, canActivate: [adminPageGuard]},
+                    {path: 'pages/users', component: UsersComponent, canActivate: [adminPageGuard]},
                     {path: 'pages/institution-registration', component: InstitutionRegistrationComponent},
                     {path: 'pages/all-reported-institutions', component: AllReportedInstitutionsComponent},
                     {path: 'pages/pending-institutions', component: PendingInstitutionsComponent},

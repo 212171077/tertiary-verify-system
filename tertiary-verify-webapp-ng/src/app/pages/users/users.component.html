@@ -39,11 +39,11 @@
         </p>
         <ng-template pTemplate="footer">
             <span class="button-container" style="margin: 10px;">
-                <p-toast></p-toast>
-                <button pButton pRipple label="Save" icon="pi pi-save" (click)="updateRoles()"
+
+                <button pButton pRipple label="Save" icon="pi pi-save" (click)="updateRoles()" [disabled]="!canSaveRoles" [loading]="userRolesLoading"
                     class="p-button-success mr-2 mb-2"></button>
 
-                <button pButton pRipple label="Close" icon="pi pi-times" (click)="display=false"
+                <button pButton pRipple label="Close" icon="pi pi-times" (click)="display=false" [disabled]="userRolesLoading"
                     class="p-button-danger mr-2 mb-2"></button>
             </span>
         </ng-template>
@@ -59,7 +59,7 @@
                 <ng-template pTemplate="header">
                     <div class="flex align-items-center text-primary">
                         <span class="pi pi-user mr-2"></span>
-                        <span class="font-bold text-lg">Enter User Details</span>
+                        <span class="font-bold text-lg">{{ editingUserId !== null ? "Edit User Details" : "Enter User Details" }}</span>
                     </div>
                 </ng-template>
                 <div class="p-fluid">
@@ -67,15 +67,15 @@
 
 
 
-                        <div class="field col-6">
-                            <label htmlFor="email2">First name</label>
-                            <input [(ngModel)]="userDetails.name" [formControl]="nameControl" pInputText type="text" />
+                        <div class="field col-12 md:col-6">
+                            <label for="userName">First name</label>
+                            <input id="userName" [formControl]="nameControl" pInputText type="text" />
                             <div *ngIf="nameControl.invalid && nameControl.touched" class="text-danger">
                                 <small *ngIf="nameControl.errors?.required" class="error-message">
                                     Please enter first name.
                                 </small>
                                 <small *ngIf="nameControl.errors?.minlength" class="error-message">
-                                    First name must be at least 1 characters long.
+                                    First name must be at least 2 characters long.
                                 </small>
                                 <small *ngIf="nameControl.errors?.pattern" class="error-message">
                                     Please enter a valid first name.
@@ -87,16 +87,16 @@
 
                         </div>
 
-                        <div class="field col-6">
-                            <label htmlFor="email2">Surname</label>
-                            <input [(ngModel)]="userDetails.surname" [formControl]="surnameControl" pInputText
+                        <div class="field col-12 md:col-6">
+                            <label for="userSurname">Surname</label>
+                            <input id="userSurname" [formControl]="surnameControl" pInputText
                                 type="text" />
                             <div *ngIf="surnameControl.invalid && surnameControl.touched" class="text-danger">
                                 <small *ngIf="surnameControl.errors?.required" class="error-message">
                                     Please enter surname.
                                 </small>
                                 <small *ngIf="surnameControl.errors?.minlength" class="error-message">
-                                    Surname must be at least 1 characters long.
+                                    Surname must be at least 2 characters long.
                                 </small>
                                 <small *ngIf="surnameControl.errors?.pattern" class="error-message">
                                     Please enter a valid surname.
@@ -108,10 +108,10 @@
 
                         </div>
 
-                        <div class="field col-6">
+                        <div class="field col-12 md:col-6">
                             <label for="title">Title</label>
-                            <p-select id="title" [options]="titleList" placeholder="Select title" optionLabel="option"
-                                [filter]="true" filterBy="option" [showClear]="true" [(ngModel)]="userDetails.title"
+                            <p-select id="title" [options]="titleList" placeholder="Select title" optionLabel="option" dataKey="id"
+                                [filter]="true" filterBy="option" [showClear]="true"
                                 [formControl]="titleControl"></p-select>
 
                             <div *ngIf="titleControl.invalid && titleControl.touched" class="text-danger">
@@ -121,11 +121,10 @@
                             </div>
                         </div>
 
-                        <div class="field col-6">
-                            <label for="title">Gender</label>
-                            <p-select id="gender" [options]="genderList" placeholder="Select title"
-                                optionLabel="option" [filter]="true" filterBy="option" [showClear]="true"
-                                [(ngModel)]="userDetails.gender" [formControl]="genderControl"></p-select>
+                        <div class="field col-12 md:col-6">
+                            <label for="gender">Gender</label>
+                            <p-select id="gender" [options]="genderList" placeholder="Select gender"
+                                optionLabel="option" dataKey="id" [filter]="true" filterBy="option" [showClear]="true" [formControl]="genderControl"></p-select>
 
                             <div *ngIf="genderControl.invalid && genderControl.touched" class="text-danger">
                                 <small *ngIf="genderControl.errors?.required" class="error-message">
@@ -134,9 +133,9 @@
                             </div>
                         </div>
 
-                        <div class="field col-6">
-                            <label htmlFor="email2">ID Number</label>
-                            <input [(ngModel)]="userDetails.idNumber" [formControl]="idNumberControl" pInputText
+                        <div class="field col-12 md:col-6">
+                            <label for="userIdNumber">ID Number</label>
+                            <input id="userIdNumber" [formControl]="idNumberControl" pInputText
                                 type="text" />
                             <div *ngIf="idNumberControl.invalid && (idNumberControl.dirty || idNumberControl.touched)">
                                 <small *ngIf="idNumberControl.hasError('required')" class="error-message">
@@ -149,23 +148,27 @@
                                     Enter valid South African ID Number
                                 </small>
                             </div>
+                            <small *ngIf="duplicateId" class="error-message">This ID number is already registered.</small>
                         </div>
 
 
-                        <div class="field col-6">
-                            <label htmlFor="email2">Cell Number</label>
-                            <input [(ngModel)]="userDetails.cellNumber" [formControl]="cellNumberControl" pInputText
+                        <div class="field col-12 md:col-6">
+                            <label for="userCellNumber">Cell Number</label>
+                            <input id="userCellNumber" [formControl]="cellNumberControl" pInputText
                                 type="text" />
                             <div *ngIf="cellNumberControl.invalid && cellNumberControl.touched" class="text-danger">
                                 <small *ngIf="cellNumberControl.errors?.required" class="error-message">
                                     Please enter your cell number.
                                 </small>
+                                <small *ngIf="cellNumberControl.errors?.pattern" class="error-message">
+                                    Please enter a valid South African cell number.
+                                </small>
                             </div>
                         </div>
 
-                        <div class="field col-6">
+                        <div class="field col-12 md:col-6">
                             <label for="email">Email</label>
-                            <input [(ngModel)]="userDetails.email" pInputText id="email" type="email"
+                            <input pInputText id="email" type="email"
                                 [formControl]="emailControl" />
 
                             <div *ngIf="emailControl.invalid && emailControl.touched" class="text-danger">
@@ -178,17 +181,18 @@
                                     Please enter a valid email address.
                                 </small>
                             </div>
+                            <small *ngIf="duplicateEmail" class="error-message">This email address is already registered.</small>
                         </div>
                     </div>
                 </div>
 
                 <ng-template pTemplate="footer">
                     <span class="button-container">
-                        <p-toast></p-toast>
+
                         <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
                             icon="pi pi-save" (click)="saveUserData()" class="p-button-success mr-2 mb-2"
-                            [disabled]="titleControl.invalid || nameControl.invalid || surnameControl.invalid || idNumberControl.invalid || emailControl.invalid || cellNumberControl.invalid"></button>
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
+                            [disabled]="!canSaveUser" [loading]="userDetailsLoading"></button>
+                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple [label]="editingUserId !== null ? 'Cancel' : 'Clear'" [disabled]="userDetailsLoading"
                             icon="pi pi-times" (click)="clearUserData()" class="p-button-primary mr-2 mb-2"></button>
                     </span>
                 </ng-template>
@@ -204,7 +208,7 @@
         <div class="card">
             <h4>List of Users</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['idNum','name','surname']"
+                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['rsaId','name','surname','email']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -220,9 +224,9 @@
                 </ng-template>
                 <ng-template pTemplate="header">
                     <tr>
-                        <th pSortableColumn="idNum">ID number <p-sortIcon field="idNum">
+                        <th pSortableColumn="rsaId">ID number <p-sortIcon field="rsaId">
                             </p-sortIcon>
-                            <p-columnFilter type="text" field="idNum" display="menu"
+                            <p-columnFilter type="text" field="rsaId" display="menu"
                                 placeholder="Search by ID number"></p-columnFilter>
                         </th>
                         <th>
@@ -267,15 +271,15 @@
                         </td>
 
                         <td class="text-center" style="min-width: 13rem;">
-                            <p-toast></p-toast>
-                            <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
+
+                            <button type="button" pButton pRipple icon="pi pi-database" aria-label="Edit user" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
 
-                            <button type="button" pButton pRipple icon="pi pi-search-plus"
+                            <button type="button" pButton pRipple icon="pi pi-search-plus" aria-label="Update roles" [disabled]="!roleList"
                                 (click)="showRolesDialog(data)" style="margin-inline-end: 0.30rem;"
                                 class="p-button-info mr-2 mb-2"></button>
 
-                            <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteUser($event, data)"
+                            <button type="button" pButton pRipple icon="pi pi-trash" aria-label="Delete user" (click)="deleteUser($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
                         </td>
                     </tr>

@@ -23,7 +23,8 @@ export class ReportedInstViewComponent {
   dataList: any;
   selectedInstitution: any;
   loginResponse: LoginResponse;
-  selectedStatus: SelectItem;
+  selectedStatus: string;
+  savingFeedback = false;
   feedbackDetails: string;
   statusList: SelectItem[];
   token: string;
@@ -49,6 +50,7 @@ export class ReportedInstViewComponent {
   }
 
   loadInstitutionDetails() {
+    this.loading = true;
     this.loginResponse = this.sessionService.getLoginObject();
     this.token = this.loginResponse.token;
     this.tertiaryVerifyService
@@ -57,11 +59,11 @@ export class ReportedInstViewComponent {
         (response) => {
           this.dataList = response;
           this.loading = false;
-          console.info("Data List: ", this.dataList);
         },
         (error) => {
           console.error("Fetch user details error:", error);
-          if (error.status === 402) {
+          this.loading = false;
+          if (error.status === 402 || error.status === 403) {
             this.router.navigate(["/access"]);
           } else {
             this.router.navigate(["/error"]);
@@ -71,7 +73,8 @@ export class ReportedInstViewComponent {
   }
 
   submitFeedback() {
-   
+    if (this.savingFeedback) return;
+
     if (this.selectedStatus == undefined || this.selectedStatus == null) {
       this.messageService.add({
         key: "tst",
@@ -80,8 +83,7 @@ export class ReportedInstViewComponent {
         detail: "Please select status",
       });
     } else if (
-      this.feedbackDetails == undefined ||
-      this.feedbackDetails == null
+      !this.feedbackDetails?.trim() || this.feedbackDetails.length > 5000
     ) {
       this.messageService.add({
         key: "tst",
@@ -93,11 +95,11 @@ export class ReportedInstViewComponent {
 
       const request = {
         reportedInstitutionId: this.selectedInstitution.id,
-        feedbackDetails: this.feedbackDetails,
+        feedbackDetails: this.feedbackDetails.trim(),
         status: this.selectedStatus.toString().replace(/\s/g, ''),
       };
 
-      console.info("request: "+JSON.stringify(request));
+      this.savingFeedback = true;
 
       this.tertiaryVerifyService
         .tertiaryGenericPost(
@@ -107,6 +109,7 @@ export class ReportedInstViewComponent {
         )
         .subscribe(
           (response) => {
+            this.savingFeedback = false;
             this.messageService.add({
               key: "tst",
               severity: "info",
@@ -117,13 +120,13 @@ export class ReportedInstViewComponent {
             this.displayFeedbackDetails = false;
           },
           (error) => {
-            console.error("Error: ", error);
-            if (error.status == 400) {
+            this.savingFeedback = false;
+            if ([400, 403, 409].includes(error.status)) {
               this.messageService.add({
                 key: "tst",
                 severity: "warn",
                 summary: "Error",
-                detail: error.error.message,
+                detail: error.error?.message || "Unable to submit feedback",
               });
             } else {
               this.messageService.add({
@@ -163,7 +166,10 @@ export class ReportedInstViewComponent {
     this.selectedInstitution = data;
     this.displayFeedbackDetails = true;
     this.selectedStatus = data.status;
-    this.feedbackDetails = data.investigatorFeedback;
+    this.feedbackDetails = "";
+    this.statusList = ["Submitted", "Under Investigation", "Investigation Pending", "Closed"]
+      .filter(status => status !== "Submitted" || data.status === "Submitted")
+      .map(status => ({label: status, value: status}));
   }
 
   showInvestigationFeedback(data: any){

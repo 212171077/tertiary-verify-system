@@ -16,7 +16,7 @@ for (const route of ['events','faculties']) {
     const row=page.locator('p-table tbody tr').filter({hasText:route==='events'?'Test Open Day':'Test Faculty'});
     await row.locator('button:has(.pi-trash)').click();
     await page.locator('.p-confirmpopup:visible').last().getByRole('button',{name:'Yes'}).click();
-    test.fail(true, 'Existing handlers show Deleted but do not call a delete endpoint.');
+    expect(api.calls.filter(c=>c.method==='DELETE' && c.endpoint==='lookups/delete_'+(route==='events'?'event':'faculty')+'/1')).toHaveLength(1);
     await expect(row).toHaveCount(0);
   });
 }

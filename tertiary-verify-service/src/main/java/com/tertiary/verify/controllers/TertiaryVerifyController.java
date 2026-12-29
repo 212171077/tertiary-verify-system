@@ -7,10 +7,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.validation.Valid;
 import java.util.List;
@@ -65,23 +67,23 @@ public class TertiaryVerifyController {
         return reportService.dashboardCardsReport();
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/find_all_mailLogs")
     public ResponseEntity<?> findAllMailLogs() {
         LOGGER.info("Find all mail logs...");
         return reportService.findAllMailLogs();
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/find_pending_email")
     public ResponseEntity<?> findPendingEmail() {
         LOGGER.info("Find all pending emails...");
         return reportService.findPendingEmail();
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('USER') and #id == principal.id)")
     @GetMapping("/find_task_chart/{userId}")
-    public ResponseEntity<?> findTaskChart(@PathVariable("userId") Long userId) {
+    public ResponseEntity<?> findTaskChart(@P("id") @PathVariable("userId") Long userId) {
         LOGGER.info("Finding task chart data...");
         return reportService.taskChart(userId);
     }
@@ -92,9 +94,9 @@ public class TertiaryVerifyController {
         return reportService.getChartStatsDataForYear(year);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('INV') or hasRole('SPVS')")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('SPVS') and #id == principal.id)")
     @GetMapping("/find_pending_approval_institution_details/{id}")
-    public ResponseEntity<?> findPendingApprovalInstitutionDetails(@PathVariable("id") Long id) {
+    public ResponseEntity<?> findPendingApprovalInstitutionDetails(@P("id") @PathVariable("id") Long id) {
         LOGGER.info("Finding all pending approval. User ID ID {}", id);
         return tertiaryVerifyService.findPendingApprovalInstitution(id);
     }
@@ -115,17 +117,17 @@ public class TertiaryVerifyController {
         return tertiaryVerifyService.emitReportBogusInstMessage(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("(hasRole('ADMIN')) and #request.creatorUserID == principal.id")
     @PostMapping("/register_institution")
     public ResponseEntity<?> registerInstitution(
-            @Valid @RequestBody RegisterInstitutionRequest request) {
+            @P("request") @Valid @RequestBody RegisterInstitutionRequest request) {
         return tertiaryVerifyService.emitRegisterInstMessage(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('ADMIN') or hasRole('SPVS')) and #request.creatorUserID == principal.id")
     @PostMapping("/update_institution")
     public ResponseEntity<?> updateInstitution(
-            @Valid @RequestBody RegisterInstitutionRequest request) {
+            @P("request") @Valid @RequestBody RegisterInstitutionRequest request) {
         return tertiaryVerifyService.updateInstitution(request);
     }
 
@@ -137,17 +139,17 @@ public class TertiaryVerifyController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
     @PostMapping("/update_accreditation_start_date")
     public ResponseEntity<?> updateAccreditationStartDate(
-            @Valid @RequestBody UpdateAccreStartDateRequest request) {
+            @Valid @RequestBody UpdateAccreStartDateRequest request, @AuthenticationPrincipal UserDetailsImpl actor) {
         LOGGER.info("update accreditation start dateRequest: {}", request);
-        return institutionService.updateAccreditationStartDate(request);
+        return institutionService.updateAccreditationStartDate(request, actor.getId());
     }
 
     @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
     @PostMapping("/update_institution_status")
     public ResponseEntity<?> updateInstitutionStatus(
-            @Valid @RequestBody UpdateStatusRequest request) {
+            @Valid @RequestBody UpdateStatusRequest request, @AuthenticationPrincipal UserDetailsImpl actor) {
         LOGGER.info("Update institution status request: {}", request);
-        return institutionService.updateInstitutionStatus(request);
+        return institutionService.updateInstitutionStatus(request, actor.getId());
     }
 
     @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
@@ -158,41 +160,41 @@ public class TertiaryVerifyController {
         return institutionService.saveInstitutionCourse(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('ADMIN') or hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/confirm_institution_details")
     public ResponseEntity<?> confirmInstitutionDetails(
-            @Valid @RequestBody ConfirmInstDetailsRequest request) {
+            @P("request") @Valid @RequestBody ConfirmInstDetailsRequest request) {
         LOGGER.info("Confirm Institution Details Request: {}", request);
         return institutionService.confirmInstitutionDetails(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('ADMIN') or hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/prioritise_institution")
     public ResponseEntity<?> prioritizeInstitution(
-            @Valid @RequestBody PrioritizeInstitutionRequest request) {
+            @P("request") @Valid @RequestBody PrioritizeInstitutionRequest request) {
         LOGGER.info("Prioritise institution Institution. Request: {}", request);
         return institutionService.prioritizeInstitution(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('ADMIN') or hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/deprioritise_institution")
     public ResponseEntity<?> deprioritizeInstitution(
-            @Valid @RequestBody DeprioritizeInstitutionRequest request) {
+            @P("request") @Valid @RequestBody DeprioritizeInstitutionRequest request) {
         LOGGER.info("Deprioritise institution Institution. Request: {}", request);
         return institutionService.deprioritizeInstitution(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/approve_prioritisation")
     public ResponseEntity<?> approvePrioritisation(
-            @Valid @RequestBody PrioritisationRequest request) {
+            @P("request") @Valid @RequestBody PrioritisationRequest request) {
         LOGGER.info("Approve Prioritisation. Request: {}", request);
         return institutionService.approvePrioritisation(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/reject_prioritisation")
-    public ResponseEntity<?> rejectPrioritisation(@Valid @RequestBody PrioritisationRequest request) {
+    public ResponseEntity<?> rejectPrioritisation(@P("request") @Valid @RequestBody PrioritisationRequest request) {
         LOGGER.info("Reject Prioritisation. Request: {}", request);
         return institutionService.rejectPrioritisation(request);
     }
@@ -252,9 +254,9 @@ public class TertiaryVerifyController {
         return tertiaryVerifyService.findInstitutionDetailsById(id);
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('USER') and #id == principal.id)")
     @GetMapping("/find_tasks_by_user_id/{userId}")
-    public List<TaskResponse> findTasksByUserID(@PathVariable("userId") Long id) {
+    public List<TaskResponse> findTasksByUserID(@P("id") @PathVariable("userId") Long id) {
         return taskService.findUserTasks(id);
     }
 
@@ -272,20 +274,23 @@ public class TertiaryVerifyController {
 
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/count_stats_by_title_for_month/{month}")
-    public List<StatisticCountResponse> countStatsByTitleForMonth(@PathVariable("month") int month) {
-        return statisticService.countByTitleForMonth(month);
+    public ResponseEntity<?> countStatsByTitleForMonth(@PathVariable("month") int month) {
+        try { return ResponseEntity.ok(statisticService.countByTitleForMonth(month)); }
+        catch (ResponseStatusException e) { return ResponseEntity.status(e.getStatus()).body(new MessageResponse(false,e.getReason(),null)); }
     }
 
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/count_stats_by_title_for_day/{date}")
-    public List<StatisticCountResponse> countStatsByTitleForDay(@PathVariable("date") String date) {
-        return statisticService.countByTitleForDay(date);
+    public ResponseEntity<?> countStatsByTitleForDay(@PathVariable("date") String date) {
+        try { return ResponseEntity.ok(statisticService.countByTitleForDay(date)); }
+        catch (ResponseStatusException e) { return ResponseEntity.status(e.getStatus()).body(new MessageResponse(false,e.getReason(),null)); }
     }
 
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/get_bar_graph_stats_data_for_month/{month}")
     public ResponseEntity<?> getBarGraphStatsDataForMonth(@PathVariable("month") int month) {
-        return reportService.getBarGraphStatsDataForMonth(month);
+        try { return reportService.getBarGraphStatsDataForMonth(month); }
+        catch (ResponseStatusException e) { return ResponseEntity.status(e.getStatus()).body(new MessageResponse(false,e.getReason(),null)); }
     }
 
     @PreAuthorize("hasRole('USER')")
@@ -297,7 +302,8 @@ public class TertiaryVerifyController {
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/get_bar_graph_stats_data_for_date/{date}")
     public ResponseEntity<?> getBarGraphStatsSataForDate(@PathVariable("date") String date) {
-        return reportService.getBarGraphStatsSataForDate(date);
+        try { return reportService.getBarGraphStatsSataForDate(date); }
+        catch (ResponseStatusException e) { return ResponseEntity.status(e.getStatus()).body(new MessageResponse(false,e.getReason(),null)); }
     }
 
     @PreAuthorize("hasRole('ADMIN') or hasRole('INV') or hasRole('SPVS')")
@@ -314,17 +320,17 @@ public class TertiaryVerifyController {
         return addressService.saveAddress(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/approve_institution")
     public ResponseEntity<?> approveInstitution(
-            @Valid @RequestBody ApproveInstitutionRequest request) {
+            @P("request") @Valid @RequestBody ApproveInstitutionRequest request) {
         LOGGER.info("Approving institution, Request: {}", request);
         return institutionService.approveInstitution(request);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PreAuthorize("(hasRole('SPVS')) and #request.userId == principal.id")
     @PostMapping("/reject_institution")
-    public ResponseEntity<?> rejectInstitution(@Valid @RequestBody RejectInstitutionRequest request) {
+    public ResponseEntity<?> rejectInstitution(@P("request") @Valid @RequestBody RejectInstitutionRequest request) {
         LOGGER.info("Rejecting institution, Request: {}", request);
         return institutionService.rejectInstitution(request);
     }
@@ -333,7 +339,7 @@ public class TertiaryVerifyController {
     @PostMapping("/save_investigation")
     public ResponseEntity<?> saveInvestigation(@Valid @RequestBody InvestigationRequest request,
             @AuthenticationPrincipal UserDetailsImpl investigator) {
-        LOGGER.info("Save Investigation, Request: {}", request);
+        LOGGER.info("Save investigation for report ID: {}", request.getReportedInstitutionId());
         return investigationService.saveInvestigation(request, investigator.getId());
     }
 
@@ -351,14 +357,33 @@ public class TertiaryVerifyController {
         return addressService.deleteAddressByID(id);
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN') or hasRole('SPVS')")
     @PostMapping("/update_image")
     public ResponseEntity<MessageResponse> updateImage(
-            @Valid @RequestBody UpdatedImageRequest request) {
+            @Valid @RequestBody UpdatedImageRequest request,
+            @AuthenticationPrincipal UserDetailsImpl actor) {
+        boolean institutionEditor = actor.getAuthorities().stream()
+                .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN") || role.getAuthority().equals("ROLE_SPVS"));
+        if (request.getImageType() == ImageType.USER_PROFILE_IMAGE && !actor.getId().equals(request.getId())
+                || request.getImageType() == ImageType.INSTITUTION_IMAGE && !institutionEditor) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse(false, "Access denied", null));
+        }
         return tertiaryVerifyService.updateImage(request);
     }
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SPVS')")
+    @PostMapping("/update_institution_image")
+    public ResponseEntity<MessageResponse> updateInstitutionImage(
+            @Valid @RequestBody InstitutionImageRequest request) {
+        return institutionService.updateInstitutionImage(request);
+    }
+
+    @GetMapping("/institution_image/{id}")
+    public ResponseEntity<byte[]> getInstitutionImage(@PathVariable("id") Long id) {
+        return institutionService.getPublicInstitutionImage(id);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/find_app_config_value/{code}")
     public ResponseEntity<?> findAppConfigValueByCode(@PathVariable("code") String code) {
         return tertiaryVerifyService.findAppConfigValueByCode(code);

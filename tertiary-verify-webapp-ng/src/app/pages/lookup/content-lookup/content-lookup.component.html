@@ -1,0 +1,116 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
+<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<app-lookup-menu></app-lookup-menu>
+<div class="grid">
+    <div class="col-12">
+        <div class="card">
+            <h4>{{heading}}</h4>
+            <form *ngIf="canManage" id="mainForm" #editorForm="ngForm" (ngSubmit)="saveData()" class="p-fluid">
+                <h5>{{editor.id ? 'Edit ' : 'Add '}}{{singular.toLowerCase()}}</h5>
+                <fieldset [disabled]="busy" class="border-none p-0 m-0">
+                    <div class="formgrid grid">
+                        <div class="field col-12 md:col-6">
+                            <label for="recordCode">Code</label>
+                            <input pInputText id="recordCode" name="code" maxlength="10" required [(ngModel)]="editor.code">
+                        </div>
+                        <ng-container *ngIf="!isFaculty">
+                            <div class="field col-12 md:col-6">
+                                <label for="recordTitle">Title</label>
+                                <input pInputText id="recordTitle" name="title" maxlength="500" required [(ngModel)]="editor.title">
+                            </div>
+                            <div class="field col-12 md:col-6">
+                                <label for="recordSubtitle">Subtitle</label>
+                                <input pInputText id="recordSubtitle" name="subTitle" maxlength="500" required [(ngModel)]="editor.subTitle">
+                            </div>
+                            <div class="field col-12 md:col-6">
+                                <label for="recordImage">Image reference</label>
+                                <input pInputText id="recordImage" name="imageUrl" maxlength="500" [required]="!isEvent && editor.active" [(ngModel)]="editor.imageUrl">
+                                <small>Use the image file name already available in the image library. Optional for events and inactive news.</small>
+                            </div>
+                        </ng-container>
+                        <ng-container *ngIf="isEvent">
+                            <div class="field col-12 md:col-6">
+                                <label for="recordDate">Event date and time (server local time)</label>
+                                <input pInputText id="recordDate" type="datetime-local" step="1" name="dateAndTime" required [(ngModel)]="editor.dateAndTime">
+                            </div>
+                            <div class="field col-12 md:col-6">
+                                <label for="recordLocation">Location</label>
+                                <input pInputText id="recordLocation" name="location" maxlength="500" required [(ngModel)]="editor.location">
+                            </div>
+                        </ng-container>
+                        <div class="field col-12">
+                            <label for="recordDescription">Description</label>
+                            <textarea pTextarea id="recordDescription" name="description" rows="4" [attr.maxlength]="isFaculty ? 100 : null" required [(ngModel)]="editor.description"></textarea>
+                        </div>
+                        <div class="field col-12" *ngIf="!isFaculty">
+                            <label for="recordActive"><input id="recordActive" name="active" type="checkbox" [(ngModel)]="editor.active"> Active (visible in the app)</label>
+                        </div>
+                    </div>
+                    <div *ngIf="formError" role="alert" class="text-red-600 mb-3">{{formError}}</div>
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="submit" label="Submit" icon="pi pi-check" [disabled]="!valid() || busy"></button>
+                        <button pButton type="button" label="Cancel" icon="pi pi-times" class="p-button-outlined" (click)="clearData()"></button>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <h4>List of {{heading}}</h4>
+            <div *ngIf="loadError" role="alert" class="flex flex-wrap align-items-center gap-3 mb-3">
+                <span>{{loadError}}</span>
+                <button pButton type="button" label="Retry" icon="pi pi-refresh" class="p-button-outlined" (click)="loadData()"></button>
+            </div>
+            <p-table #dt [value]="dataList" dataKey="id" [rows]="5" [rowsPerPageOptions]="[5,10,25]"
+                [loading]="loading" [paginator]="true" [rowHover]="true" [globalFilterFields]="filterFields"
+                [scrollable]="true" styleClass="p-datatable-gridlines">
+                <ng-template pTemplate="caption">
+                    <div class="flex justify-content-between flex-column sm:flex-row">
+                        <button pButton type="button" label="Clear" class="p-button-outlined mb-2" icon="pi pi-filter-slash" (click)="clear(dt)"></button>
+                        <input pInputText #searchInput type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')"
+                            placeholder="Search Keyword" aria-label="Search Keyword" class="mb-2">
+                    </div>
+                </ng-template>
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th pSortableColumn="code">Code <p-sortIcon field="code"></p-sortIcon></th>
+                        <th [pSortableColumn]="primaryField">{{isFaculty ? 'Description' : 'Title'}} <p-sortIcon [field]="primaryField"></p-sortIcon></th>
+                        <ng-container *ngIf="!isFaculty">
+                            <th>Subtitle</th><th>Description</th><th>Image</th>
+                            <th *ngIf="isEvent">Date and time</th><th *ngIf="isEvent">Location</th><th>Active</th>
+                        </ng-container>
+                        <th>Created date</th><th>Last updated date</th><th>Actions</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-data>
+                    <tr>
+                        <td>{{data.code}}</td>
+                        <td style="min-width: 12rem">{{data[primaryField]}}</td>
+                        <ng-container *ngIf="!isFaculty">
+                            <td style="min-width: 10rem">{{data.subTitle}}</td>
+                            <td style="min-width: 15rem; white-space: normal">{{data.description}}</td>
+                            <td>
+                                <img *ngIf="isEvent && data.imageUrl" [src]="data.imageUrl" alt="" width="50" class="product-image">
+                                <span *ngIf="!isEvent">{{data.imageUrl}}</span>
+                            </td>
+                            <td *ngIf="isEvent" style="min-width: 12rem">{{data.dateAndTime | date:'MM/dd/yyyy HH:mm'}}</td>
+                            <td *ngIf="isEvent">{{data.location}}</td>
+                            <td>{{data.active ? 'Active' : 'Inactive'}}</td>
+                        </ng-container>
+                        <td>{{data.createDate | date:'MM/dd/yyyy'}}</td>
+                        <td>{{data.lastUpdateDate | date:'MM/dd/yyyy'}}</td>
+                        <td style="min-width: 9rem">
+                            <button *ngIf="canManage" pButton type="button" icon="pi pi-database" aria-label="Edit"
+                                class="p-button-success mr-2 mb-2" (click)="updateData(data)" [disabled]="busy"></button>
+                            <button *ngIf="canManage" pButton type="button" icon="pi pi-trash" aria-label="Delete"
+                                class="p-button-danger mb-2" (click)="deleteData($event,data)" [disabled]="busy"></button>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="colspan">No data found.</td></tr></ng-template>
+                <ng-template pTemplate="loadingbody"><tr><td [attr.colspan]="colspan">Loading data. Please wait.</td></tr></ng-template>
+            </p-table>
+        </div>
+    </div>
+</div>

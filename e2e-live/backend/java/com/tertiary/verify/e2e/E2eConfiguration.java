@@ -76,7 +76,8 @@ public class E2eConfiguration {
     CourseType courseType = CourseType.builder().description("Test Course Type").deleted(false).createDate(now).build();
     CourseLevel level = CourseLevel.builder().description("Test Level").deleted(false).createDate(now).build();
     em.persist(city); em.persist(type); em.persist(courseType); em.persist(level);
-    em.persist(Course.builder().description("Test Computing").courseType(courseType).courseLevel(level).deleted(false).createDate(now).build());
+    Course sampleCourse = Course.builder().description("Test Computing").courseType(courseType).courseLevel(level).deleted(false).createDate(now).build();
+    em.persist(sampleCourse);
     em.persist(Event.builder().title("E2E Open Day").description("Synthetic event").subTitle("Open day").location("Test City").imageUrl("profile.png").dateAndTime(now).active(true).deleted(false).createDate(now).build());
     em.persist(Faculty.builder().description("E2E Faculty").code("E2EFAC").deleted(false).createDate(now).build());
     em.persist(RejectReason.builder().description("Test missing documents").detailInfo("Documentation required").deleted(false).createDate(now).build());
@@ -99,6 +100,20 @@ public class E2eConfiguration {
         .accreditationNumber("E2E-SEED").contactNumber("0110000000").alternativeContactNumber("0710000000")
         .status(ApprovalStatusEnum.Approved).uuid("e2e-seed-college").qrCode("E2E-SEED").applyLink("")
         .deleted(false).createDate(now).build());
+    // A read-only visual-review fixture; independent of the order in which workflow tests run.
+    Institution gallery = Institution.builder().institutionName("E2E Gallery College").knownAs("")
+        .institutionType(type).creatorUser(admin).supervisor(supervisor).email("gallery@example.invalid")
+        .accreditationNumber("E2E-GALLERY").contactNumber("0110000000").alternativeContactNumber("0710000000")
+        .status(ApprovalStatusEnum.PendingApproval).uuid("e2e-gallery-pending").qrCode("E2E-GALLERY").applyLink("")
+        .deleted(false).createDate(now).build();
+    em.persist(gallery);
+    Address galleryCampus = Address.builder().institution(gallery).addressLine1("12 Gallery Road").addressLine2("Main Campus")
+        .city(city).province(province).code("1234").createDate(now).build();
+    em.persist(galleryCampus);
+    InstitutionCourse galleryCourse = InstitutionCourse.builder().institution(gallery).course(sampleCourse).createDate(now).build();
+    em.persist(galleryCourse);
+    em.persist(InstCourseAddress.builder().institutionCourse(galleryCourse).address(galleryCampus).createDate(now).build());
+    InstitutionExpiryFixture.seed(em, admin, supervisor, type, now);
     for (String project : Arrays.asList("desktop", "mobile")) {
       for (boolean prioritized : Arrays.asList(false, true)) {
         String action = prioritized ? "deprioritise" : "prioritise";
@@ -130,6 +145,7 @@ public class E2eConfiguration {
           .reporterSurname("Reporter").reporterEmail("reporter-"+project+"@example.invalid")
           .reporterCell("0710000000").createDate(now).deleted(false).build());
     }
+    PublicReportFixtures.seed(em, now, admin, supervisor, type, courseType, level, city, province, investigator);
     config("DISPLAY_DEFAULT_IMAGES", "true");
     config("DEFAULT_PROFILE_IMAGE", "/assets/images/profile.png");
     config("DEFAULT_INST_IMAGE", "/assets/images/profile.png");

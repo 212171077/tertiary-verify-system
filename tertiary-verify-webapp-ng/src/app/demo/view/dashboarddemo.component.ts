@@ -1,4 +1,5 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, DestroyRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MenuItem } from "primeng/api";
 import { EventService } from "../service/eventservice";
 import { ProductService } from "../service/productservice";
@@ -53,10 +54,13 @@ export class DashboardDemoComponent implements OnInit {
   noYearlyStats: boolean;
   noDailyStats: boolean;
   noMonthlyStats: boolean;
+  canViewMailLogs = false;
+  pollErrors: Record<string, boolean> = {};
 
   constructor(
     private tertiaryVerifyService: TertiaryVerifyService,
-    private sessionService: SessionService
+    private sessionService: SessionService,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
@@ -72,101 +76,41 @@ export class DashboardDemoComponent implements OnInit {
     this.noDailyStats = true;
     this.noMonthlyStats = true;
 
-    this.tertiaryVerifyService
-      .startPollingDashboardCardsReport(
-        this.sessionService.getLoginObject().token
-      )
-      .subscribe(
-        (response) => {
-          this.loadingCardsReport = false;
-          this.cardsReport = response;
-        },
-        (error) => {
-          console.error("Error getting dashboard cards report:", error);
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingAllMailLogs(this.sessionService.getLoginObject().token)
-      .subscribe(
-        (response) => {
-          this.loadingMailLogList = false;
-          this.mailLogList = response;
-        },
-        (error) => {
-          console.error("Error when polling all emails logs:", error);
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingPendingMail(this.sessionService.getLoginObject().token)
-      .subscribe(
-        (response) => {
-          this.loadingPendingEmail = false;
-          this.pendingEmailList = response;
-        },
-        (error) => {
-          console.error("Error when polling all pending emails:", error);
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingUserTaskChart(
-        this.sessionService.getLoginObject().id,
-        this.sessionService.getLoginObject().token
-      )
-      .subscribe(
-        (response) => {
-          this.loadingTaskChartData = false;
-          this.taskChartData = response;
-        },
-        (error) => {
-          console.error("Error when polling user chart data:", error);
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingLineChartStarts(this.sessionService.getLoginObject().token)
-      .subscribe(
-        (response) => {
-          this.chartData = response;
-          this.noYearlyStats = response == null;
-        },
-        (error) => {
-          console.error("Error when polling all line chart stats", error);
-          this.noYearlyStats = true;
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingBarChartStartsForCurrentDay(
-        this.sessionService.getLoginObject().token
-      )
-      .subscribe(
-        (response) => {
-          this.barGraphStatsDataForToday = response;
-          this.noDailyStats = response == null;
-        },
-        (error) => {
-          console.error("Error when polling bar graph stats", error);
-          this.noDailyStats = true;
-        }
-      );
-
-    this.tertiaryVerifyService
-      .startPollingBarChartStartsForCurrentMonth(
-        this.sessionService.getLoginObject().token
-      )
-      .subscribe(
-        (response) => {
-          this.barGraphStatsDataForCurrentMon = response;
-          this.noMonthlyStats = response == null;
-        },
-        (error) => {
-          console.error("Error when polling bar graph stats", error);
-          this.noMonthlyStats = true;
-        }
-      );
+    const session = this.sessionService.getLoginObject();
+    this.canViewMailLogs = (session?.roles || []).some(role => role === 'ROLE_ADMIN' || role === 'ADMIN');
+    const poll = (request, key: string, update: (value: any, failed: boolean) => void) => {
+      request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({value,failed}) => {
+        this.pollErrors[key] = failed;
+        update(value,failed);
+      });
+    };
+    poll(this.tertiaryVerifyService.startPollingDashboardCardsReport(session.token), 'cards', (value,failed) => {
+      this.loadingCardsReport = false;
+      if(!failed) this.cardsReport = value;
+    });
+    if (this.canViewMailLogs) {
+      poll(this.tertiaryVerifyService.startPollingAllMailLogs(session.token), 'mail', (value,failed) => {
+        this.loadingMailLogList = false;
+        if(!failed) this.mailLogList = value;
+      });
+      poll(this.tertiaryVerifyService.startPollingPendingMail(session.token), 'pending', (value,failed) => {
+        this.loadingPendingEmail = false;
+        if(!failed) this.pendingEmailList = value;
+      });
+    }
+    poll(this.tertiaryVerifyService.startPollingUserTaskChart(session.id,session.token), 'tasks', (value,failed) => {
+      this.loadingTaskChartData = false;
+      if(!failed) this.taskChartData = value;
+    });
+    poll(this.tertiaryVerifyService.startPollingLineChartStarts(session.token), 'year', (value,failed) => {
+      if (!failed) { this.currentYear = new Date().getFullYear(); this.chartData=value; this.noYearlyStats=value==null; }
+    });
+    poll(this.tertiaryVerifyService.startPollingBarChartStartsForCurrentDay(session.token), 'day', (value,failed) => {
+      if (!failed) { this.barGraphStatsDataForToday=value; this.noDailyStats=value==null; }
+    });
+    poll(this.tertiaryVerifyService.startPollingBarChartStartsForCurrentMonth(session.token), 'month', (value,failed) => {
+      if (!failed) { this.barGraphStatsDataForCurrentMon=value; this.noMonthlyStats=value==null; }
+    });
   }
 
   initLineChartStarts() {

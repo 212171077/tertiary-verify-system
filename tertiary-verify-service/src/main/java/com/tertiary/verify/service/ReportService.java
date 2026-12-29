@@ -160,7 +160,7 @@ public class ReportService extends AbstractService {
       barGraphData.setLabels(monthList);
 
       List<String> titleList =
-          list.stream().map(MonthlyStatsResponse::getTitle).collect(Collectors.toList());
+          list.stream().map(MonthlyStatsResponse::getTitle).distinct().sorted().collect(Collectors.toList());
 
       titleList.forEach(
           title -> {

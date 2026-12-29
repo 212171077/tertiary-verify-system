@@ -1,4 +1,4 @@
-<p-confirmpopup key="confirm2"></p-confirmpopup>
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <style>
 
 </style>
@@ -6,7 +6,7 @@
 
 <p-toast key="tst" [baseZIndex]="99999"></p-toast>
 
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-briefcase mr-2"></span>
@@ -20,7 +20,7 @@
                 <div class="field col col-6">
                     <div class="container">
                         <label for="courseList">Select course</label>
-                        <p-autoComplete id="courseList" class="col-6" [style]="{width: '50%'}" [(ngModel)]="selectedCourse"
+                        <p-autoComplete id="courseList" class="col-6" [style]="{width: '100%'}" [(ngModel)]="selectedCourse"
                             [suggestions]="filteredCourseList" (completeMethod)="filterCourse($event)"
                             [forceSelection]="true" optionLabel="description" [dropdown]="true">
                             <ng-template let-course pTemplate="item">
@@ -145,12 +145,12 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
+
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Save" icon="pi pi-save"
             [loading]="updateLoading" (click)="saveCourseDetails()" class="p-button-success mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
-                (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
+                [disabled]="updateLoading" (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event)" class="p-button-danger mr-2 mb-2"></button>
@@ -159,7 +159,7 @@
 
 </p-panel>
 <br />
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-list mr-2"></span>
@@ -190,7 +190,7 @@
 
                 <th style="width: 8rem">
                     <div class="flex justify-content-between align-items-center">
-                        
+
                     </div>
                 </th>
             </tr>
@@ -208,16 +208,16 @@
                 </td>
 
                 <td class="text-center" style="min-width: 10rem;">
-                    <p-toast></p-toast>
-                    <button type="button" pButton pRipple icon="pi pi-map-marker" (click)="op2.toggle($event)"
+
+                    <button type="button" pButton pRipple icon="pi pi-map-marker" aria-label="View course campuses" (click)="op2.toggle($event)"
                         style="margin-inline-end: 0.30rem;" class="p-button-info mr-2 mb-2"></button>
 
 
-                        <p-popover #op2 [style]="{width: '1200px'}">
-                            <ng-template pTemplate>
+                        <p-popover #op2 [style]="{width: 'min(1200px, calc(100vw - 2rem))', overflowX: 'auto'}">
+                            <ng-template #content>
                                 <p-table [value]="data.addressList"  [paginator]="true" [rows]="5" responsiveLayout="scroll">
                                     <ng-template pTemplate="header">
-                                        
+
                                         <tr>
                                             <th pSortableColumn="addressLine1">Address Line 1 <p-sortIcon field="addressLine1">
                                                 </p-sortIcon>
@@ -234,25 +234,25 @@
                                                     Address Line 3
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Address Line 4
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Postal Code
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Examination Number
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Province
@@ -265,7 +265,7 @@
                                             </th>
                                         </tr>
                                     </ng-template>
-                                    
+
 
                                     <ng-template pTemplate="body" let-addr>
                                         <tr>
@@ -300,10 +300,10 @@
                         </p-popover>
 
 
-                    <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteCourse($event, data)"
+                    <button type="button" pButton pRipple icon="pi pi-trash" [disabled]="updateLoading" aria-label="Delete institution course" (click)="deleteCourse($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
 
-                       
+
                 </td>
             </tr>
         </ng-template>

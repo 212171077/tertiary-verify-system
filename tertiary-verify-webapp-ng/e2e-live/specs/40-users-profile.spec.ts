@@ -1,6 +1,6 @@
 import { test, expect, open, db, sql, mailCount, email, password, loginApi, postApi, getApi, screenshot } from '../fixtures/test';
 
-test('administrator creates user, verifies role and welcome email, and deletes using real API',async({page,request,signIn},info)=>{
+test('administrator creates user, verifies role and welcome email, cancels and confirms UI deletion',async({page,request,signIn},info)=>{
   const address='e2e-created-'+info.project.name+'@example.invalid';
   const suffix=info.project.name==='desktop'?'100':'200';
   const prefix='900101000'+suffix; // fabricated digits, never real customer data
@@ -24,13 +24,24 @@ test('administrator creates user, verifies role and welcome email, and deletes u
   const id=Number(db('SELECT id FROM users WHERE email='+sql(address)));
   expect(db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_USER'")).toBe('1');
   await expect.poll(()=>mailCount(address,'Tertiary Verify Account Created'),{timeout:30_000}).toBeGreaterThan(0);
-  const session=await loginApi(request,'admin');
-  // Actual controller path; the mock suite covers the visual delete flow separately.
-  const deleted=await request.delete('/api/tertiary_verify/user/delete_user_by_id/'+id,{headers:{Authorization:'Bearer '+session.token}});
-  expect(deleted.status()).toBe(200);
+  await page.getByPlaceholder('Search Keyword').fill(address);
+  const row=page.locator('p-table tbody tr').filter({hasText:'Created '+info.project.name});
+  await expect(row).toBeVisible();
+  await row.getByRole('button',{name:'Delete user'}).click();
+  const popup=page.locator('.p-confirmpopup:visible');
+  await expect(popup).toHaveCount(1);
+  await popup.getByRole('button',{name:'No',exact:true}).click();
+  await expect(row).toBeVisible();
+  expect(db('SELECT COUNT(*) FROM users WHERE id='+id+' AND deleted=0')).toBe('1');
+  await expect(popup).toHaveCount(0);
+  await row.getByRole('button',{name:'Delete user'}).click();
+  const deletion=page.waitForResponse(r=>r.url().endsWith('/user/delete_user_by_id/'+id) && r.request().method()==='DELETE');
+  await popup.getByRole('button',{name:'Yes',exact:true}).click();
+  expect((await deletion).status()).toBe(200);
+  await expect(row).toHaveCount(0);
   expect(db('SELECT deleted FROM users WHERE id='+id)).toBe('1');
 });
-test('admin grants investigator role and a fresh JWT reflects it',async({page,request,signIn},info)=>{
+test('admin grants and revokes investigator role and fresh JWTs reflect both decisions',async({page,request,signIn},info)=>{
   const alias='role-'+info.project.name;
   await signIn('admin');await open(page,'pages/users');
   await page.getByPlaceholder('Search Keyword').fill('Role'+info.project.name);
@@ -49,6 +60,45 @@ test('admin grants investigator role and a fresh JWT reflects it',async({page,re
   expect(session.roles).toContain('ROLE_INV');
   expect(session.roles).toContain('ROLE_USER');
   expect((await request.get('/api/tertiary_verify/user/find_all_user_details',{headers:{Authorization:'Bearer '+session.token}})).status()).toBe(403);
+
+  // Invalid roles must not clear already persisted privileges.
+  const admin=await loginApi(request,'admin');
+  const userRoleId=Number(db("SELECT id FROM roles WHERE name='ROLE_USER'"));
+  const invRoleId=Number(db("SELECT id FROM roles WHERE name='ROLE_INV'"));
+  for (const roleIds of [[999999],[invRoleId],[userRoleId,userRoleId]]) {
+    const invalid=await postApi(request,'user/update_user_roles',admin.token,{userId:id,roleIds});
+    expect(invalid.status()).toBe(400);
+  }
+  // The only seeded administrator must not be made inaccessible accidentally.
+  expect(db("SELECT COUNT(*) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.name='ROLE_ADMIN' AND u.deleted=0")).toBe('1');
+  expect((await postApi(request,'user/update_user_roles',admin.token,{userId:admin.id,roleIds:[userRoleId]})).status()).toBe(400);
+  const soleAdminDelete=await request.delete('/api/tertiary_verify/user/delete_user_by_id/'+admin.id,{headers:{Authorization:'Bearer '+admin.token}});
+  expect(soleAdminDelete.status()).toBe(400);
+  expect((await loginApi(request,'admin')).roles).toContain('ROLE_ADMIN');
+  expect(db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_INV'")).toBe('1');
+
+  await expect(dialog).toBeHidden();
+  await row.locator('button:has(.pi-search-plus)').click();
+  const target=dialog.locator('.p-picklist-target-list-container .p-listbox-option');
+  await expect(target.filter({hasText:'INV'})).toBeVisible();
+  await target.filter({hasText:'INV'}).click();
+  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(dialog).toBeHidden();
+  expect(db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_INV'")).toBe('1');
+  // Cancel must not leak the draft into a reopened role editor.
+  await row.locator('button:has(.pi-search-plus)').click();
+  await expect(target.filter({hasText:'INV'})).toBeVisible();
+  await target.filter({hasText:'INV'}).click();
+  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await dialog.getByRole('button',{name:'Save'}).click();
+  await expect.poll(()=>db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_INV'")).toBe('0');
+  await expect(dialog).toBeHidden();
+  const revoked=await loginApi(request,alias);
+  expect(revoked.roles).not.toContain('ROLE_INV');
+  expect(revoked.roles).toContain('ROLE_USER');
+  const auth={Authorization:'Bearer '+revoked.token};
+  expect((await request.get('/api/tertiary_verify/find_open_reported_institution/'+id,{headers:auth})).status()).toBe(403);
 });
 test('profile updates persist and actual password changes invalidate old credentials',async({page,request,signIn},info)=>{
   const alias='profile-'+info.project.name;

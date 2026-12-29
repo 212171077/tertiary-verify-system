@@ -280,6 +280,11 @@ export class ProfileComponent {
             })),
           };
           this.sessionService.setUserDetailsObject(this.userDetails);
+          const login = this.sessionService.getLoginObject();
+          if (login && login.email !== request.email) {
+            // The signed account ID remains stable; use the updated email at renewal.
+            this.sessionService.setLoginObject({ ...login, email: request.email, username: request.email });
+          }
           this.displayProfileDetails = false;
           this.showSuccessViaToast(
             "Your user details have been successfully updated."
@@ -288,7 +293,7 @@ export class ProfileComponent {
         (error) => {
           console.error("Error: ", error);
           this.userDetailsLoading = false;
-          this.showErrorViaToast(this.serviceUnavailableMssg);
+          this.showErrorViaToast(error?.error?.message || this.serviceUnavailableMssg);
         }
       );
   }

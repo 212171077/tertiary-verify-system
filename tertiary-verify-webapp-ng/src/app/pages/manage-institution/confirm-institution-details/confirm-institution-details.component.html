@@ -1,4 +1,5 @@
-<p-confirmpopup key="confirm2"></p-confirmpopup>
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
+<ng-container *ngIf="institutionDetails">
 <p-toast key="tst" [baseZIndex]="99999"></p-toast>
 <p-panel header="" [toggleable]="false">
     <ng-template pTemplate="header">
@@ -266,11 +267,11 @@
                             <td class="text-center" style="min-width: 10rem;">
                                 <p-toast></p-toast>
                                 <button type="button" pButton pRipple icon="pi pi-map-marker"
-                                    (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
+                                    aria-label="View course campuses" (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
 
-                                <p-popover #op2 [style]="{width: '1200px'}">
-                                    <ng-template pTemplate>
+                                <p-popover #op2 [style]="{width: 'min(1200px, calc(100vw - 2rem))', overflowX: 'auto'}">
+                                    <ng-template #content>
                                         <p-table [value]="data.addressList" [paginator]="true" [rows]="5"
                                             responsiveLayout="scroll">
                                             <ng-template pTemplate="header">
@@ -382,3 +383,4 @@
     </ng-template>
 
 </p-panel>
+</ng-container>

@@ -51,7 +51,7 @@ async function completeWizard(page:Page,name:string,accreditation:string,info:Te
   await expect(page.getByText('Test Computing',{exact:true}).first()).toBeVisible();
   await screenshot(page,'live-confirm-institution',info);
   await page.getByRole('button',{name:'SUBMIT INSTITUTION DETAILS'}).click();
-  await confirm(page,info.project.name==='mobile');
+  await confirm(page);
   await expect.poll(()=>db('SELECT status FROM institution WHERE id='+Number(instId))).toBe('2'); // ApprovalStatusEnum.PendingApproval
   await expect.poll(()=>db('SELECT COUNT(*) FROM task WHERE class_id='+Number(instId)+' AND completed=1')).toBe('1');
   await expect.poll(()=>mailCount('supervisor@example.invalid','Institution Registration',name),{timeout:30_000}).toBeGreaterThan(0);
@@ -72,7 +72,7 @@ for(const decision of ['approve','reject']){
     await expect(page.getByRole('heading',{name:'Institution Details'})).toBeVisible();
     if(decision==='approve'){
       await page.getByRole('button',{name:'APPROVE',exact:true}).click();
-      await confirm(page,info.project.name==='mobile');
+      await confirm(page);
     } else {
       await page.getByRole('button',{name:'REJECT',exact:true}).click();
       const dialog=page.getByRole('dialog');
@@ -80,7 +80,7 @@ for(const decision of ['approve','reject']){
       await expect(page.getByText('Please select at least one reject reason')).toBeVisible();
       await dialog.getByText('Test missing documents',{exact:true}).click();
       await dialog.getByRole('button',{name:'Submit'}).click();
-      await confirm(page,info.project.name==='mobile');
+      await confirm(page);
       await expect.poll(()=>db('SELECT COUNT(*) FROM institution_reject_reason WHERE institution_id='+id)).toBe('1');
     }
     await expect(page).toHaveURL(/pending-institutions/);
@@ -130,7 +130,7 @@ for(const action of ['prioritise','deprioritise']){
     // Approval of prioritisation or refusal of de-prioritisation both have distinct effects.
     const decision=action==='prioritise'?'APPROVE':'REJECT';
     await page.getByRole('button',{name:decision,exact:true}).click();
-    await confirm(page,info.project.name==='mobile');
+    await confirm(page);
     await expect.poll(()=>db('SELECT completed FROM task WHERE id='+task)).toBe('1');
     expect(db('SELECT prioritize FROM institution WHERE id='+id)).toBe('1');
   });

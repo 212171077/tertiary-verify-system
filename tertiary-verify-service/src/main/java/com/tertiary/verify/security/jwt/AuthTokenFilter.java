@@ -1,6 +1,7 @@
 package com.tertiary.verify.security.jwt;
 
 import com.tertiary.verify.security.services.impl.UserDetailsServiceImpl;
+import com.tertiary.verify.security.services.impl.UserDetailsImpl;
 import java.io.IOException;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -11,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -28,8 +28,20 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     try {
       String jwt = parseJwt(request);
       if (jwt != null && jwtUtils.validateJwtToken(jwt)) {
-        String username = jwtUtils.getUserNameFromJwtToken(jwt);
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        Long userId = jwtUtils.getUserIdFromJwtToken(jwt);
+        UserDetailsImpl userDetails = (UserDetailsImpl) userDetailsService.loadUserById(userId);
+        // Temporary credentials may enter only the own-account details/password flow.
+        // Public requests remain available without a token.
+        String path = request.getServletPath();
+        if (userDetails.isChangePassword()
+            && !("POST".equals(request.getMethod()) && path.equals("/api/tertiary_verify/user/change_password"))
+            && !("GET".equals(request.getMethod()) && path.equals("/api/tertiary_verify/user/find_user_details_by_id/" + userDetails.getId()))) {
+          // Writing the response directly avoids a secured /error dispatch turning this into 401.
+          response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+          response.setContentType("application/json");
+          response.getWriter().write("{\"success\":false,\"message\":\"Password change required\"}");
+          return;
+        }
         UsernamePasswordAuthenticationToken authentication =
             new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities());

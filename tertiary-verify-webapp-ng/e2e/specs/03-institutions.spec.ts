@@ -39,11 +39,8 @@ test('institution details, address, courses and confirmation wizard', async ({ p
   await expect(page.getByText('10 Test Road', { exact: true }).first()).toBeVisible();
   await screenshot(page, 'institution-confirmation', info);
   await page.getByRole('button', { name: 'SUBMIT INSTITUTION DETAILS' }).click();
-  // TV-005: the narrow viewport can clip the confirmation popup. Use its keyboard
-  // activation to cover submission independently of the tracked pointer defect.
-  const yes = page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'Yes' });
-  await expect(yes).toBeVisible();
-  if (info.project.name === 'mobile') await yes.press('Enter'); else await yes.click();
+  // The approval confirmation is a centered, viewport-sized dialog on every screen.
+  await confirm(page);
   await expect.poll(() => api.calls.find(c => c.endpoint === 'confirm_institution_details')?.body.institutionId).toBe(100);
 });
 test('supervisor approves an institution from pending queue', async ({ page, signIn, api }, info) => {

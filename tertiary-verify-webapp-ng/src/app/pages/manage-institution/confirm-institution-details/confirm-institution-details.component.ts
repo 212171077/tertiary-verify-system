@@ -1,4 +1,5 @@
-import { Component } from "@angular/core";
+import { Component, DestroyRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ConfirmationService, MessageService } from "primeng/api";
 import { DropDown } from "src/app/model/DropDown";
@@ -30,50 +31,20 @@ export class ConfirmInstitutionDetailsComponent {
     private router: Router,
     private activatedRoute: ActivatedRoute,
     private messageService: MessageService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
-    this.tertiaryVerifyService.manageInstDetails$.subscribe((data) => {
+    this.loginResponse = this.sessionService.getLoginObject();
+    this.token = this.loginResponse.token;
+    this.tertiaryVerifyService.manageInstDetails$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
+      if (!data?.id) { this.institutionDetails = null; return; }
       this.uuid = data.uuid;
-
-      if (
-        this.uuid !== undefined &&
-        (this.tertiaryVerifyService === null ||
-          this.institutionDetails === undefined ||
-          Object.keys(this.institutionDetails).length === 0)
-      ) {
-       
-        this.loginResponse = this.sessionService.getLoginObject();
-        this.token = this.loginResponse.token;
-
-        this.tertiaryVerifyService
-          .tertiaryGenericGet(
-            this.token,
-            "find_institution_by_uuid/" + this.uuid
-          )
-          .subscribe(
-            (response) => {
-              this.loading = false;
-              this.institutionDetails = response;
-
-              this.buildAddressList(this.institutionDetails.addressList);
-              this.loadInstitutionCourse();
-              this.tertiaryVerifyService.setManageInstDetails(response);
-            },
-            (error) => {
-              this.loading = false;
-              console.error(
-                "Fetch institution details error: " + JSON.stringify(error)
-              );
-              if (error.status === 402) {
-                this.router.navigate(["/access"]);
-              } else {
-                this.router.navigate(["/error"]);
-              }
-            }
-          );
-      }
+      this.institutionDetails = data;
+      this.loading = false;
+      this.buildAddressList(data.addressList);
+      this.loadInstitutionCourse();
     });
   }
 
@@ -105,7 +76,7 @@ export class ConfirmInstitutionDetailsComponent {
 
   buildAddressList(list: any) {
     this.addressList = [];
-    this.institutionDetails.addressList.forEach((addr) => {
+    (list || []).forEach((addr) => {
       const address = {
         id: addr.id,
         institutionId: this.institutionDetails.id,

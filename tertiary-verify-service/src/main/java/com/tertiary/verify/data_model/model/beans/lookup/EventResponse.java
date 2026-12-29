@@ -23,6 +23,10 @@ public class EventResponse {
 
   private String imageUrl;
 
+  /** Stored reference and server-local timestamp for lossless administrative editing. */
+  private String imagePath;
+  private String dateAndTimeInput;
+
   private String description;
 
   private Date createDate;

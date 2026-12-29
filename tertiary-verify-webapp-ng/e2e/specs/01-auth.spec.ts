@@ -19,17 +19,17 @@ test('invalid login does not authenticate', async ({ page, api }) => {
   expect(api.calls.filter(c => c.endpoint === 'auth/login')).toHaveLength(1);
   expect(await page.evaluate(() => sessionStorage.getItem('loginObject'))).toBeNull();
 });
-test('forgot password submits matching details', async ({ page, api }) => {
+test('forgot password submits matching details', async ({ page, api }, info) => {
   await open(page, 'login?dispaly-form=forgot-password');
   await page.locator('#email').fill('tester1@example.invalid');
-  await page.locator('input[type=number]').fill('9001010000000');
-  await page.locator('input[type=number]').press('Tab');
+  await page.locator('#recoveryIdNumber').fill('9001010000000');
+  await page.locator('#recoveryIdNumber').press('Tab');
   await page.getByRole('button', { name: 'SUBMIT' }).click();
   await expect.poll(() => api.calls.find(c => c.endpoint === 'auth/forgot_password')?.body.email).toBe('tester1@example.invalid');
-  test.fail(true, 'TV-001: reset success message is rendered only in login branch');
   await expect(page.getByText(/password has been successfully reset/)).toBeVisible();
+  await screenshot(page,'password-recovery-success',info);
 });
-test('first login requires password change', async ({ page, api }) => {
+test('first login requires password change', async ({ page, api }, info) => {
   api.changePassword = true;
   await open(page, 'login');
   await page.locator('#input').fill('test');
@@ -37,12 +37,20 @@ test('first login requires password change', async ({ page, api }) => {
   await page.locator('input[type=password]').press('Tab');
   await page.getByRole('button', { name: 'SIGN IN' }).click();
   await expect(page.locator('input[type=password]')).toHaveCount(2);
-  await page.locator('input[type=password]').nth(0).fill('NewPassword123!');
-  await page.locator('input[type=password]').nth(1).fill('NewPassword123!');
+  await screenshot(page,'first-login-password-change',info);
+  // Direct navigation cannot bypass the required password change.
+  await open(page,'pages/users');
+  await expect(page).toHaveURL(/change-password/);
+  await page.locator('input[type=password]').nth(0).fill('NewPassword123@');
+  await page.locator('input[type=password]').nth(1).fill('Different123@');
+  await page.getByRole('button',{name:'SUBMIT'}).click();
+  await expect(page.getByText('The passwords do not match.')).toBeVisible();
+  expect(api.calls.filter(c=>c.endpoint==='user/change_password')).toHaveLength(0);
+  await page.locator('input[type=password]').nth(1).fill('NewPassword123@');
   await page.locator('input[type=password]').nth(1).press('Tab');
   await page.getByRole('button', {name: 'SUBMIT'}).click();
   await expect(page.getByText('REPORTED INSTITUTIONS', { exact: true })).toBeVisible();
-  expect(api.calls.find(c => c.endpoint === 'user/change_password')?.body.newPassword).toBe('NewPassword123!');
+  expect(api.calls.find(c => c.endpoint === 'user/change_password')?.body.newPassword).toBe('NewPassword123@');
 });
 test('support contact validation and submission', async ({ page, api }) => {
   await open(page, 'login?dispaly-form=support');

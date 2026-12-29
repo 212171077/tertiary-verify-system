@@ -1,22 +1,23 @@
 
 <div class="grid layout-dashboard">
+    <div class="col-12" *ngIf="pollErrors.cards"><p role="status">Dashboard totals unavailable. Retrying automatically.</p></div>
     <div class="col-12 md:col-6 lg:col-3">
         <div class="overview-box card">
-            <div class="overview-box-value" style="color: red;">{{cardsReport?.reportedInstitutions}}</div>
+            <div class="overview-box-value" style="color: red;">{{cardsReport?.reportedInstitutions ?? "—"}}</div>
             <div class="overview-box-title" style="color: red;">REPORTED INSTITUTIONS</div>
             <img src="assets/layout/images/dashboard/graph-tasks.svg" alt="">
         </div>
     </div>
     <div class="col-12 md:col-6 lg:col-3">
         <div class="overview-box card">
-            <div class="overview-box-value" style="color: orange;">{{cardsReport?.underInvestigationInstitutions}}</div>
+            <div class="overview-box-value" style="color: orange;">{{cardsReport?.underInvestigationInstitutions ?? "—"}}</div>
             <div class="overview-box-title" style="color: orange;">INST UNDER INVESTIGATION </div>
             <img src="assets/layout/images/dashboard/graph-purchases.svg" alt="">
         </div>
     </div>
     <div class="col-12 md:col-6 lg:col-3">
         <div class="overview-box card">
-            <div class="overview-box-value" style="color: green;">{{cardsReport?.accreditedCourses}}</div>
+            <div class="overview-box-value" style="color: green;">{{cardsReport?.accreditedCourses ?? "—"}}</div>
             <div class="overview-box-title" style="color: green;">ACCREDITED COURSES</div>
             <img src="assets/layout/images/dashboard/graph-issues.svg" alt="">
         </div>
@@ -24,7 +25,7 @@
     <div class="col-12 md:col-6 lg:col-3">
         <div class="overview-box card">
             <div class="overview-box-value" style="color: rgba(128, 255, 0, 0.801);">
-                {{cardsReport?.approvedInstitutions}}
+                {{cardsReport?.approvedInstitutions ?? "—"}}
             </div>
             <div class="overview-box-title" style="color: chartreuse;">APPROVED INSTITUTIONS</div>
             <img src="assets/layout/images/dashboard/graph-messages.svg" alt="">
@@ -32,18 +33,20 @@
     </div>
     <div class="col-12 md:col-8 lg:col-8">
         <div class="card card-w-title">
-            <div  *ngIf="noYearlyStats">
+            <div  *ngIf="noYearlyStats && !pollErrors.year">
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available for the year {{currentYear}} at the moment</h5>
             </div>
-            <h5  *ngIf="!noYearlyStats">{{ currentYear }} mobile app usage statistics</h5>
-            <p-chart type="line" [data]="chartData" [options]="chartOptions"></p-chart>
+            <h5  *ngIf="!noYearlyStats && !pollErrors.year">{{ currentYear }} mobile app usage statistics</h5>
+            <p role="status" *ngIf="pollErrors.year">Yearly statistics unavailable. Retrying automatically.</p>
+            <p-chart *ngIf="!pollErrors.year" type="line" [data]="chartData" [options]="chartOptions"></p-chart>
         </div>
     </div>
 
     <div class="col-12 lg:col-4 xl:col-4">
         <div class="card card-w-title tasks">
             <h5>Tasks</h5>
-            <p>{{taskChartData?.displayMessage}}</p>
+            <p *ngIf="!pollErrors.tasks">{{taskChartData?.displayMessage}}</p>
+            <p role="status" *ngIf="pollErrors.tasks">Task statistics unavailable. Retrying automatically.</p>
             <hr/>
             <div class="flex justify-content-center">
                 <p-chart type="pie" [data]="taskChartData?.pieChartData"
@@ -55,29 +58,32 @@
 
     <div class="col-12 md:col-6 lg:col-6">
         <div class="card">
-            <div  *ngIf="noDailyStats">
+            <div  *ngIf="noDailyStats && !pollErrors.day">
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available for today</h5>
             </div>
-            <h5  *ngIf="!noDailyStats">Daily mobile app usage statistics</h5>
-             <p-chart type="bar" [data]="barGraphStatsDataForToday" [options]="barGraphStatsOptions"></p-chart>
+            <h5  *ngIf="!noDailyStats && !pollErrors.day">Daily mobile app usage statistics</h5>
+             <p role="status" *ngIf="pollErrors.day">Daily statistics unavailable. Retrying automatically.</p>
+             <p-chart *ngIf="!pollErrors.day" type="bar" [data]="barGraphStatsDataForToday" [options]="barGraphStatsOptions"></p-chart>
         </div>
     </div>
 
     <div class="col-12 md:col-6 lg:col-6">
        
         <div class="card">
-            <div  *ngIf="noMonthlyStats">
+            <div  *ngIf="noMonthlyStats && !pollErrors.month">
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available the current month</h5>
             </div>
-            <h5  *ngIf="!noMonthlyStats">Monthly mobile app usage statistics</h5>
-             <p-chart type="bar" [data]="barGraphStatsDataForCurrentMon" [options]="barGraphStatsOptions"></p-chart>
+            <h5  *ngIf="!noMonthlyStats && !pollErrors.month">Monthly mobile app usage statistics</h5>
+             <p role="status" *ngIf="pollErrors.month">Monthly statistics unavailable. Retrying automatically.</p>
+             <p-chart *ngIf="!pollErrors.month" type="bar" [data]="barGraphStatsDataForCurrentMon" [options]="barGraphStatsOptions"></p-chart>
         </div>
     </div>
     
 
-    <div class="col-12 xl:col-12">
+    <div class="col-12 xl:col-12" *ngIf="canViewMailLogs">
         <div class="card card-w-title global-sales p-fluid">
             <h5>Pending Emails</h5>
+            <p role="status" *ngIf="pollErrors.pending">Pending emails unavailable. Retrying automatically.</p>
 
             <p-table #dt1 [value]="pendingEmailList" dataKey="id" [rows]="5" [loading]="loadingPendingEmail"
                 [rowHover]="true" styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
@@ -129,7 +135,7 @@
                         </td>
                         <td style="min-width: 12rem;">
                             <span
-                                [class]="'inst-status-badge status-' + data.status.toLowerCase()">{{data.status}}</span>
+                                [class]="'inst-status-badge status-' + (data.status || 'unknown').toLowerCase()">{{data.status}}</span>
                         </td>
                         <td style="min-width: 12rem;">
                             {{data.errorMessage}}
@@ -153,9 +159,10 @@
         </div>
     </div>
 
-    <div class="col-12 xl:col-12">
+    <div class="col-12 xl:col-12" *ngIf="canViewMailLogs">
         <div class="card card-w-title global-sales p-fluid">
             <h5>All Mail Logs</h5>
+            <p role="status" *ngIf="pollErrors.mail">Mail logs unavailable. Retrying automatically.</p>
             <p-table #dt1 [value]="mailLogList" dataKey="id" [rows]="5" [loading]="loadingMailLogList" [rowHover]="true"
                 styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
 
@@ -205,7 +212,7 @@
                         <td style="min-width: 12rem;">
                             <div class="flex justify-content-between align-items-center">
                             <span
-                                [class]="'inst-status-badge status-' + data.status.toLowerCase()">{{data.status}}</span>
+                                [class]="'inst-status-badge status-' + (data.status || 'unknown').toLowerCase()">{{data.status}}</span>
                             </div>
                         </td>
                         <td style="min-width: 12rem;">

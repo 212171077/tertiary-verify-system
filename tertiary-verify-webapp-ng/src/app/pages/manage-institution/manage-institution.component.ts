@@ -1,5 +1,7 @@
-import { Component } from "@angular/core";
+import { Component, DestroyRef } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
+import { distinctUntilChanged, map, switchMap, EMPTY } from "rxjs";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MenuItem } from "primeng/api";
 import { LoginResponse } from "src/app/model/LoginResponse";
 import { SessionService } from "src/app/service/session.service";
@@ -21,35 +23,30 @@ export class ManageInstitutionComponent {
     private sessionService: SessionService,
     private tertiaryVerifyService: TertiaryVerifyService,
     private router: Router,
-    private activatedRoute: ActivatedRoute
+    private activatedRoute: ActivatedRoute,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
-    this.activatedRoute.queryParams.subscribe((params) => {
-      this.uuid = params["uuid"];
-    });
-
     this.loginResponse = this.sessionService.getLoginObject();
     this.token = this.loginResponse.token;
-
-    this.tertiaryVerifyService
-      .tertiaryGenericGet(this.token, "find_institution_by_uuid/" + this.uuid)
-      .subscribe(
-        (response) => {
-          console.info("Setting Institution Details Data to Session..");
-          this.tertiaryVerifyService.setManageInstDetails(response);
-        },
-        (error) => {
-          console.error(
-            "Fetch institution details error: " + JSON.stringify(error)
-          );
-          if (error.status === 402) {
-            this.router.navigate(["/access"]);
-          } else {
-            this.router.navigate(["/error"]);
-          }
+    this.activatedRoute.queryParamMap.pipe(
+      map(params => params.get("uuid")),
+      distinctUntilChanged(),
+      switchMap(uuid => {
+        this.tertiaryVerifyService.setManageInstDetails(null);
+        if (!uuid) {
+          this.router.navigate(["/pages/institution-registration"]);
+          return EMPTY;
         }
-      );
+        this.uuid = uuid;
+        return this.tertiaryVerifyService.tertiaryGenericGet(this.token, "find_institution_by_uuid/" + uuid);
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: response => this.tertiaryVerifyService.setManageInstDetails(response),
+      error: error => this.router.navigate([error.status === 402 || error.status === 403 ? "/access" : "/error"])
+    });
 
     this.routeItems = [
       {

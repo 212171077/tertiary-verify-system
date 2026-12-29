@@ -1,3 +1,4 @@
+import { templateRouteGroups,reviewTemplateScreens } from '../fixtures/gallery-routes';
 import { test, expect, open } from '../fixtures/test';
 
 test('unauthenticated browser redirects to login',async({page,api})=>{
@@ -13,23 +14,11 @@ for (const [route, heading] of [['error','Error Occured'],['access','Access Deni
     await expect(page.getByRole('button',{name:'SIGN IN'})).toBeVisible();
   });
 }
-// Theme/template routes are not business workflows, but remain routable in app-routing.module.ts.
-for (const [group,routes] of Object.entries({
-  forms: ['uikit/formlayout','uikit/floatlabel','uikit/invalidstate','uikit/input','uikit/button'],
-  data: ['uikit/table','uikit/list','uikit/tree','uikit/panel','uikit/overlay'],
-  widgets: ['uikit/media','uikit/message','uikit/misc','uikit/charts','uikit/file','utilities/icons'],
-  templates: ['pages/crud','pages/calendar','pages/timeline','pages/invoice','pages/help','pages/empty','documentation','blocks'],
-  menus: ['uikit/menu/personal','uikit/menu/confirmation','uikit/menu/seat','uikit/menu/payment'],
-})) {
+// Legacy template examples are routed pages as well; retain visual coverage.
+for (const [group,routes] of Object.entries(templateRouteGroups)) {
   test('legacy template routes: '+group,async({page,signIn})=>{
-    test.setTimeout(90000);
+    test.setTimeout(120000);
     await signIn();
-    for(const route of routes) await test.step(route,async()=>{
-      await open(page,route);
-      await expect(page).toHaveURL(new RegExp(route+'$'));
-      await expect(page.locator('.layout-main > .layout-content, .layout-main .layout-content').first()).toBeVisible();
-      if (route === 'blocks') await expect(page.getByText('Card Title', { exact: true }).first()).toBeVisible();
-      else await expect(page.locator('.layout-main .card').first()).toBeVisible();
-    });
+    await reviewTemplateScreens(page,routes);
   });
 }

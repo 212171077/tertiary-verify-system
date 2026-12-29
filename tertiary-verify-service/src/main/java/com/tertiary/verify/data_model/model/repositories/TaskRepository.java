@@ -12,7 +12,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
   List<Task> findByUserAndDeleted(User user, boolean deleted);
 
-  Task findByUserAndClassIdAndClassName(User user, Long classId, String className);
 
   List<Task> findByClassIdAndClassName(Long classId, String className);
 }

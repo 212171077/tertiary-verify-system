@@ -38,17 +38,22 @@ If a desktop display is present, omit `--headless` to watch the browser. Use `E2
 | Spec | Actual integrated workflows |
 |---|---|
 | 10-auth | Invalid and valid JWT auth, logout, protected API permissions, first-login change, password recovery & new password email, support form + confirmation mail |
-| 20-lookups | 10 editing modules: create/update/delete with independent DB checks; Events and Faculties list reads |
-| 30-institutions | Admin registration, asynchronous task creation, address/course associations, submit for review, supervisor approval/rejection, notification emails; incomplete submission validation and real protected deletion; prioritisation request and decision |
-| 40-users-profile | User registration and welcome email, role update and fresh JWT, profile edit, password update, soft-delete by actual protected API |
-| 50-investigations | Assigned investigator access, cross-user denials, real feedback UI, admin visibility and persisted status/history |
+| 20/21-lookups | 13 modules: list, create, update, delete and database checks, including Events, Faculties, News and role denial |
+| 30/31-institutions | Registration, campus/course management, safe deletion, image storage, review/reapproval, assigned supervisor/actor checks, invalid-decision atomicity, date/expiry scheduler, all prioritisation outcomes, task replay protection |
+| 40/41-users-profile | User registration/edit and welcome mail, role grant/revoke and fresh JWT, own profile/password, UI soft-delete, role constraints, local image persistence and authorization |
+| 50/56-investigations | Assigned investigator access, cross-user denial, reporter/investigator details, real repeated feedback/closure, status and history, invalid transitions |
+| 11-account-security | Signed-account restrictions for password change, profile, token renewal, temporary password flow and invalid recovery |
+| 55-public-reporting | Public accredited directory and course visibility, public report creation, reference tracking, assigned investigation and captured mail |
+| 60-dashboard | Real statistics, own task scope and admin-only mail logs, date validation |
+| 90-page-gallery | Read-only visual review of public, admin, supervisor, investigator, wizard, lookup and legacy template pages |
 
 **Investigator access regression (TV-LIVE-001):** signed investigator tokens can list only their own open, non-deleted assignments. The suite checks cross-investigator and ordinary-user denials, rejects feedback on another investigator's report, submits assigned feedback through the real UI, and verifies persistence and administrator history.
 
-The UI-only suite also covers legacy template routes and documented UI defects. The live suite focuses on functional integrations, not combinatorial or physical-device coverage. Actual institution/user image storage, accreditation date scheduler edge cases and other external/mobile workflows can be added with safe local dependencies and fixtures.
+Both suites now capture named screenshots of every routed page and exercise role-specific product workflows. Real backend tests cover local image storage, expiry boundaries and mobile-client-facing public APIs without editing the Flutter application. This remains scenario-based coverage, not exhaustive validation of every input combination, external service, browser or physical device. No expected-failure markers remain.
 
 ## Reports
 
+- `test-results/live/reports/screenshots/index.html` – portable desktop/mobile screenshot gallery; click images for PNGs.
 - `test-results/live/reports/html/index.html` (open with `npx playwright show-report ../test-results/live/reports/html` from web directory)
 - `test-results/live/reports/results.json`
 - `test-results/live/artifacts/` failure screenshots, traces and videos; named review screenshots are attached to HTML.
@@ -59,3 +64,5 @@ GitHub Actions runs this separately from the mock suite on pull requests, master
 The readiness probe checks the Nginx proxy, seeded Spring run/database marker, and Mailpit API separately. On a failure, the runner prints container status and recent stack logs before cleanup. Set `E2E_READY_TIMEOUT_SECONDS=300` for a slow machine (15–600 seconds). To run the readiness regression tests without Docker: `node --test e2e-live/wait-ready.test.mjs`.
 
 The web package uses the security-patched Angular 20 / PrimeNG 20 stack shared with School Verify. Both Docker images and host test setup use Node 22; the runners reinstall dependencies when the package manifest or lockfile changes. Run `npm audit` from the web directory to verify the dependency audit.
+
+**Production upgrade note:** before deploying, follow [the task index migration](../../docs/PR2-institution-task-migration.md) on an authorized backup-tested database. This is not required for disposable E2E schemas. Configure your production reverse proxy to allow an 8 MB request body for JSON-encoded images up to the application’s 5 MiB file limit. No production deployment is performed by the test runner.

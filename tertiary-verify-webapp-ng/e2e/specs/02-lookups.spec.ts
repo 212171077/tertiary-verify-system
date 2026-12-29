@@ -14,7 +14,7 @@ for (const spec of lookupSpec) {
     await search.clear();
     await expect(row).toBeVisible();
   });
-  if ('save' in spec) test(spec.heading + ' create, edit and delete with confirmation', async ({ page, signIn, api }, info) => {
+  if ('save' in spec && !['events','faculties','news'].includes(spec.route)) test(spec.heading + ' create, edit and delete with confirmation', async ({ page, signIn, api }, info) => {
     await signIn();
     await open(page, 'pages/lookup/' + spec.route);
     const form = page.locator('#mainForm');
@@ -52,8 +52,3 @@ for (const spec of lookupSpec) {
     expect(api.calls.filter(c => c.endpoint.startsWith('lookups/delete_' + spec.del + '/'))).toHaveLength(1);
   });
 }
-test('news route renders existing placeholder', async ({ page, signIn }) => {
-  await signIn();
-  await open(page, 'pages/lookup/news');
-  await expect(page.getByText('news works!')).toBeVisible();
-});

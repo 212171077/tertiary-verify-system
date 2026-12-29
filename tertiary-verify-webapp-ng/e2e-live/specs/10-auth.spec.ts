@@ -40,12 +40,21 @@ test('first login changes password in real backend',async({page,request},info)=>
   const recipient=email(alias);
   const firstLoginCount=(required:boolean)=>db('SELECT COUNT(*) FROM users WHERE email='+sql(recipient)+' AND change_password = '+(required?'TRUE':'FALSE'));
   expect(firstLoginCount(true),'Fixture requires a first-login password change').toBe('1');
+  const temporary=await loginApi(request,alias);
+  const bearer={Authorization:'Bearer '+temporary.token};
+  expect((await request.get('/api/tertiary_verify/dashboard_cards_report',{headers:bearer})).status()).toBe(403);
+  expect((await request.get('/api/tertiary_verify/auth/refresh_token_expiry_time/'+recipient,{headers:bearer})).status()).toBe(403);
+  const mismatch=await request.post('/api/tertiary_verify/user/change_password',{headers:bearer,data:{userId:temporary.id,newPassword:'ChangedPassword123@',confirmPassword:'changedPassword123@'}});
+  expect(mismatch.status()).toBe(400);
+  expect(firstLoginCount(true)).toBe('1');
+
   await open(page,'login');
   await page.locator('#input').fill(email(alias));
   await page.locator('input[type=password]').fill(password);
   await page.locator('input[type=password]').press('Tab');
   await page.getByRole('button',{name:'SIGN IN'}).click();
   await expect(page.locator('input[type=password]')).toHaveCount(2);
+  await screenshot(page,'first-login-password-change',info);
   await page.locator('input[type=password]').nth(0).fill('ChangedPassword123@');
   await page.locator('input[type=password]').nth(1).fill('ChangedPassword123@');
   await page.locator('input[type=password]').nth(1).press('Tab');
@@ -56,6 +65,8 @@ test('first login changes password in real backend',async({page,request},info)=>
   expect(old.status()).toBe(401);
   const fresh=await loginApi(request,alias,'ChangedPassword123@');expect(fresh.changePassword).toBe(false);
   await expect.poll(()=>mailCount(recipient,'Password Updated Successfully'),{timeout:30_000}).toBeGreaterThan(0);
+  const notification=await findMail(recipient,'Password Updated Successfully');
+  expect(notification?.HTML||notification?.Text||'').not.toContain('ChangedPassword123@');
 });
 test('password reset changes database and sends real captured email',async({page,request},info)=>{
   const alias='reset-'+info.project.name;
@@ -66,11 +77,19 @@ test('password reset changes database and sends real captured email',async({page
   expect(db('SELECT COUNT(*) FROM users WHERE email='+sql(recipient)+' AND change_password = FALSE')).toBe('1');
   await open(page,'login?dispaly-form=forgot-password');
   await page.locator('#email').fill(recipient);
-  await page.locator('input[type=number]').fill(id);
-  await page.locator('input[type=number]').press('Tab');
+  await page.locator('#recoveryIdNumber').fill('0000000000000');
+  await page.getByRole('button',{name:'SUBMIT'}).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(db('SELECT password FROM users WHERE email='+sql(recipient))).toBe(before);
+  expect(await mailCount(recipient,'New Password for Your Account')).toBe(0);
+  await screenshot(page,'password-recovery-error',info);
+  await page.locator('#recoveryIdNumber').fill(id);
+  await page.locator('#recoveryIdNumber').press('Tab');
   const response=page.waitForResponse(r=>r.url().endsWith('/auth/forgot_password')&&r.request().method()==='POST');
   await page.getByRole('button',{name:'SUBMIT'}).click();
   expect((await response).status()).toBe(200);
+  await expect(page.getByRole('status')).toHaveText(/password has been successfully reset/);
+  await screenshot(page,'password-recovery-success',info);
   // MySQL BIT(1) is returned as binary by the raw CLI; count an actual TRUE row.
   // A missing or NULL flag must not be treated as false, and an empty hash cannot pass.
   await expect.poll(()=>{
@@ -82,6 +101,7 @@ test('password reset changes database and sends real captured email',async({page
   const msg=await findMail(recipient,'New Password for Your Account');
   const newPass=(msg?.HTML||'').match(/New Password:<\/strong>\s*([^<]+)<\/li>/i)?.[1]?.trim();
   expect(newPass,'Mailpit captured the generated synthetic temporary password').toBeTruthy();
+  expect(newPass).toMatch(/^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=])(?=\S+$).{16,}$/);
   const old=await request.post('/api/tertiary_verify/auth/login',{data:{username:recipient,password}});
   expect(old.status()).toBe(401);
   const session=await loginApi(request,alias,newPass);

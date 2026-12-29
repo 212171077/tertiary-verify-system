@@ -1,4 +1,5 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, DestroyRef } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { ConfirmationService, MenuItem, MessageService } from "primeng/api";
@@ -31,13 +32,14 @@ export class InstitutionDetailsComponent {
   optionItems: MenuItem[];
   showRejectReasonsPopup = false;
   showUpdateStartDatePopup = false;
-  startDate: Date[] | undefined;
+  startDate?: Date;
+  uploadingImage = false;
   updateLoading: boolean;
   updateStartLoading: boolean;
   updateInstDetails: any;
   rejectReasonList: any;
   manageInstDetails: InstitutionDetails;
-  institutionTypeControl = new FormControl("", [Validators.required]);
+  institutionTypeControl = new FormControl<DropDown | null>(null, [Validators.required]);
   accreditationNumberControl = new FormControl("", [Validators.required]);
   institutionNameControl = new FormControl("", [
     Validators.required,
@@ -59,6 +61,7 @@ export class InstitutionDetailsComponent {
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
     private router: Router,
+    private destroyRef: DestroyRef,
   ) {}
 
   ngOnInit() {
@@ -67,47 +70,26 @@ export class InstitutionDetailsComponent {
   }
 
   loadInstitutionDetailsData() {
-    this.tertiaryVerifyService.manageInstDetails$.subscribe((data) => {
-      this.manageInstDetails = data;
-
-      let startDate = null;
-      let endDate = null;
-
-      if (this.manageInstDetails.accreditationStartDate !== null) {
-        startDate = new Date(this.manageInstDetails.accreditationStartDate);
-      }
-
-      if (this.manageInstDetails.accreditationEndDate !== null) {
-        endDate = new Date(this.manageInstDetails.accreditationEndDate);
-      }
-
-      this.updateInstDetails = {
-        id: this.manageInstDetails.id,
-        institutionName: this.manageInstDetails.institutionName,
-        contactNumber: this.manageInstDetails.contactNumber,
-        alternativeContactNumber:
-          this.manageInstDetails.alternativeContactNumber,
-        email: this.manageInstDetails.email,
-        accreditationStartDate: startDate,
-        accreditationEndDate: endDate,
-        accreditationNumber: this.manageInstDetails.accreditationNumber,
-        status: this.manageInstDetails.status,
-        qrCode: this.manageInstDetails.qrCode,
-        image: this.manageInstDetails.image,
-        createDate: this.manageInstDetails.createDate,
-        lastUpdateDate: this.manageInstDetails.lastUpdateDate,
-        creatorUserID: this.manageInstDetails.creatorUserID,
-        supervisorID: this.manageInstDetails.supervisorID,
-        uuid: this.manageInstDetails.uuid,
-        applyLink: this.manageInstDetails.applyLink,
-        institutionType: this.findSelectedOption(
-          this.manageInstDetails.institutionTypeList
-        ),
-        prioritize: this.manageInstDetails.prioritize,
-      };
-
-      console.info(this.manageInstDetails.accreditationStartDate);
+    this.tertiaryVerifyService.manageInstDetails$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
+      this.manageInstDetails = data?.id ? data : null;
+      if (this.manageInstDetails) this.resetInstitutionForm();
     });
+  }
+
+  resetInstitutionForm() {
+    const data = this.manageInstDetails;
+    this.updateInstDetails = {
+      ...data,
+      accreditationStartDate: data.accreditationStartDate ? new Date(data.accreditationStartDate) : null,
+      accreditationEndDate: data.accreditationEndDate ? new Date(data.accreditationEndDate) : null,
+    };
+    this.institutionTypeControl.reset(this.findSelectedOption(data.institutionTypeList));
+    this.accreditationNumberControl.reset(data.accreditationNumber || "");
+    this.institutionNameControl.reset(data.institutionName || "");
+    this.contactNumberControl.reset(data.contactNumber || "");
+    this.alternativeContactNumberControl.reset(data.alternativeContactNumber || "");
+    this.emailControl.reset(data.email || "");
+    this.applyLinkControl.reset(data.applyLink || "");
   }
 
   prepareOptionItems() {
@@ -190,12 +172,14 @@ export class InstitutionDetailsComponent {
         .subscribe(
           (response) => {
             this.messageService.add({
+              key: "tst",
               severity: "info",
               summary: "Success",
               detail: "Accreditation start date updated",
             });
             this.showUpdateStartDatePopup = false;
             this.updateStartLoading= false;
+            this.refreshInstitution();
           },
           (error) => {
             this.updateStartLoading= false;
@@ -220,6 +204,7 @@ export class InstitutionDetailsComponent {
         );
     } else {
       this.messageService.add({
+        key: "tst",
         severity: "warn",
         summary: "Success",
         detail: "Please select accreditation start date",
@@ -234,6 +219,7 @@ export class InstitutionDetailsComponent {
       message:
         "After this action, the institution will be verified. Are you sure you want to continue?",
       accept: () => {
+        this.startDate = this.updateInstDetails.accreditationStartDate;
         this.showUpdateStartDatePopup = true;
       },
       reject: () => {
@@ -261,6 +247,7 @@ export class InstitutionDetailsComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation",
@@ -304,6 +291,7 @@ export class InstitutionDetailsComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation",
@@ -350,11 +338,13 @@ export class InstitutionDetailsComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution status updated",
               });
               this.showUpdateStartDatePopup = false;
+              this.refreshInstitution();
             },
             (error) => {
               console.error("Error: ", error);
@@ -383,7 +373,7 @@ export class InstitutionDetailsComponent {
       message: "Are you sure that you want discard the changes?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
-        this.loadInstitutionDetailsData();
+        this.resetInstitutionForm();
         this.messageService.add({
           key: "tst",
           severity: "warn",
@@ -416,40 +406,32 @@ export class InstitutionDetailsComponent {
     return selected;
   }
 
+  get formValid() {
+    return [this.institutionTypeControl, this.accreditationNumberControl, this.institutionNameControl,
+      this.contactNumberControl, this.alternativeContactNumberControl, this.emailControl,
+      this.applyLinkControl].every(control => control.valid);
+  }
+
   updateData() {
-    this.updateLoading = true;
-    if (
-      ((this.updateInstDetails.accreditationStartDate == null ||
-        this.updateInstDetails.accreditationStartDate == undefined) &&
-        (this.updateInstDetails.accreditationEndDate != null ||
-          this.updateInstDetails.accreditationEndDate != undefined)) ||
-      ((this.updateInstDetails.accreditationEndDate == null ||
-        this.updateInstDetails.accreditationEndDate == undefined) &&
-        (this.updateInstDetails.accreditationStartDate != null ||
-          this.updateInstDetails.accreditationStartDate != undefined))
-    ) {
-      this.messageService.add({
-        key: "tst",
-        severity: "warn",
-        summary: "Error",
-        detail:
-          "Please select both accreditation start date and accreditation end date",
-      });
-
-      return null;
+    if (this.updateLoading || !this.formValid) return;
+    const start = this.updateInstDetails.accreditationStartDate as Date | null;
+    const end = this.updateInstDetails.accreditationEndDate as Date | null;
+    if (!!start !== !!end || (start && end && end < start)) {
+      this.messageService.add({key: "tst", severity: "warn", summary: "Error",
+        detail: "Select both accreditation dates and make sure the end date follows the start date."});
+      return;
     }
-
-    
+    this.updateLoading = true;
     const request = {
       id: this.updateInstDetails.id,
       creatorUserID: this.sessionService.getLoginObject().id,
-      institutionName: this.updateInstDetails.institutionName,
-      contactNumber: this.updateInstDetails.contactNumber,
-      email: this.updateInstDetails.email,
-      alternativeContactNumber: this.updateInstDetails.alternativeContactNumber,
-      accreditationNumber: this.updateInstDetails.accreditationNumber,
-      institutionType: this.updateInstDetails.institutionType.option,
-      applyLink: this.updateInstDetails.applyLink,
+      institutionName: this.institutionNameControl.value,
+      contactNumber: this.contactNumberControl.value,
+      email: this.emailControl.value,
+      alternativeContactNumber: this.alternativeContactNumberControl.value,
+      accreditationNumber: this.accreditationNumberControl.value,
+      institutionType: this.institutionTypeControl.value.option,
+      applyLink: this.applyLinkControl.value,
       accreditationStartDate: this.updateInstDetails.accreditationStartDate,
       accreditationEndDate: this.updateInstDetails.accreditationEndDate,
     };
@@ -468,15 +450,10 @@ export class InstitutionDetailsComponent {
             summary: "Success",
             detail: "Institution successfully updated",
           });
-          setTimeout(() => {
+          this.refreshInstitution(() => {
             this.updateLoading = false;
-            this.router.navigate(
-              ["/pages/manage-institution/address-details"],
-              {
-                queryParams: { uuid: "test" },
-              }
-            );
-          }, 1000); // 1 second
+            this.nextPage();
+          });
         },
         (error) => {
           console.error("Error: ", error);
@@ -503,70 +480,62 @@ export class InstitutionDetailsComponent {
   }
 
   nextPage() {
-    this.router.navigate(["/pages/manage-institution/address-details"]);
+    this.router.navigate(["/pages/manage-institution/address-details"],
+      { queryParams: { uuid: this.manageInstDetails.uuid } });
   }
 
-  onFileSelected(event: any) {
-    const file: File = event.target.files[0];
-    const blobName = "inst-image-" + this.manageInstDetails.id;
-   //TODO: enable upload
-  }
-
-  updateImage(blobName: string) {
-    const request = {
-      id: this.manageInstDetails.id,
-      imageName: blobName,
-      imageType: "INSTITUTION_IMAGE",
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || this.uploadingImage) return;
+    if (!["image/jpeg", "image/png", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      this.messageService.add({key: "tst", severity: "warn", summary: "Invalid image",
+        detail: "Choose a JPG, PNG or GIF image under 5 MB."});
+      return;
+    }
+    const institutionId = this.manageInstDetails.id;
+    this.uploadingImage = true;
+    const reader = new FileReader();
+    reader.onerror = () => {
+      this.uploadingImage = false;
+      this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed", detail: "The image could not be read."});
     };
-    this.tertiaryVerifyService
-      .tertiaryGenericPost(
-        request,
-        this.sessionService.getLoginObject().token,
-        "update_image"
-      )
-      .subscribe(
-        (response) => {
-          this.updateManageInstDetails();
+    reader.onload = () => {
+      if (this.manageInstDetails?.id !== institutionId) { this.uploadingImage = false; return; }
+      const image = String(reader.result).split(",", 2)[1];
+      this.tertiaryVerifyService.tertiaryGenericPost(
+        {institutionId, image, contentType: file.type},
+        this.sessionService.getLoginObject().token, "update_institution_image"
+      ).subscribe({
+        next: () => {
+          this.uploadingImage = false;
+          this.refreshInstitution();
+          this.messageService.add({key: "tst", severity: "success", summary: "Success", detail: "Image uploaded successfully"});
         },
-        (error) => {
-          console.error("Error: ", error);
-          this.messageService.add({
-            key: "tst",
-            severity: "error",
-            summary: "Error",
-            detail:
-              "Sorry, our service is currently unavailable. Our team is working to fix the issue. Please try again later.",
-          });
+        error: error => {
+          this.uploadingImage = false;
+          this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed",
+            detail: error?.error?.message || "The image could not be uploaded."});
         }
-      );
+      });
+    };
+    reader.readAsDataURL(file);
   }
 
-  updateManageInstDetails() {
-    this.tertiaryVerifyService
-      .tertiaryGenericGet(
-        this.sessionService.getLoginObject().token,
-        "find_institution_by_uuid/" + this.manageInstDetails.uuid
-      )
-      .subscribe(
-        (response) => {
-          this.tertiaryVerifyService.setManageInstDetails(response);
-          this.messageService.add({
-            key: "tst",
-            severity: "success",
-            summary: "Success Message",
-            detail: "Image uploaded successfully",
-          });
-        },
-        (error) => {
-          console.error(
-            "Fetch institution details error: " + JSON.stringify(error)
-          );
-          if (error.status === 402) {
-            this.router.navigate(["/access"]);
-          } else {
-            this.router.navigate(["/error"]);
-          }
-        }
-      );
+  refreshInstitution(callback?: () => void) {
+    this.tertiaryVerifyService.tertiaryGenericGet(
+      this.sessionService.getLoginObject().token,
+      "find_institution_by_uuid/" + this.manageInstDetails.uuid).subscribe({
+      next: response => {
+        this.tertiaryVerifyService.setManageInstDetails(response);
+        callback?.();
+      },
+      error: () => {
+        this.updateLoading = false;
+        this.messageService.add({key: "tst", severity: "error", summary: "Error",
+          detail: "The institution could not be refreshed. Please reload the page."});
+      }
+    });
   }
 }

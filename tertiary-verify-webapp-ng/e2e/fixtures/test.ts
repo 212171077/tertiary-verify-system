@@ -1,3 +1,4 @@
+import { capturePage } from './page-screenshots';
 import { test as base, expect, Page } from '@playwright/test';
 import { MockApi } from './mock-api';
 import { person, Role } from './data';
@@ -30,6 +31,12 @@ export const test = base.extend<{ api: MockApi; signIn: (role?: Role) => Promise
       if (message.type() === 'error' && /\bNG\d{4,5}\b/.test(message.text())) crashes.push(message.text());
     });
     await use(page);
+    // Keep a final review screenshot even for tests that do not explicitly attach one.
+    // Explicit gallery tests assert all individual screens; teardown capture must not mask genuine failures.
+    if (!page.isClosed()) {
+      try { await capturePage(page, 'final-page', info); }
+      catch (error) { await info.attach('final screenshot unavailable', { body: String(error), contentType: 'text/plain' }); }
+    }
     if (info.status !== 'passed') await info.attach('page errors', { body: JSON.stringify(crashes), contentType: 'application/json' });
     expect(crashes, 'Uncaught browser errors').toEqual([]);
   },
@@ -38,10 +45,10 @@ export { expect };
 export async function open(page: Page, route: string) { await page.goto('/#/' + route.replace(/^\//, '')); }
 export async function screenshot(page: Page, name: string, info: import('@playwright/test').TestInfo) {
   // Attach named review evidence to HTML report; failed tests also get automatic traces/screenshots.
-  await info.attach(name, { body: await page.screenshot({ animations: 'disabled', fullPage: true }), contentType: 'image/png' });
+  await capturePage(page,name,info);
 }
 export async function dropdown(page: Page, root: string, text: string) {
   await page.locator(root).getByRole('combobox').click();
   await page.getByRole('option', { name: text, exact: true }).click();
 }
-export async function confirm(page: Page) { await page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'Yes' }).click(); }
+export async function confirm(page: Page) { await page.locator('.p-confirmpopup:visible, .p-confirmdialog:visible').last().getByRole('button', { name: 'Yes' }).click(); }

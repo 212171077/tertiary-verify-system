@@ -1,35 +1,21 @@
-# Web automation coverage
+# Tertiary Verify automated coverage
 
-Scope: all application routes declared by `app-routing.module.ts` and the lazy institution/menu modules. Test real deployed Angular bundles, isolated synthetic API fixtures, desktop Chromium (1920×1080) and Pixel 7 browser emulation. Every run starts fresh per test, with no dependency on test order. See the actual specs for exact assertions.
+Scope: actual Angular builds, deterministic isolated API fixtures for browser tests, and actual Spring Boot/MySQL/Mailpit for integrated workflows. Each scenario runs on desktop Chromium and Pixel 7 mobile browser emulation. Flutter and production data remain untouched.
 
-| Area | Coverage | Spec |
-|---|---|---|
-| Authentication | Successful & rejected login, logout/session cleanup, first-login password change, password reset submission, support form validation/submission, privacy page, unknown route | 01-auth |
-| Dashboard | Cards, task chart, sign-in navigation and assigned task notification | 01-auth, 03-institutions |
-| Lookups | All 12 list pages, keyword filtering, create/edit/delete/cancel for 10 implemented editors; News placeholder | 02-lookups |
-| Institution lifecycle | Register with invalid/valid data, reload table, edit contact, institution/address/course/confirm wizard, address validation and save, course-to-campus assignment, removal, submit verification, supervisor approves/rejects (reason required), prioritise/de-prioritise | 03-institutions |
-| Users and profile | User list/filter, roles editor, create (invalid/valid ID) and delete, edit own profile with validation, password mismatch, image type validation/upload, ADMIN/USER/INV/SPVS menu and denied API response | 04-users-profile |
-| Investigation | Admin list/filter/details, investigator feedback validation and save | 05-investigations |
-| Existing defects | Desired behavior described by executable expected-failure tests | 01-auth, 06-defects |
-| Shell and template routes | Unauthenticated redirect, Not Found, Access Denied, Error, all legacy PrimeNG demo routes; render smoke only, not product behavior (these aren't part of the normal business menu) | 01-auth, 07-routes |
+| Area | Browser and integrated assertions |
+|---|---|
+| Authentication and session | Valid/invalid login/logout, first-login enforced, recovery success/error, reset mail, current and old credentials, session expiry/renewal/exit, reject foreign account IDs and token renewal, private profile/task/mail access |
+| Dashboard | Real counts and statistics, chart date boundaries, retry after transport errors, stop polling after navigation, role-scoped mail logs, sorting/pagination |
+| Lookups | All 13 screens; CRUD for existing ten lookups plus Events, Faculties and News; field/date/duplicate validation, cancellation, non-admin mutation denial, sort/pagination, empty/transport-error recovery |
+| Institution workflow | Register, edit through actual UI, multiple campus/course associations, add/edit/delete campus, course removal, confirmation/cancel, real pointer actions desktop/mobile, incomplete/invalid requests, correct supervisor and identity, approve/reject with reasons, atomic rejection validation, reapproval after changes, accreditation date renewals/scheduled expiry, all four priority decisions and task replay/mismatch denial |
+| Users/profile | Create/edit/delete with actual UI, preserve existing values, role grant and removal with new token, invalid and duplicate roles, last-admin protection, duplicate validation, own profile/password and local profile/institution image upload restrictions and persistence |
+| Public APIs and reports | Public accredited/active directory and course visibility; report bogus institutions or courses, valid/invalid reference tracking, authorized assigned investigator workflow, repeated feedback, close and block reopening/cross-assignment changes, admin reporter/investigator/history dialogs and mail capture |
+| Visual review | Public/login/recovery/privacy/support/exception screens, all lookup and business routes by role, four wizard steps, prioritisations, legacy template routes, named step/dialog images plus final-page screenshot on browser tests |
 
-## Known defects
+The old TV-001 recovery feedback, TV-002 duplicate completion popup, TV-003 Events/Faculties false deletion and TV-004 obstructed mobile sign-in are now real regression tests; no expected failure markers remain. The mobile confirmation candidate is exercised using normal pointer actions and centered modal confirmations.
 
-Follow the Poultry Pal convention: expected-failure tests assert correct behavior and call `test.fail` only after reaching the documented defect. A fixed defect causes an unexpected pass, prompting removal of the annotation.
+## Run and review
+Run the repository root `./run-e2e-tests.sh --headless` and `./run-e2e-live-tests.sh --headless`. Gallery paths: `test-results/reports/screenshots/index.html` and `test-results/live/reports/screenshots/index.html`. The Playwright HTML reports continue to include test status, attachments and failure traces. Partial runs only capture pages they exercise; API-only checks do not have browser images.
 
-| ID | Existing defect | Evidence / desired outcome |
-|---|---|---|
-| TV-001 | Password recovery success message is not visible on the recovery form | Real UI invokes forgot_password and receives success, but successMssg is rendered only inside the sign-in branch. Show the outcome on the active form. |
-| TV-002 (resolved) | Repeated confirmation popup instances used the same key | One shared confirmation popup per page; tests now require a single overlay and cancel/reconfirm without a reload. |
-| TV-003 | Event/faculty deletion appears successful even though no DELETE is sent | Both handlers show a deleted toast, but leave the record in the table and do not call their backend delete endpoints. Implement persistence and verify server errors. |
-| TV-004 (resolved) | The password-strength popup obstructed Sign In on mobile | PrimeNG 20 popup no longer intercepts the Sign In control in the desktop/mobile regression; test now requires a normal pointer action. |
-
-Candidate TV-005 (intermittent, investigate separately): the final institution submit confirmation clipped outside the mobile viewport and intercepted a pointer click during one full wizard run. A direct-route geometry check did not reproduce it consistently. Wizard submission is tested via native keyboard activation on mobile; no expected-failure marker is used for this candidate.
-
-News is only a placeholder, not an implemented CRUD workflow. Events and Faculties also lack implemented edit forms. This PR intentionally reports those gaps instead of changing product behavior.
-
-## Remaining real-backend and additional scenario coverage
-
-This suite is browser-level with a mocked API. A mocked successful response is not proof of Spring authorization, database constraints, generated JWT validity, or email delivery. The separate [live integration suite](../e2e-live/README.md) uses actual role enforcement, persisted data and password-reset/notification emails in an isolated Spring Boot/MySQL/Mailpit system. Additional scheduled jobs, image upload and accreditation edge cases remain candidates for further live tests. The checked-in production Dockerfile needs the ignored private SQL dump and application config/certs; Docker is not installed in the validation environment. Never run automation against the production database or use real login credentials. Mobile here is web viewport/touch emulation, not the Flutter application, Android hardware or iOS Safari.
-
-Other lower-priority product scenarios to extend: delete an individual campus/course, accreditation date changes and image upload, report history/reporter/investigator dialogs, user-role changes with real authorization, sorting and pagination beyond the seeded filter cases, API transport failures, token timeout, and layout/accessibility checks. Do not interpret route coverage as exhaustive combinatorial coverage.
+## Coverage boundaries
+These are scenario assertions, not proof of every possible combination or production deployment. Browser tests use mock responses and are not substitutes for authorization or persistence checks. Integrated tests use a disposable schema and mail sink; they do not access production MySQL, real SMTP, cloud storage, physical Android/iOS devices or Flutter UI. The actual Docker/MySQL suite is required before merge/deployment. Existing databases require the documented task-index migration before rollout. See [live test instructions](../e2e-live/README.md).

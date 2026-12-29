@@ -1,12 +1,12 @@
-<p-confirmpopup key="confirm2"></p-confirmpopup>
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <div class="grid">
     <p-toast key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
             <h4>Add Institutions</h4>
-            <p-dialog header="Add Institution" [(visible)]="display" modal="modal" showEffect="fade"
+            <p-dialog header="Add Institution" [(visible)]="display" [modal]="true" [focusOnShow]="false" [closable]="false" [closeOnEscape]="false" showEffect="fade"
                 [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
-                <p class="line-height-3 m-0">
+                <div class="line-height-3 m-0">
                     <p-panel header="" [toggleable]="false">
                         <ng-template pTemplate="header">
                             <div class="flex align-items-center text-primary">
@@ -21,8 +21,7 @@
                                     <label for="institutionType">Type of institution</label>
                                     <p-select id="institutionType" [options]="institutionTypeList"
                                         placeholder="Select the type of institution" optionLabel="description"
-                                        [filter]="true" filterBy="description" [showClear]="true"
-                                        [(ngModel)]="updateInstDetails.institutionType" optionValue="description"
+                                        [filter]="true" filterBy="description" [showClear]="true" optionValue="description"
                                         required="true" [formControl]="institutionTypeControl"></p-select>
 
                                     <div *ngIf="institutionTypeControl.invalid && institutionTypeControl.touched"
@@ -34,7 +33,7 @@
                                 </div>
                                 <div class="field col">
                                     <label htmlFor="email2">Institution name</label>
-                                    <input [(ngModel)]="updateInstDetails.institutionName"
+                                    <input
                                         [formControl]="institutionNameControl" pInputText id="institutionName"
                                         type="text" />
 
@@ -59,7 +58,7 @@
                             <div class="p-formgrid grid">
                                 <div class="field col">
                                     <label htmlFor="email2">Accreditation number</label>
-                                    <input [(ngModel)]="updateInstDetails.accreditationNumber"
+                                    <input
                                         [formControl]="accreditationNumberControl" pInputText id="accreditationNumber"
                                         type="text" />
 
@@ -74,7 +73,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Contact number</label>
-                                    <input [(ngModel)]="updateInstDetails.contactNumber"
+                                    <input
                                         [formControl]="contactNumberControl" pInputText id="contactNumber"
                                         type="text" />
 
@@ -90,7 +89,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Alternative contact number</label>
-                                    <input [(ngModel)]="updateInstDetails.alternativeContactNumber"
+                                    <input
                                         [formControl]="alternativeContactNumberControl" pInputText
                                         id="alternativeContactNumber" type="text" />
 
@@ -110,7 +109,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Email address</label>
-                                    <input [(ngModel)]="updateInstDetails.email" [formControl]="emailControl" pInputText
+                                    <input [formControl]="emailControl" pInputText
                                         id="email" type="email" />
 
                                     <div *ngIf="emailControl.invalid && emailControl.touched" class="text-danger">
@@ -127,22 +126,22 @@
                             </div>
                         </div>
                     </p-panel>
-                </p>
+                </div>
                 <ng-template pTemplate="footer">
                     <span class="button-container" style="margin: 10px;">
-                        <p-toast></p-toast>
+
                         <button pButton pRipple label="Save" [loading]="regLoading"  icon="pi pi-save" (click)="registerInstitution()"
                             class="p-button-success mr-2 mb-2"
-                            [disabled]="institutionTypeControl.invalid || institutionNameControl.invalid || accreditationNumberControl.invalid || contactNumberControl.invalid || alternativeContactNumberControl.invalid  || emailControl.invalid"></button>
+                            [disabled]="!formValid || regLoading"></button>
 
-                        <button pButton pRipple label="Close" icon="pi pi-times" (click)="closeDialog($event)"
+                        <button pButton pRipple label="Close" icon="pi pi-times" [disabled]="regLoading" (click)="closeDialog($event)"
                             class="p-button-danger mr-2 mb-2"></button>
                     </span>
                 </ng-template>
             </p-dialog>
             <div class="grid">
                 <div class="col-12">
-                    <button (click)="display=true" pButton icon="pi pi-plus" label="ADD INSTITUTION"
+                    <button (click)="prepareInstDetails();display=true" pButton icon="pi pi-plus" label="ADD INSTITUTION"
                         style="width:auto;"></button>
                 </div>
             </div>
@@ -268,7 +267,7 @@
                         </td>
 
                         <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
+
                             <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
 

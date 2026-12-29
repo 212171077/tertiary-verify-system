@@ -2,6 +2,7 @@ package com.tertiary.verify.service;
 
 import com.tertiary.verify.data_model.model.beans.*;
 import com.tertiary.verify.data_model.model.entities.InstitutionCourse;
+import com.tertiary.verify.data_model.model.entities.Institution;
 import com.tertiary.verify.data_model.model.entities.lookup.Course;
 import com.tertiary.verify.data_model.model.repositories.InstitutionCourseRepository;
 import com.tertiary.verify.framework.AbstractService;
@@ -14,11 +15,13 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class InstitutionCourseService extends AbstractService {
   private static final Logger LOGGER = LoggerFactory.getLogger(InstitutionCourseService.class);
   @Autowired InstitutionCourseRepository repository;
+  @Autowired InstitutionService institutionService;
 
   @CacheEvict(value = "institution_course", allEntries = true)
   public void saveInstitutionCourse(InstitutionCourse institutionCourse) {
@@ -35,7 +38,8 @@ public class InstitutionCourseService extends AbstractService {
     repository.delete(institutionCourse);
   }
 
-  @CacheEvict(value = "institution_course", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institution_course", "institutions", "inst_course_addresses"}, allEntries = true)
   public ResponseEntity<?> deleteInstitutionCourse(Long id) {
     InstitutionCourse institutionCourse = repository.findById(id);
 
@@ -45,7 +49,14 @@ public class InstitutionCourseService extends AbstractService {
           .body(new MessageResponse(false, "Invalid institution course ID", null));
     }
 
+    Institution institution = institutionService.lockInstitution(institutionCourse.getInstitution().getId());
+    if (institution == null || Boolean.TRUE.equals(institution.getDeleted())) {
+      return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid institution ID", null));
+    }
+    // Cascade removes link rows only; campus and course lookup records remain.
     repository.delete(institutionCourse);
+    institutionService.markEditedByCurrentActor(institution);
+    institutionService.saveInstitution(institution);
 
     return ResponseEntity.ok()
         .body(new MessageResponse(true, "Institution course successfully deleted", null));

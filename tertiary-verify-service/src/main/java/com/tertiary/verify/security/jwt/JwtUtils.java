@@ -32,6 +32,14 @@ public class JwtUtils {
     return Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token).getBody().getSubject();
   }
 
+  public Long getUserIdFromJwtToken(String token) {
+    String audience = Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token).getBody().getAudience();
+    if (audience == null || !audience.matches("USER_[0-9]+")) {
+      throw new IllegalArgumentException("Invalid JWT account");
+    }
+    return Long.valueOf(audience.substring(5));
+  }
+
   public boolean validateJwtToken(String authToken) {
     try {
       Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(authToken);
@@ -52,7 +60,7 @@ public class JwtUtils {
 
   public String refreshJwtExpiryTime(User user) throws Exception {
     try {
-      return buildToken(user.getUsername(), user.getId());
+      return buildToken(user.getEmail(), user.getId());
     } catch (Exception e) {
       logger.error("Error: {}", e);
       throw new Exception(ConstantUtil.SERVICE_UNAVAILABLE_MSSG);
