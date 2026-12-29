@@ -28,3 +28,11 @@ horizontal viewport boundaries (including modal edges), so screenshots remain us
 Review both projects' gallery after a UI change: login/recovery, dashboard, sidebar and task menu, user/profile
 dialogs, all lookups, institution wizard, approval and priority pages, reporting, exception routes and legacy
 template demonstrations. The screenshot mask is deliberately neutral and still hides entered passwords.
+
+### Professional screen review
+
+- Public account screens use descriptive feedback headings, error/success/status roles, a consistent field rhythm and uncropped original branding. Support form contacts are labelled, accessible and readable against the dark brand surface; privacy sections retain the existing policy text.
+- Profile, supervisor institution confirmation/approval/priority and reporting dialogs use labelled definition grids instead of disabled editing controls. Missing values are explicit and status badges remain distinguishable.
+- Registration and campus/course workflows use a compact wizard, consistent field spacing, responsive data cards and retained sorting and pointer actions; lookup forms have the same control dimensions and outlined secondary actions.
+- The additional screen-polish spec checks error/recovery messages, support-link contrast, form geometry after dialog entry transitions, read-only data semantics and the previously blank legacy DataView grid/list.
+- Review the named desktop and mobile screenshots for each production route and reachable template demo; sample demo content is not live system status. Verify the user/role, institution and reporting workflows against the isolated backend as well.

@@ -117,7 +117,7 @@ test('support form persists request and sends confirmation to Mailpit',async({pa
   await page.getByPlaceholder('Phone number').fill('0710000000');
   await page.getByPlaceholder('Enter your message').fill('Synthetic support case '+info.project.name);
   await submit.click();
-  await expect(page.getByText(/Message send successfully/)).toBeVisible();
+  await expect(page.getByText(/message was sent successfully/)).toBeVisible();
   expect(db('SELECT COUNT(*) FROM contact_us WHERE email='+sql(address))).toBe('1');
   await expect.poll(()=>mailCount(address,'Thank you for Contacting us'),{timeout:30_000}).toBeGreaterThan(0);
 });

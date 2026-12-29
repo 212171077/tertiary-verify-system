@@ -1,10 +1,13 @@
 <div class="tv-exception">
     <div class="tv-exception-panel">
+        <div class="tv-exception-brand"><img src="assets/layout/images/pages/logo.png" alt=""><strong>Tertiary Verify</strong></div>
             <div class="tv-exception-content">
                 <img alt="" src="assets/layout/images/pages/icon-error.svg">
+                <span class="tv-eyebrow">SOMETHING WENT WRONG</span>
                 <h1>Error Occurred</h1>
-                <p>Sorry, but it seems an error has occurred. Please contact the administrator for further assistance.</p>
+                <p>Please try again or contact support if the problem persists.</p>
                 <button [routerLink]="['/login']" type="button" pButton icon="pi pi-arrow-left" label="GO TO LOGIN"></button>
+                <a class="tv-exception-support" href="#/login?dispaly-form=support">Contact support <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
             </div>
     </div>
 </div>

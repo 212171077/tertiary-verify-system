@@ -75,14 +75,14 @@ test('assigned investigator can cancel, validate, add repeated feedback and clos
   await expect(rows().getByText('Closed',{exact:true})).toBeVisible();
   await rows().locator('button:has(.pi-user)').click();
   const investigatorDetails=page.getByRole('dialog',{name:'Investigator Details'});
-  await expect(investigatorDetails.getByLabel('Email',{exact:true})).toHaveValue(investigatorEmail);
+  await expect(investigatorDetails.locator('#investigatorEmail')).toHaveText(investigatorEmail);
   await screenshot(page,'live-investigator-contact',info);
   await investigatorDetails.getByRole('button',{name:'Ok'}).click();
   await expect(investigatorDetails).toBeHidden();
   await rows().locator('button:has(.pi-id-card)').click();
   const reporterDetails=page.getByRole('dialog',{name:"Reporter's Details"});
-  await expect(reporterDetails.getByLabel('Email',{exact:true})).toHaveValue(recipient);
-  await expect(reporterDetails.getByLabel('Cell Number',{exact:true})).toHaveValue('0710000000');
+  await expect(reporterDetails.locator('#reporterEmail')).toHaveText(recipient);
+  await expect(reporterDetails.locator('#reporterCell')).toHaveText('0710000000');
   await screenshot(page,'live-reporter-contact',info);
   await reporterDetails.getByRole('button',{name:'Ok'}).click();
   await expect(reporterDetails).toBeHidden();

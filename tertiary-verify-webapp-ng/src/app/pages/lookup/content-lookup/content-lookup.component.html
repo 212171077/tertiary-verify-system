@@ -96,7 +96,7 @@
                             </div></td>
                             <td *ngIf="isEvent" style="min-width: 12rem" role="cell" data-tv-label="Date and time"><span class="tv-cell-label" aria-hidden="true">Date and time</span><div class="tv-cell-value">{{data.dateAndTime | date:'MM/dd/yyyy HH:mm'}}</div></td>
                             <td *ngIf="isEvent" role="cell" data-tv-label="Location"><span class="tv-cell-label" aria-hidden="true">Location</span><div class="tv-cell-value">{{data.location}}</div></td>
-                            <td role="cell" data-tv-label="Active"><span class="tv-cell-label" aria-hidden="true">Active</span><div class="tv-cell-value">{{data.active ? 'Active' : 'Inactive'}}</div></td>
+                            <td role="cell" data-tv-label="Active"><span class="tv-cell-label" aria-hidden="true">Active</span><div class="tv-cell-value"><span [class]="'inst-status-badge ' + (data.active ? 'status-active' : 'status-in_active')">{{data.active ? 'Active' : 'Inactive'}}</span></div></td>
                         </ng-container>
                         <td role="cell" data-tv-label="Created date"><span class="tv-cell-label" aria-hidden="true">Created date</span><div class="tv-cell-value">{{data.createDate | date:'MM/dd/yyyy'}}</div></td>
                         <td role="cell" data-tv-label="Last updated date"><span class="tv-cell-label" aria-hidden="true">Last updated date</span><div class="tv-cell-value">{{data.lastUpdateDate | date:'MM/dd/yyyy'}}</div></td>

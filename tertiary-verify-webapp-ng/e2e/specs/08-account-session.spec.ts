@@ -12,14 +12,14 @@ test('recovery rejects invalid details and renders failed service response witho
   await page.locator('#recoveryIdNumber').fill('0001010000000');
   api.errors.set('auth/forgot_password',{status:400,body:{success:false,message:'Account details do not match'}});
   await submit.click();
-  await expect(page.getByRole('alert')).toHaveText('Account details do not match');
+  await expect(page.getByRole('alert')).toContainText('Account details do not match');
   await expect(page.getByText(/password has been successfully reset/)).toHaveCount(0);
   expect(api.calls.find(c=>c.endpoint==='auth/forgot_password')?.body.idNumber).toBe('0001010000000');
   await screenshot(page,'password-recovery-error',info);
   // A legacy HTTP 200 error payload must not show a success message either.
   api.errors.set('auth/forgot_password',{status:200,body:{success:false,message:'Service unavailable'}});
   await submit.click();
-  await expect(page.getByRole('alert')).toHaveText('Service unavailable');
+  await expect(page.getByRole('alert')).toContainText('Service unavailable');
   await expect(page.getByText(/password has been successfully reset/)).toHaveCount(0);
 });
 

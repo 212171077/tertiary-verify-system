@@ -51,7 +51,7 @@
             <p role="status" *ngIf="pollErrors.tasks">Task statistics unavailable. Retrying automatically.</p>
             <hr/>
             <div class="flex justify-content-center">
-                <p-chart type="pie" [data]="taskChartData?.pieChartData"
+                <p-chart type="doughnut" [data]="taskChartData?.pieChartData"
                     [options]="taskChartData?.chartOptions"></p-chart>
             </div>
 
@@ -73,7 +73,7 @@
        
         <div class="card">
             <div class="tv-chart-empty" *ngIf="noMonthlyStats && !pollErrors.month"><i class="pi pi-chart-bar" aria-hidden="true"></i>
-                <h5 style="color: dodgerblue;">No mobile app usage statistics available the current month</h5>
+                <h5 style="color: dodgerblue;">No mobile app usage statistics available for the current month</h5>
             </div>
             <h5  *ngIf="!noMonthlyStats && !pollErrors.month">Monthly mobile app usage statistics</h5>
              <p role="status" *ngIf="pollErrors.month">Monthly statistics unavailable. Retrying automatically.</p>

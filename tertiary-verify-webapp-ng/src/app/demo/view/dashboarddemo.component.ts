@@ -100,7 +100,22 @@ export class DashboardDemoComponent implements OnInit {
     }
     poll(this.tertiaryVerifyService.startPollingUserTaskChart(session.id,session.token), 'tasks', (value,failed) => {
       this.loadingTaskChartData = false;
-      if(!failed) this.taskChartData = value;
+      if(!failed) {
+        const chart = value?.pieChartData;
+        const colors = ['#337e59', '#79b7a0', '#cf9a42', '#39779e', '#9b6c97', '#879eaa'];
+        const labels = Array.isArray(chart?.labels) ? chart.labels : [];
+        this.taskChartData = chart ? {
+          ...value,
+          chartOptions: {...(value.chartOptions || {}), animation: false},
+          pieChartData: {...chart, datasets: (chart.datasets || []).map(dataset => ({
+            ...dataset, backgroundColor: (dataset.data || []).map((_, i) => {
+              const label = String(labels[i] || '').toLowerCase();
+              return label.includes('closed') || label.includes('complete') ? '#337e59'
+                : label.includes('open') || label.includes('pending') ? '#cf9a42' : colors[i % colors.length];
+            }), borderColor: '#fff', borderWidth: 2
+          }))}
+        } : value;
+      }
     });
     poll(this.tertiaryVerifyService.startPollingLineChartStarts(session.token), 'year', (value,failed) => {
       if (!failed) { this.currentYear = new Date().getFullYear(); this.chartData=value; this.noYearlyStats=value==null; }

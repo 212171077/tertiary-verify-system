@@ -62,7 +62,7 @@ test('investigator submits feedback through assigned reports; administrator view
   await expect(row.locator('button:has(.pi-database)')).toHaveCount(0);
   await row.locator('button:has(.pi-eye)').click();
   const details=page.getByRole('dialog',{name:'Reported Institution Details'});
-  await expect(details.getByLabel('Province',{exact:true})).toHaveValue('Test Province');
+  await expect(details.locator('#reportedProvince')).toHaveText('Test Province');
   await details.getByRole('button',{name:'Ok'}).click();
   await expect(details).toBeHidden();
   await row.locator('button:has(.pi-verified)').click();

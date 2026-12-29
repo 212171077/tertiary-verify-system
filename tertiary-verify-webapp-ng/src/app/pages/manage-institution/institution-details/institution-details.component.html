@@ -69,27 +69,15 @@
 
     <div class="p-fluid">
 
-        <div class="p-formgrid grid">
-
-
-            <div class="field col">
-            <div class="p-fluid p-formgrid grid">
-                <div class="field col-12 md:col-2">
-                    <img [src]="manageInstDetails.image || 'assets/images/profile.png'" (error)="$any($event.target).src='assets/images/profile.png'" alt="Institution image" class="profile-image">
-                </div>
-                <div class="field col-12 md:col-2">
-                    <div class="upload-container" style="margin-top: 50px">
-                        <input type="file" (change)="onFileSelected($event)" id="fileInput" accept="image/jpeg,image/png,image/gif" [disabled]="uploadingImage" />
-                        <label for="fileInput" class="upload-button">Update Image</label>
-                    </div>
+        <div class="tv-institution-image">
+            <img [src]="manageInstDetails.image || 'assets/images/profile.png'" (error)="$any($event.target).src='assets/images/profile.png'" alt="Institution image" class="profile-image">
+            <div><strong>Institution image</strong><p>Upload the institution logo or a representative photo.</p>
+                <div class="upload-container">
+                    <input type="file" (change)="onFileSelected($event)" id="fileInput" accept="image/jpeg,image/png,image/gif" [disabled]="uploadingImage" />
+                    <label for="fileInput" class="upload-button">Update Image</label>
                 </div>
             </div>
-            </div>
-
-
-
         </div>
-
 
         <div class="p-formgrid grid">
 

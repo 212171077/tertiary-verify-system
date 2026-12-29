@@ -1,12 +1,12 @@
 <div class="col-12">
     <div class="card card-w-title tv-wizard">
 
-        <div class="col-12 md:col-12 h-full">
+        <div class="tv-wizard-header">
             <span class="tv-eyebrow">REGISTRATION &amp; ACCREDITATION</span><h5>Manage Institution</h5>
             <nav class="tv-stepper" aria-label="Institution registration steps"><a *ngFor="let item of routeItems; let i = index" [routerLink]="item.routerLink" queryParamsHandling="preserve" routerLinkActive="p-button" ariaCurrentWhenActive="step" class="p-button-outlined tv-step" [attr.aria-label]="(i + 1) + '. ' + item.label"><span class="tv-step-number" aria-hidden="true">{{i + 1}}</span><span>{{item.label}}</span></a></nav>
         </div>
 
-        <div class="col-12 md:col-12 mt-5 md:mt-0">
+        <div class="tv-wizard-content">
             <router-outlet></router-outlet>
         </div>
     </div>

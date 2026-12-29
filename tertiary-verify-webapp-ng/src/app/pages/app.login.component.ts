@@ -29,6 +29,7 @@ export class AppLoginComponent {
   contactUsErrorMssg: string;
   contactUsSuccessMssg: string;
   isLoading: boolean;
+  contactUsLoading = false;
 
   fullNameControl = new FormControl("", [
     Validators.required,
@@ -85,6 +86,10 @@ export class AppLoginComponent {
   }
 
   sendContactUsMessage(){
+    if (this.contactUsLoading) return;
+    this.contactUsErrorMssg = null;
+    this.contactUsSuccessMssg = null;
+    this.contactUsLoading = true;
     this.service
     .tertiaryGenericPost(
       this.contactUsRequest,
@@ -93,10 +98,12 @@ export class AppLoginComponent {
     )
     .subscribe(
       (response) => {
-       this.contactUsSuccessMssg ="Message send successfully, Our team will initiate communication should the need arise. thank you.";
+       this.contactUsLoading = false;
+       this.contactUsSuccessMssg = "Your message was sent successfully. Our support team will contact you if a response is needed.";
       },
       (error) => {
         console.error("Error: ", error);
+        this.contactUsLoading = false;
         this.contactUsErrorMssg = "Sorry, our service is currently unavailable. Our team is working to fix the issue. Please try again later.";
       }
     );
@@ -143,7 +150,7 @@ export class AppLoginComponent {
         } else {
           console.error("Login error:", error);
           this.errorMssg =
-            "Sorry, our service is currently unavailable, unkown error.";
+            "The service is currently unavailable. Please try again later.";
         }
         this.isLoading = false;
       }

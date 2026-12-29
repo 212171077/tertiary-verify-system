@@ -121,87 +121,33 @@
                             </div>
                             <span class="font-bold text-lg">My personal details</span>
                         </div>
-                        <button pButton pRipple type="button" class="p-button mr-2 mb-2"
-                            pTooltip="Edit profile details" (click)="openProfileDetails()">Update</button>
+                        <button pButton pRipple type="button" class="p-button p-button-outlined"
+                            pTooltip="Edit profile details" (click)="openProfileDetails()">Edit</button>
                     </div>
                 </ng-template>
 
-                <div class="p-fluid">
-                    <div class="grid" style="margin: 10px;">
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Title: </label>
-                                <label>{{ updatedUser?.title?.option || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Name: </label>
-                                <label>{{ updatedUser?.name || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Surname: </label>
-                                <label>{{ updatedUser?.surname || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>ID Number: </label>
-                                <label>{{ userDetails?.rsaId || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Date of birth: </label>
-                                <label>{{ userDetails?.dateOfBirth || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Gender: </label>
-                                <label>{{ updatedUser?.gender?.option || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Cell number: </label>
-                                <label>{{ updatedUser?.cellNumber || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Email: </label>
-                                <label>{{ updatedUser?.email || 'Not provided' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12 md:col-6">
-                            <div class="profile-value">
-                                <label>Date created: </label>
-                                <label>{{ userDetails?.createDate | date: 'MM/dd/yyyy' }}</label>
-                            </div>
-                        </div>
-                        <div class="col-12">
-                            <div class="profile-value">
-                                <label>User roles: </label>
-                                <ng-container *ngIf="userDetails?.roles?.length; else noRoles">
+                <dl class="tv-detail-grid tv-detail-grid-wide">
+                    <div class="tv-detail-item"><dt>Title</dt><dd>{{ updatedUser?.title?.option || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Name</dt><dd>{{ updatedUser?.name || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Surname</dt><dd>{{ updatedUser?.surname || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item"><dt>ID Number</dt><dd>{{ userDetails?.rsaId || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Date of birth</dt><dd>{{ userDetails?.dateOfBirth || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Gender</dt><dd>{{ updatedUser?.gender?.option || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Cell number</dt><dd>{{ updatedUser?.cellNumber || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Email</dt><dd>{{ updatedUser?.email || 'Not provided' }}</dd></div>
+                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Date created</dt><dd>{{ userDetails?.createDate | date: 'MM/dd/yyyy' }}</dd></div>
+                    <div class="tv-detail-item tv-detail-full"><dt>User roles</dt><dd><ng-container *ngIf="userDetails?.roles?.length; else noRoles">
                                     <span class="role-chip" *ngFor="let role of userDetails.roles">
                                         {{ role.description || role.name || role }}
                                     </span>
                                 </ng-container>
                                 <ng-template #noRoles>
                                     <span class="text-muted">No roles assigned</span>
-                                </ng-template>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                                </ng-template></dd></div>
+                </dl>
             </p-panel>
 
-            <br />
-
-            <p-panel [toggleable]="false">
+            <p-panel class="tv-section-spaced" [toggleable]="false">
                 <ng-template pTemplate="header">
                     <div class="flex align-items-center justify-content-between text-primary"
                         style="gap: 1rem; width: 100%;">
@@ -210,36 +156,16 @@
                                 style="font-size: 1.5rem; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #e3f2fd; border: 3px solid #fff;"></span>
                             <span class="font-bold text-lg">My login details</span>
                         </div>
-                        <button pButton pRipple type="button" class="p-button mr-2 mb-2"
+                        <button pButton pRipple type="button" class="p-button p-button-outlined"
                             pTooltip="Update password" (click)="openLoginDetails()">Update</button>
                     </div>
                 </ng-template>
-                <div class="grid" style="margin: 10px;">
-                    <div class="col-12 md:col-6">
-                        <div class="profile-value">
-                            <label>Username: </label>
-                            <label>{{ loginDetails?.username || 'Not available' }}</label>
-                        </div>
-                    </div>
-                    <div class="col-12 md:col-6">
-                        <div class="profile-value">
-                            <label>Password: </label>
-                            <label>****************</label>
-                        </div>
-                    </div>
-                    <div class="col-12 md:col-6">
-                        <div class="profile-value">
-                            <label>Last login: </label>
-                            <label>{{ userDetails?.lastLoginDate ? (userDetails.lastLoginDate | date: 'MM/dd/yyyy HH:mm') : 'Never logged in' }}</label>
-                        </div>
-                    </div>
-                    <div class="col-12 md:col-6">
-                        <div class="profile-value">
-                            <label>Status: </label>
-                            <span class="role-chip">{{ userDetails?.status || 'Not available' }}</span>
-                        </div>
-                    </div>
-                </div>
+                <dl class="tv-detail-grid">
+                    <div class="tv-detail-item"><dt>Username</dt><dd>{{ loginDetails?.username || 'Not available' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Password</dt><dd>****************</dd></div>
+                    <div class="tv-detail-item"><dt>Last login</dt><dd>{{ userDetails?.lastLoginDate ? (userDetails.lastLoginDate | date: 'MM/dd/yyyy HH:mm') : 'Never logged in' }}</dd></div>
+                    <div class="tv-detail-item"><dt>Status</dt><dd><span class="role-chip">{{ userDetails?.status || "Not available" }}</span></dd></div>
+                </dl>
             </p-panel>
         </div>
     </div>
@@ -249,7 +175,7 @@
     [focusOnShow]="false" (onShow)="focusDialogField(profileNameField)"
     [style]="{ width: 'min(600px, 95vw)' }" [draggable]="false" [resizable]="false">
     <div class="p-fluid grid" *ngIf="updatedUser">
-        <div class="field col-12">
+        <div class="field col-12 md:col-6">
             <label for="profileName">Name</label>
             <input #profileNameInput id="profileName" type="text" pInputText maxlength="50"
                 [formControl]="nameControl" />
@@ -261,7 +187,7 @@
             </small>
         </div>
 
-        <div class="field col-12">
+        <div class="field col-12 md:col-6">
             <label for="profileSurname">Surname</label>
             <input id="profileSurname" type="text" pInputText maxlength="50"
                 [formControl]="surnameControl" />
@@ -273,7 +199,7 @@
             </small>
         </div>
 
-        <div class="field col-12">
+        <div class="field col-12 md:col-6">
             <label for="profileEmail">Email</label>
             <input id="profileEmail" type="email" pInputText
                 [formControl]="emailControl" />
@@ -283,7 +209,7 @@
             </small>
         </div>
 
-        <div class="field col-12">
+        <div class="field col-12 md:col-6">
             <label for="profileCellNumber">Cell number</label>
             <input id="profileCellNumber" type="text" pInputText
                 [formControl]="cellNumberControl" />

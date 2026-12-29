@@ -9,13 +9,14 @@ test('valid login, dashboard numbers and logout', async ({ page, signIn }, info)
   await expect(page.getByRole('button', { name: 'SIGN IN' })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('loginObject'))).toBeNull();
 });
-test('invalid login does not authenticate', async ({ page, api }) => {
+test('invalid login does not authenticate', async ({ page, api }, info) => {
   await open(page, 'login');
   await page.locator('#input').fill('test');
   await page.locator('input[type=password]').fill('incorrect');
   await page.locator('input[type=password]').press('Tab');
   await page.getByRole('button', { name: 'SIGN IN' }).click();
-  await expect(page.getByText(/Invalid login details/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({hasText:'Unable to sign in'})).toContainText('Invalid login details');
+  await screenshot(page,'login-error-feedback',info);
   expect(api.calls.filter(c => c.endpoint === 'auth/login')).toHaveLength(1);
   expect(await page.evaluate(() => sessionStorage.getItem('loginObject'))).toBeNull();
 });
@@ -26,7 +27,7 @@ test('forgot password submits matching details', async ({ page, api }, info) => 
   await page.locator('#recoveryIdNumber').press('Tab');
   await page.getByRole('button', { name: 'SUBMIT' }).click();
   await expect.poll(() => api.calls.find(c => c.endpoint === 'auth/forgot_password')?.body.email).toBe('tester1@example.invalid');
-  await expect(page.getByText(/password has been successfully reset/)).toBeVisible();
+  await expect(page.getByRole('status').filter({hasText:'Check your inbox'})).toContainText('password has been successfully reset');
   await screenshot(page,'password-recovery-success',info);
 });
 test('first login requires password change', async ({ page, api }, info) => {
@@ -61,7 +62,7 @@ test('support contact validation and submission', async ({ page, api }) => {
   await page.getByPlaceholder('Phone number').fill('0710000000');
   await page.getByPlaceholder('Enter your message').fill('Test support request');
   await button.click();
-  await expect(page.getByText(/Message send successfully/)).toBeVisible();
+  await expect(page.getByText(/message was sent successfully/)).toBeVisible();
   expect(api.calls.find(c => c.endpoint === 'contact_us')?.body.message).toBe('Test support request');
 });
 test('privacy and unknown URL', async ({ page }) => {

@@ -51,110 +51,20 @@
         <div class="col-12">
             <div class="card">
                 <h5>Institution Details</h5>
-                <div class="grid col-12 tv-institution-summary">
-                    <div class="surface-section col-5 tv-summary-fields" style="margin-top: 0px;">
-                        <ul class="list-none p-0 m-0">
-                            <li class="flex align-items-center py-3 px-2 border-top-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Name of Institution</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.institutionName}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Contact Number</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.contactNumber}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Alternative Contact Number</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.alternativeContactNumber}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Email Address</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.email}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Registration Date</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.createDate}}
-                                </div>
-                            </li>
-
-
-                        </ul>
-                    </div>
-
-                    <div class="col-2 tv-summary-status">
-                        <p-divider layout="vertical">
-                            <div style="text-align: center;margin-bottom: 5px;">
-                                <strong>STATUS</strong><br />
-                            </div>
-                            <span
-                                [class]="'inst-status-badge status-' + institutionDetails?.status.toLowerCase()">{{institutionDetails?.status}}</span>
-                        </p-divider>
-                    </div>
-
-                    <div class="surface-section col-5 tv-summary-fields" style="margin-top: 0px;">
-                        <ul class="list-none p-0 m-0">
-
-                            <li class="flex align-items-center py-3 px-2 border-top-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Institution Type</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{findInstitutionType(institutionDetails?.institutionTypeList)}}
-                                </div>
-                            </li>
-
-                            <li class="flex align-items-center py-3 px-2 border-top-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Accreditation Number</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.accreditationNumber}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Accreditation Start Date</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.accreditationStartDate}}
-                                </div>
-                            </li>
-
-                            <li
-                                class="flex align-items-center py-3 px-2 border-top-1 border-bottom-1 surface-border flex-wrap">
-                                <div class="text-500 w-6 md:w-2 font-medium">Accreditation End Date</div>
-                                <div style="margin-left: 20px;"
-                                    class="text-900 w-full md:w-8 md:flex-order-0 flex-order-1">
-                                    {{institutionDetails?.accreditationEndDate}}
-                                </div>
-                            </li>
-
-
-
-                        </ul>
-                    </div>
-
-
+                <div class="tv-detail-summary">
+                    <div class="tv-detail-status"><span>Current status</span><span
+                    [class]="'inst-status-badge status-' + (institutionDetails?.status?.toLowerCase() || '')">{{institutionDetails?.status}}</span></div>
+                    <dl class="tv-detail-grid tv-detail-grid-wide">
+                        <div class="tv-detail-item tv-detail-mobile-wide"><dt>Name of Institution</dt><dd>{{ institutionDetails?.institutionName || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Institution Type</dt><dd>{{ findInstitutionType(institutionDetails?.institutionTypeList) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Accreditation Number</dt><dd>{{ institutionDetails?.accreditationNumber || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Accreditation Start Date</dt><dd>{{ institutionDetails?.accreditationStartDate || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Accreditation End Date</dt><dd>{{ institutionDetails?.accreditationEndDate || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item tv-detail-mobile-wide"><dt>Registration Date</dt><dd>{{ institutionDetails?.createDate || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Contact Number</dt><dd>{{ institutionDetails?.contactNumber || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Alternative Contact Number</dt><dd>{{ institutionDetails?.alternativeContactNumber || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item tv-detail-mobile-wide"><dt>Email Address</dt><dd>{{ institutionDetails?.email || "Not provided" }}</dd></div>
+                    </dl>
                 </div>
             </div>
         </div>
@@ -165,7 +75,7 @@
             <div class="card">
                 <h5>Address Details</h5>
                 <p-table #dt1 [value]="addressList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-                    styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
+                    styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" responsiveLayout="scroll">
 
                     <ng-template pTemplate="header">
                         <tr>
@@ -217,30 +127,14 @@
                     </ng-template>
                     <ng-template pTemplate="body" let-data>
                         <tr>
-                            <td style="min-width: 12rem;">
-                                {{data.addressLine1}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.addressLine2}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.addressLine3}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.addressLine4}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.code}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.examinationNumber}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.province}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.city}}
-                            </td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ data.addressLine1 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ data.addressLine2 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ data.addressLine3 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ data.addressLine4 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ data.code }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ data.examinationNumber }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ data.province }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ data.city }}</div></td>
                         </tr>
                     </ng-template>
                     <ng-template pTemplate="emptymessage">
@@ -264,7 +158,7 @@
                 <h5>Course Details</h5>
 
                 <p-table #dt1 [value]="institutionCourseList" dataKey="id" [rows]="5" [loading]="loadingInstCourses"
-                    [rowHover]="true" styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
+                    [rowHover]="true" styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" responsiveLayout="scroll">
 
                     <ng-template pTemplate="header">
                         <tr>
@@ -293,24 +187,18 @@
                     </ng-template>
                     <ng-template pTemplate="body" let-data>
                         <tr>
-                            <td style="min-width: 12rem;">
-                                {{data.description}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.courseType}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{data.courseLevel}}
-                            </td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Course name"><span class="tv-cell-label" aria-hidden="true">Course name</span><div class="tv-cell-value">{{ data.description }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Course type"><span class="tv-cell-label" aria-hidden="true">Course type</span><div class="tv-cell-value">{{ data.courseType }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Course level"><span class="tv-cell-label" aria-hidden="true">Course level</span><div class="tv-cell-value">{{ data.courseLevel }}</div></td>
 
-                            <td class="text-center" style="min-width: 10rem;">
+                            <td role="cell" class="text-center" data-tv-label="Actions" style="min-width: 10rem;"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
                                 <button type="button" pButton pRipple icon="pi pi-map-marker"
                                     aria-label="View course campuses" (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
 
                                 <p-popover #op2 [style]="{width: 'min(1200px, calc(100vw - 2rem))', overflowX: 'auto'}">
                                     <ng-template #content>
-                                        <p-table [value]="data.addressList" [paginator]="true" [rows]="5"
+                                        <p-table styleClass="tv-record-table" [value]="data.addressList" [paginator]="true" [rows]="5"
                                             responsiveLayout="scroll">
                                             <ng-template pTemplate="header">
                         <tr>
@@ -364,36 +252,20 @@
 
                     <ng-template pTemplate="body" let-addr>
                         <tr>
-                            <td style="min-width: 12rem;">
-                                {{addr.addressLine1}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.addressLine2}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.addressLine3}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.addressLine4}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.code}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.examinationNumber}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.province}}
-                            </td>
-                            <td style="min-width: 12rem;">
-                                {{addr.city}}
-                            </td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ addr.addressLine1 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ addr.addressLine2 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ addr.addressLine3 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ addr.addressLine4 }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ addr.code }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ addr.examinationNumber }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ addr.province }}</div></td>
+                            <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ addr.city }}</div></td>
                         </tr>
                     </ng-template>
                 </p-table>
                 </ng-template>
                 </p-popover>
-                </td>
+                </div></td>
                 </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

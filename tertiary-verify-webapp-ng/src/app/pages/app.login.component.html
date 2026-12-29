@@ -27,33 +27,34 @@
 
     <!--Login form-->
     <div *ngIf="displayForm == 'login'" class="card login-panel p-fluid">
-        <div *ngIf="errorMssg != null" class="error-message">
-            <i class="pi pi-exclamation-circle"></i>
-            <span>{{errorMssg}}</span>
-        </div>
-
-        <div *ngIf="successMssg != null" class="success-message">
-            <i class="pi pi-exclamation-circle"></i>
-            <span>{{successMssg}}</span>
-        </div>
-
-        <div *ngIf="errorResponse != null" class="error-container error-message">
-            <ul>
-                <li *ngFor="let error of errorResponse.errors | keyvalue" class="error-item">
-                    <span class="error-value">{{ error.value }}</span>
-                </li>
-            </ul>
-        </div>
-        <div class="login-panel-content" style="margin-top: 20px;">
+        <div class="login-panel-content">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="tv-eyebrow">WELCOME BACK</span><span class="login-title">LOGIN</span><p class="tv-form-intro">Sign in to your Tertiary Verify workspace.</p>
-                    <hr style="margin: 0px;" />
+                    <span class="tv-eyebrow">WELCOME BACK</span><h2 class="login-title">LOGIN</h2><p class="tv-form-intro">Sign in to your Tertiary Verify workspace.</p>
+
+                </div>
+                <div *ngIf="errorMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-error" role="alert">
+                        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                        <div><strong>Unable to sign in</strong><p>{{errorMssg}}</p></div>
+                    </div>
+                </div>
+                <div *ngIf="successMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-success" role="status">
+                        <i class="pi pi-check-circle" aria-hidden="true"></i>
+                        <div><strong>Account updated</strong><p>{{successMssg}}</p></div>
+                    </div>
+                </div>
+                <div *ngIf="errorResponse" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-error" role="alert">
+                        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                        <div><strong>Please check your details</strong><ul><li *ngFor="let error of errorResponse.errors | keyvalue">{{error.value}}</li></ul></div>
+                    </div>
                 </div>
                 <div class="col-12 username-container">
                     <label for="input">Username</label>
                     <div class="login-input">
-                        <input id="input" type="text" pInputText [(ngModel)]="username">
+                        <input id="input" type="text" autocomplete="username" pInputText [(ngModel)]="username">
                     </div>
                 </div>
                 <div class="col-12 password-container">
@@ -78,18 +79,25 @@
 
     <!--Forgot password form-->
     <div *ngIf="displayForm == 'forgot-password'" class="card login-panel p-fluid">
-        <div *ngIf="errorMssg" class="error-message" role="alert">
-            <i class="pi pi-exclamation-circle"></i><span>{{errorMssg}}</span>
-        </div>
-        <div *ngIf="successMssg" class="success-message" role="status">
-            <i class="pi pi-check-circle"></i><span>{{successMssg}}</span>
-        </div>
-        <div class="login-panel-content" style="margin-top: 20px;">
+        <div class="login-panel-content">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="tv-eyebrow">ACCOUNT RECOVERY</span><span class="login-title">FORGOT PASSWORD</span><p class="tv-form-intro">Enter your account details to request a password reset.</p>
-                    <hr style="margin: 0px;" />
+                    <span class="tv-eyebrow">ACCOUNT RECOVERY</span><h2 class="login-title">FORGOT PASSWORD</h2><p class="tv-form-intro">Enter your account details to request a password reset.</p>
+
                 </div>
+                <div *ngIf="errorMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-error" role="alert">
+                        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                        <div><strong>Unable to reset password</strong><p>{{errorMssg}}</p></div>
+                    </div>
+                </div>
+                <div *ngIf="successMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-success" role="status">
+                        <i class="pi pi-check-circle" aria-hidden="true"></i>
+                        <div><strong>Check your inbox</strong><p>{{successMssg}}</p></div>
+                    </div>
+                </div>
+
                 <div class="col-12 username-container">
                     <label for="email">Email address</label>
                     <div class="login-input">
@@ -111,24 +119,36 @@
                 <div class="col-12 sm:col-12 md:col-12 forgetpassword-container">
                     <a href="#/login" (click)="switchForm('login')" class="button-link">Login Page</a>
                 </div>
-               
+
             </div>
         </div>
     </div>
 
     <!--Change password form-->
     <div *ngIf="displayForm == 'change-password'" class="card login-panel p-fluid">
-        <div *ngIf="errorMssg" class="error-message" role="alert">
-            <i class="pi pi-exclamation-circle"></i><span>{{errorMssg}}</span>
-        </div>
-        <div *ngIf="errorResponse" class="error-message" role="alert">
-            <ul><li *ngFor="let error of errorResponse.errors | keyvalue">{{error.value}}</li></ul>
-        </div>
-        <div class="login-panel-content" style="margin-top: 20px;">
+        <div class="login-panel-content">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="tv-eyebrow">ACCOUNT SECURITY</span><span class="login-title">CHANGE PASSWORD</span><p class="tv-form-intro">Choose a strong password to protect your account.</p>
-                    <hr style="margin: 0px;" />
+                    <span class="tv-eyebrow">ACCOUNT SECURITY</span><h2 class="login-title">CHANGE PASSWORD</h2><p class="tv-form-intro">Choose a strong password to protect your account.</p>
+
+                </div>
+                <div *ngIf="errorMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-error" role="alert">
+                        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                        <div><strong>Unable to change password</strong><p>{{errorMssg}}</p></div>
+                    </div>
+                </div>
+                <div *ngIf="successMssg" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-success" role="status">
+                        <i class="pi pi-check-circle" aria-hidden="true"></i>
+                        <div><strong>Password updated</strong><p>{{successMssg}}</p></div>
+                    </div>
+                </div>
+                <div *ngIf="errorResponse" class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-error" role="alert">
+                        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                        <div><strong>Please check your details</strong><ul><li *ngFor="let error of errorResponse.errors | keyvalue">{{error.value}}</li></ul></div>
+                    </div>
                 </div>
                 <div class="col-12 username-container">
                     <label for="text">New password</label>
@@ -143,6 +163,12 @@
                     </div>
                 </div>
 
+                <div class="col-12 tv-alert-slot">
+                    <div class="tv-alert tv-alert-info">
+                        <i class="pi pi-info-circle" aria-hidden="true"></i>
+                        <div><strong>Password requirements</strong><p>At least 8 characters, including an uppercase letter, a lowercase letter, a number and a special character.</p></div>
+                    </div>
+                </div>
                 <div class="col-12 sm:col-6 md:col-6" style="width: 100%;">
                     <button class="login-button" pButton type="button" icon="pi pi-lock" label="SUBMIT" [loading]="isLoading"
                         (click)="changePassword()"></button>
@@ -154,62 +180,50 @@
             </div>
 
         </div>
-        <div *ngIf="displayForm == 'change-password'" class="message">
-            <p>Password must contain at least 8 characters, including one uppercase letter, one lowercase letter, one
-                digit, and one special character.</p>
-        </div>
+
     </div>
 
     <!--Support form-->
-    <div *ngIf="displayForm == 'support'" class="card login-panel p-fluid">
-
-        <div class="p-fluid">
-            <div class="p-formgrid tv-support-layout">
-                <div class="field col">
-                    <div class="scrollable-div">
-                        <div style="margin: 10px;">
-                            <div class="container">
-                                <span class="tv-eyebrow">WE ARE HERE TO HELP</span><h2>Contact Information</h2>
-                                <div class="contact-info">
-                                    <p><i class="pi pi-envelope icon"></i><strong>Email(General Info):</strong> info@tertiaryverify.co.za</p>
-                                    <p><i class="pi pi-envelope icon"></i><strong>Email(Support):</strong> support@tertiaryverify.co.za</p>
-                                    <!--<p><i class="pi pi-phone icon"></i> <strong>Phone:</strong> +27 (10) 335-8000</p>-->
-                                    <p><i class="pi pi-clock icon"></i> <strong>Availability:</strong> Monday to Friday, 9:00 AM - 5:00 PM (GMT)</p>
-                                </div>
-                        
-                                <!--<h2>Our Support Team</h2>
-                                <div class="contact-info">
-                                    <p><i class="pi pi-user icon"></i> <strong>Tebogo Mashita</strong> - Support Manager</p>
-                                    <p><i class="pi pi-envelope icon"></i> <strong>Email:</strong> tebogo@tertiaryverify.co.za</p>
-                                </div>
-                        
-                                <div class="contact-info">
-                                    <p><i class="pi pi-user icon"></i> <strong>Christoph Sibiya</strong> - Support Specialist</p>
-                                    <p><i class="pi pi-envelope icon"></i> <strong>Email:</strong> christoph.sibiya@tertiaryverify.co.za</p>
-                                </div>-->
-                            </div>
-                        </div>
-            
-                    </div>
-                </div>
-                <div class="field col">
-                    <p *ngIf="contactUsSuccessMssg != null" class="success-message">{{contactUsSuccessMssg}}</p>
-                    <p *ngIf="contactUsErrorMssg != null" class="error-message">{{contactUsErrorMssg}}</p>
-                    <div class="login-panel-content" style="margin-top: 20px;">
+    <section *ngIf="displayForm == 'support'" class="tv-support-page">
+        <header class="tv-public-section-heading">
+            <span class="tv-eyebrow">WE ARE HERE TO HELP</span>
+            <h1>How can we help?</h1>
+            <p>Get in touch with our team for general enquiries or technical support.</p>
+        </header>
+        <div class="tv-support-layout">
+            <aside class="tv-support-info">
+                <div class="tv-support-icon"><i class="pi pi-envelope" aria-hidden="true"></i></div>
+                <h2>Contact Information</h2>
+                <p>Choose the email address that best suits your enquiry.</p>
+                <dl class="tv-contact-list">
+                    <div><dt><i class="pi pi-envelope" aria-hidden="true"></i> General enquiries</dt><dd><a href="mailto:info@tertiaryverify.co.za">info@tertiaryverify.co.za</a></dd></div>
+                    <div><dt><i class="pi pi-question-circle" aria-hidden="true"></i> Technical support</dt><dd><a href="mailto:support@tertiaryverify.co.za">support@tertiaryverify.co.za</a></dd></div>
+                    <div><dt><i class="pi pi-clock" aria-hidden="true"></i> Availability</dt><dd>Monday to Friday, 9:00 AM – 5:00 PM (GMT)</dd></div>
+                </dl>
+            </aside>
+            <div class="card login-panel p-fluid tv-support-form">
+<div class="login-panel-content">
                         <div class="grid">
                             <div class="col-12 sm:col-12 md:col-12 logo-container">
-                                <span class="login-title">CONTACT US</span><p class="tv-form-intro">Send a message to our support team.</p>
-                                <hr style="margin: 0px;" />
+                                <h2 class="login-title">CONTACT US</h2><p class="tv-form-intro">Send a message to our support team.</p>
+
+                            </div>
+                            <div *ngIf="contactUsSuccessMssg" class="col-12 tv-alert-slot">
+                                <div class="tv-alert tv-alert-success" role="status"><i class="pi pi-check-circle" aria-hidden="true"></i><div><strong>Message sent</strong><p>{{contactUsSuccessMssg}}</p></div></div>
+                            </div>
+                            <div *ngIf="contactUsErrorMssg" class="col-12 tv-alert-slot">
+                                <div class="tv-alert tv-alert-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><div><strong>Unable to send message</strong><p>{{contactUsErrorMssg}}</p></div></div>
                             </div>
                             <div class="col-12 username-container">
+                                <label for="supportName">Full name</label>
                                 <div class="login-input">
-                                    <input type="text" pInputText [formControl]="fullNameControl" [(ngModel)]="contactUsRequest.fullName" placeholder="Full name">
+                                    <input type="text" autocomplete="name" pInputText [formControl]="fullNameControl" [(ngModel)]="contactUsRequest.fullName" id="supportName" placeholder="Full name">
                                     <div *ngIf="fullNameControl.invalid && fullNameControl.touched" class="text-danger">
                                         <small *ngIf="fullNameControl.errors?.required" class="error-message">
                                             Please enter your full name.
                                         </small>
                                         <small *ngIf="fullNameControl.errors?.minlength" class="error-message">
-                                            Full name must be at least 1 characters long.
+                                            Please enter your full name.
                                         </small>
                                         <small *ngIf="fullNameControl.errors?.pattern" class="error-message">
                                             Please enter a valid full name.
@@ -221,8 +235,9 @@
                                 </div>
                             </div>
                             <div class="col-12 username-container">
+                                <label for="supportEmail">Email address</label>
                                 <div class="login-input">
-                                    <input type="email" [formControl]="emailControl" pInputText [(ngModel)]="contactUsRequest.email" placeholder="Email">
+                                    <input type="email" [formControl]="emailControl" pInputText [(ngModel)]="contactUsRequest.email" id="supportEmail" placeholder="Email">
                                     <div *ngIf="emailControl.invalid && emailControl.touched" class="text-danger">
                                         <small *ngIf="emailControl.errors?.required" class="error-message">
                                             Please enter your email address.
@@ -234,11 +249,12 @@
                                     </div>
                                 </div>
                             </div>
-                           
+
 
                             <div class="col-12 username-container">
+                                <label for="supportPhone">Phone number</label>
                                 <div class="login-input">
-                                    <input type="text" [formControl]="cellNumberControl" pInputText [(ngModel)]="contactUsRequest.cellNumber" placeholder="Phone number">
+                                    <input type="tel" autocomplete="tel" [formControl]="cellNumberControl" pInputText [(ngModel)]="contactUsRequest.cellNumber" id="supportPhone" placeholder="Phone number">
                                     <div *ngIf="cellNumberControl.invalid && cellNumberControl.touched" class="text-danger">
                                         <small *ngIf="cellNumberControl.errors?.required" class="error-message">
                                             Please enter your cell number.
@@ -248,8 +264,9 @@
                             </div>
 
                             <div class="col-12 username-container">
+                                <label for="supportMessage">Message</label>
                                 <div class="login-input">
-                                    <textarea [formControl]="messageControl" inputId="textarea" rows="3" cols="30" [(ngModel)]="contactUsRequest.message" pTextarea placeholder="Enter your message"></textarea>
+                                    <textarea [formControl]="messageControl" rows="3" cols="30" [(ngModel)]="contactUsRequest.message" pTextarea id="supportMessage" placeholder="Enter your message"></textarea>
                                     <div *ngIf="messageControl.invalid && messageControl.touched" class="text-danger">
                                         <small *ngIf="messageControl.errors?.required" class="error-message">
                                             Please enter your message.
@@ -262,31 +279,23 @@
                             </div>
 
                             <div class="col-12 sm:col-6 md:col-6" style="width: 100%;">
-                                <button  [disabled]="fullNameControl.invalid || emailControl.invalid || cellNumberControl.invalid || messageControl.invalid"
+                                <button  [loading]="contactUsLoading" [disabled]="contactUsLoading || fullNameControl.invalid || emailControl.invalid || cellNumberControl.invalid || messageControl.invalid"
                                 class="login-button" pButton type="button" icon="pi pi-envelope" label="SUBMIT"
                                     (click)="sendContactUsMessage()"></button>
                             </div>
                         </div>
-
                     </div>
-                   
-                        
-                </div>
-
-               
-            
             </div>
         </div>
-    </div>
+    </section>
 
     <!--Data privacy form-->
     <div *ngIf="displayForm == 'data-privacy'" class="card login-panel p-fluid">
         <div class="scrollable-div tv-privacy-copy">
             <div>
-                <span class="tv-eyebrow">YOUR INFORMATION</span><h4>Data Privacy</h4>
-                <p>Date: 24 August 2023</p>
+                <header class="tv-privacy-heading"><div class="tv-support-icon"><i class="pi pi-shield" aria-hidden="true"></i></div><div><span class="tv-eyebrow">YOUR INFORMATION</span><h4>Data Privacy</h4><p>Last updated: 24 August 2023</p></div></header>
 
-                <h5>Introduction</h5>
+                <section class="tv-privacy-section"><h5>Introduction</h5>
 
                 <p><b>Mashita Technologies (Pty) Ltd</b> treats the app/website users' confidential information with the
                     utmost discretion. The Protection of Personal Information Act 4 of 2013 (POPIA), which
@@ -298,7 +307,7 @@
                     used
                     to identify you as an individual.</p>
 
-                <h5>1. Why we collect your information?</h5>
+                </section><section class="tv-privacy-section"><h5>1. Why we collect your information?</h5>
                 <ul>
                     <li><b>Mashita Technologies (Pty) Ltd</b> collects your information so that the investigators may
                         reach
@@ -314,7 +323,7 @@
                     </li>
                 </ul>
 
-                <h5>2. How do we protect your information?</h5>
+                </section><section class="tv-privacy-section"><h5>2. How do we protect your information?</h5>
 
                 <p><b>Mashita Technologies (Pty) Ltd</b> is committed to ensuring that your information is secure. To
                     prevent
@@ -322,7 +331,7 @@
                     procedures
                     in place to safeguard and secure the information we collect.</p>
 
-                <h5>3. To whom will we disclose your information?</h5>
+                </section><section class="tv-privacy-section"><h5>3. To whom will we disclose your information?</h5>
 
                 <p><b>Mashita Technologies (Pty) Ltd</b> may sometimes be required to disclose your information with
                     third
@@ -335,10 +344,10 @@
                     <li>South African Police Services, etc.</li>
                 </ul>
 
-                <h5>4. How long will we keep your information?</h5>
+                </section><section class="tv-privacy-section"><h5>4. How long will we keep your information?</h5>
 
                 <p><b>Mashita Technologies (Pty) Ltd</b> will keep your information only for as long as we need it for a
-                    lawful business purpose.</p>
+                    lawful business purpose.</p></section>
 
             </div>
 

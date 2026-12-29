@@ -1,10 +1,13 @@
 <div class="tv-exception">
     <div class="tv-exception-panel">
+        <div class="tv-exception-brand"><img src="assets/layout/images/pages/logo.png" alt=""><strong>Tertiary Verify</strong></div>
         <div class="tv-exception-content">
             <img alt="" src="assets/layout/images/pages/icon-404.svg">
-            <h1>Page Not Found</h1>
-            <p>Requested resource is not available.</p>
+            <span class="tv-eyebrow">404 · PAGE NOT FOUND</span>
+                <h1>Page Not Found</h1>
+            <p>The page you are looking for may have moved or is no longer available.</p>
             <button [routerLink]="['/']" type="button" pButton icon="pi pi-arrow-left" label="Go to Dashboard"></button>
+                <a class="tv-exception-support" href="#/login?dispaly-form=support">Contact support <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </div>

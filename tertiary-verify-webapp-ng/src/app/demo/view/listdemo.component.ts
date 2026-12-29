@@ -11,7 +11,8 @@ import {ProductService} from '../service/productservice';
 })
 export class ListDemoComponent implements OnInit {
 
-    products: Product[];
+    products: Product[] = [];
+    layout: "list" | "grid" = "grid";
 
     sortOptions: SelectItem[];
 

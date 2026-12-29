@@ -11,7 +11,7 @@ test('administrator filters all reported institutions and views detail',async({p
   await page.getByPlaceholder('Search Keyword').clear();
   await row.locator('button:has(.pi-eye)').click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog').getByLabel('Province',{exact:true})).toHaveValue('Test Province');
+  await expect(page.getByRole('dialog').locator('#reportedProvince')).toHaveText('Test Province');
   await screenshot(page,'reported-institution-details',info);
   await page.getByRole('dialog').getByRole('button',{name:'Ok'}).click();
 });
@@ -82,14 +82,14 @@ test('administrator opens investigator and reporter contact information and read
   await expect(row.locator('button:has(.pi-database)')).toHaveCount(0);
   await row.locator('button:has(.pi-user)').click();
   const investigator=page.getByRole('dialog',{name:'Investigator Details'});
-  await expect(investigator.getByLabel('Email',{exact:true})).toHaveValue('investigator@example.invalid');
+  await expect(investigator.locator('#investigatorEmail')).toHaveText('investigator@example.invalid');
   await screenshot(page,'investigator-contact',info);
   await investigator.getByRole('button',{name:'Ok'}).click();
   await expect(investigator).toBeHidden();
   await row.locator('button:has(.pi-id-card)').click();
   const reporter=page.getByRole('dialog',{name:"Reporter's Details"});
-  await expect(reporter.getByLabel('Email',{exact:true})).toHaveValue('reporter@example.invalid');
-  await expect(reporter.getByLabel('Cell Number',{exact:true})).toHaveValue('0710000000');
+  await expect(reporter.locator('#reporterEmail')).toHaveText('reporter@example.invalid');
+  await expect(reporter.locator('#reporterCell')).toHaveText('0710000000');
   await screenshot(page,'reporter-contact',info);
   await reporter.getByRole('button',{name:'Ok'}).click();
   await expect(reporter).toBeHidden();

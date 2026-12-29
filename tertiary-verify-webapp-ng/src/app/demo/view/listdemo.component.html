@@ -2,26 +2,29 @@
 	<div class="col-12">
 		<div class="card">
 			<h5>DataView</h5>
-			<p-dataView #dv [value]="products" [paginator]="true" [rows]="9" filterBy="name" [sortField]="sortField" [sortOrder]="sortOrder" layout="grid">
-				<ng-template pTemplate="header">
-					<div class="grid grid-nogutter flex-column md:flex-row justify-content-between">
+			<p-dataView #dv [value]="products" [paginator]="true" [rows]="9" filterBy="name" [sortField]="sortField" [sortOrder]="sortOrder" [layout]="layout">
+				<ng-template #header>
+					<div class="tv-dataview-toolbar">
 						<p-select [options]="sortOptions" [(ngModel)]="sortKey" placeholder="Sort By Price" (onChange)="onSortChange($event)"></p-select>
 						<span class="p-input-icon-left mb-2 md:mb-0">
                             <i class="pi pi-search"></i>
                             <input type="search" pInputText placeholder="Search by Name" (input)="dv.filter($event.target.value)">
                         </span>	
-						<p-dataViewLayoutOptions></p-dataViewLayoutOptions>
+						<div class="tv-view-switch" aria-label="Product display">
+                            <button pButton type="button" icon="pi pi-th-large" aria-label="Grid layout" [attr.aria-pressed]="layout === 'grid'" [class.p-button-outlined]="layout !== 'grid'" (click)="layout='grid'"></button>
+                            <button pButton type="button" icon="pi pi-list" aria-label="List layout" [attr.aria-pressed]="layout === 'list'" [class.p-button-outlined]="layout !== 'list'" (click)="layout='list'"></button>
+                        </div>
 					</div>
 				</ng-template>
 
-				<ng-template let-products pTemplate="listItem">
+				<ng-template #list let-products>
 					<div class="col-12" *ngFor="let product of products">
 						<div class="flex flex-column md:flex-row align-items-center p-3 w-full">
 							<img [src]="'assets/demo/images/product/' + product.image" [alt]="product.name" class="my-4 md:my-0 w-9 md:w-10rem shadow-2 mr-5"/>
 							<div class="flex-1 text-center md:text-left">
 								<div class="font-bold text-2xl">{{product.name}}</div>
 								<div class="mb-3">{{product.description}}</div>
-								<p-rating [ngModel]="product.rating" [readonly]="true" [cancel]="false"></p-rating>
+								<p-rating [ngModel]="product.rating" [readonly]="true" ></p-rating>
 								<div class="flex align-items-center mt-2">
 									<i class="pi pi-tag mr-2"></i>
 									<span class="font-semibold">{{product.category}}</span>
@@ -36,10 +39,10 @@
 					</div>
 				</ng-template>
 
-				<ng-template let-products pTemplate="gridItem">
+				<ng-template #grid let-products>
 					<div class="grid grid-nogutter" >
 					<div class="col-12 md:col-4" *ngFor="let product of products">
-						<div class="card m-3 border-1 surface-border">
+						<div class="card tv-demo-product border-1 surface-border">
 							<div class="flex align-items-center justify-content-between">
 								<div class="flex align-items-center">
 									<i class="pi pi-tag mr-2"></i>
@@ -51,7 +54,7 @@
 								<img [src]="'assets/demo/images/product/' + product.image" [alt]="product.name" class="w-9 shadow-2 my-3 mx-0"/>
 								<div class="text-2xl font-bold">{{product.name}}</div>
 								<div class="mb-3">{{product.description}}</div>
-								<p-rating [ngModel]="product.rating" [readonly]="true" [cancel]="false"></p-rating>
+								<p-rating [ngModel]="product.rating" [readonly]="true" ></p-rating>
 							</div>
 							<div class="flex align-items-center justify-content-between">
 								<span class="text-2xl font-semibold">${{product.price}}</span>
@@ -68,7 +71,7 @@
 	<div class="col-12 lg:col-8">
 		<div class="card">
 			<h5>PickList</h5>
-			<p-pickList [source]="sourceCities" [target]="targetCities" sourceHeader="From" targetHeader="To" dragdrop="true" [sourceStyle]="{'height':'250px'}" [targetStyle]="{'height':'250px'}">
+			<p-pickList [source]="sourceCities" [target]="targetCities" sourceHeader="From" targetHeader="To" [showSourceControls]="false" [showTargetControls]="false" dragdrop="true" [sourceStyle]="{'height':'250px'}" [targetStyle]="{'height':'250px'}">
 				<ng-template let-city pTemplate="item">
 					<div>{{city.name}}</div>
 				</ng-template>
