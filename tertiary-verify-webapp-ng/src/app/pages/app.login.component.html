@@ -305,6 +305,69 @@
             margin-right: 10px;
         }
       
+    /* A support form can be taller than a phone viewport. Keep the footer in
+       document flow so it cannot cover the Submit button or resize the form. */
+    @media (max-width: 767px) {
+        .login-body.login-body-support {
+            height: auto;
+            min-height: 100dvh;
+            overflow: visible;
+        }
+        .login-body-support .navbar-panel {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .login-body-support #login-menu {
+            width: 100%;
+            flex-wrap: wrap;
+            margin: 0 !important;
+            gap: 6px;
+        }
+        .login-body-support #login-menu li { margin: 0; }
+        .login-body.login-body-support .login-panel {
+            position: relative;
+            left: auto;
+            right: auto;
+            bottom: auto;
+            width: 100% !important;
+            height: auto;
+            margin: 0;
+            padding: 16px;
+        }
+        .login-body-support .p-formgrid > .field {
+            flex: 0 0 100%;
+            width: 100%;
+            min-width: 0;
+        }
+        .login-body-support .scrollable-div,
+        .login-body-support .login-panel-content {
+            height: auto;
+            max-height: none;
+            overflow: visible;
+        }
+        .login-body-support .login-input textarea {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .login-body-support .contact-info { overflow-wrap: anywhere; }
+        .login-body-support .footer-70-p {
+            position: static;
+            width: 100%;
+            height: auto;
+            flex-wrap: wrap;
+            padding: 12px;
+        }
+        .login-body-support .footer-left {
+            width: auto;
+            height: auto;
+            margin: 0;
+        }
+        .login-body-support .footer-left img { max-width: 100%; height: 60px; }
+        .login-body-support .footer-right {
+            margin: 8px 0 0;
+        }
+        .login-body-support .footer-right p { white-space: normal; }
+    }
 </style>
 
 
@@ -312,7 +375,7 @@
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 </head>
 
-<div class="login-body">
+<div class="login-body" [class.login-body-support]="displayForm === 'support'">
     <p-toast key="tst" [baseZIndex]="99999"></p-toast>
     <div class="navbar navbar-panel navbar-panel col-12">
         <img class="navbar-logo" src="/assets/layout/images/pages/logo.png" alt="Logo">
