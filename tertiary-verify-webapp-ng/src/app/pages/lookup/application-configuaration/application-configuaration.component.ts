@@ -90,7 +90,7 @@ export class ApplicationConfiguarationComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "App config saved successful",
+            detail: "App config saved successfully",
           });
 
           this.clearData();

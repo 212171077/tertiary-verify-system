@@ -1,49 +1,51 @@
 
 <div class="grid layout-dashboard">
     <div class="col-12" *ngIf="pollErrors.cards"><p role="status">Dashboard totals unavailable. Retrying automatically.</p></div>
-    <div class="col-12 md:col-6 lg:col-3">
-        <div class="overview-box card">
-            <div class="overview-box-value" style="color: red;">{{cardsReport?.reportedInstitutions ?? "—"}}</div>
-            <div class="overview-box-title" style="color: red;">REPORTED INSTITUTIONS</div>
-            <img src="assets/layout/images/dashboard/graph-tasks.svg" alt="">
+    <div class="col-12 tv-dashboard-heading">
+        <div><span class="tv-eyebrow">OVERVIEW</span><h1>Dashboard</h1><p>Monitor accreditation, reported institutions and assigned tasks.</p></div>
+        <div class="tv-live-label"><span></span> Current activity</div>
+    </div>
+    <div class="col-6 md:col-6 lg:col-3 tv-metric-column">
+        <div class="overview-box card tv-metric tv-metric-danger">
+            <div class="tv-metric-top"><span class="tv-metric-icon"><i class="pi pi-flag" aria-hidden="true"></i></span><span class="tv-metric-caption">Reports received</span></div>
+            <div class="overview-box-value">{{cardsReport?.reportedInstitutions ?? "—"}}</div>
+            <div class="overview-box-title">REPORTED INSTITUTIONS</div>
         </div>
     </div>
-    <div class="col-12 md:col-6 lg:col-3">
-        <div class="overview-box card">
-            <div class="overview-box-value" style="color: orange;">{{cardsReport?.underInvestigationInstitutions ?? "—"}}</div>
-            <div class="overview-box-title" style="color: orange;">INST UNDER INVESTIGATION </div>
-            <img src="assets/layout/images/dashboard/graph-purchases.svg" alt="">
+    <div class="col-6 md:col-6 lg:col-3 tv-metric-column">
+        <div class="overview-box card tv-metric tv-metric-warning">
+            <div class="tv-metric-top"><span class="tv-metric-icon"><i class="pi pi-search" aria-hidden="true"></i></span><span class="tv-metric-caption">Under review</span></div>
+            <div class="overview-box-value">{{cardsReport?.underInvestigationInstitutions ?? "—"}}</div>
+            <div class="overview-box-title">INST UNDER INVESTIGATION</div>
         </div>
     </div>
-    <div class="col-12 md:col-6 lg:col-3">
-        <div class="overview-box card">
-            <div class="overview-box-value" style="color: green;">{{cardsReport?.accreditedCourses ?? "—"}}</div>
-            <div class="overview-box-title" style="color: green;">ACCREDITED COURSES</div>
-            <img src="assets/layout/images/dashboard/graph-issues.svg" alt="">
+    <div class="col-6 md:col-6 lg:col-3 tv-metric-column">
+        <div class="overview-box card tv-metric tv-metric-info">
+            <div class="tv-metric-top"><span class="tv-metric-icon"><i class="pi pi-book" aria-hidden="true"></i></span><span class="tv-metric-caption">Accredited programmes</span></div>
+            <div class="overview-box-value">{{cardsReport?.accreditedCourses ?? "—"}}</div>
+            <div class="overview-box-title">ACCREDITED COURSES</div>
         </div>
     </div>
-    <div class="col-12 md:col-6 lg:col-3">
-        <div class="overview-box card">
-            <div class="overview-box-value" style="color: rgba(128, 255, 0, 0.801);">
-                {{cardsReport?.approvedInstitutions ?? "—"}}
-            </div>
-            <div class="overview-box-title" style="color: chartreuse;">APPROVED INSTITUTIONS</div>
-            <img src="assets/layout/images/dashboard/graph-messages.svg" alt="">
+    <div class="col-6 md:col-6 lg:col-3 tv-metric-column">
+        <div class="overview-box card tv-metric tv-metric-success">
+            <div class="tv-metric-top"><span class="tv-metric-icon"><i class="pi pi-check-circle" aria-hidden="true"></i></span><span class="tv-metric-caption">Verified institutions</span></div>
+            <div class="overview-box-value">{{cardsReport?.approvedInstitutions ?? "—"}}</div>
+            <div class="overview-box-title">APPROVED INSTITUTIONS</div>
         </div>
     </div>
     <div class="col-12 md:col-8 lg:col-8">
-        <div class="card card-w-title">
-            <div  *ngIf="noYearlyStats && !pollErrors.year">
+        <div class="card card-w-title tv-chart-card">
+            <div class="tv-chart-empty" *ngIf="noYearlyStats && !pollErrors.year"><i class="pi pi-chart-bar" aria-hidden="true"></i>
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available for the year {{currentYear}} at the moment</h5>
             </div>
             <h5  *ngIf="!noYearlyStats && !pollErrors.year">{{ currentYear }} mobile app usage statistics</h5>
             <p role="status" *ngIf="pollErrors.year">Yearly statistics unavailable. Retrying automatically.</p>
-            <p-chart *ngIf="!pollErrors.year" type="line" [data]="chartData" [options]="chartOptions"></p-chart>
+            <p-chart *ngIf="!pollErrors.year && !noYearlyStats" type="line" [data]="chartData" [options]="chartOptions"></p-chart>
         </div>
     </div>
 
     <div class="col-12 lg:col-4 xl:col-4">
-        <div class="card card-w-title tasks">
+        <div class="card card-w-title tasks tv-chart-card">
             <h5>Tasks</h5>
             <p *ngIf="!pollErrors.tasks">{{taskChartData?.displayMessage}}</p>
             <p role="status" *ngIf="pollErrors.tasks">Task statistics unavailable. Retrying automatically.</p>
@@ -52,30 +54,30 @@
                 <p-chart type="pie" [data]="taskChartData?.pieChartData"
                     [options]="taskChartData?.chartOptions"></p-chart>
             </div>
-            <br/><br/>
+
         </div>
     </div>
 
     <div class="col-12 md:col-6 lg:col-6">
         <div class="card">
-            <div  *ngIf="noDailyStats && !pollErrors.day">
+            <div class="tv-chart-empty" *ngIf="noDailyStats && !pollErrors.day"><i class="pi pi-chart-bar" aria-hidden="true"></i>
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available for today</h5>
             </div>
             <h5  *ngIf="!noDailyStats && !pollErrors.day">Daily mobile app usage statistics</h5>
              <p role="status" *ngIf="pollErrors.day">Daily statistics unavailable. Retrying automatically.</p>
-             <p-chart *ngIf="!pollErrors.day" type="bar" [data]="barGraphStatsDataForToday" [options]="barGraphStatsOptions"></p-chart>
+             <p-chart *ngIf="!pollErrors.day && !noDailyStats" type="bar" [data]="barGraphStatsDataForToday" [options]="barGraphStatsOptions"></p-chart>
         </div>
     </div>
 
     <div class="col-12 md:col-6 lg:col-6">
        
         <div class="card">
-            <div  *ngIf="noMonthlyStats && !pollErrors.month">
+            <div class="tv-chart-empty" *ngIf="noMonthlyStats && !pollErrors.month"><i class="pi pi-chart-bar" aria-hidden="true"></i>
                 <h5 style="color: dodgerblue;">No mobile app usage statistics available the current month</h5>
             </div>
             <h5  *ngIf="!noMonthlyStats && !pollErrors.month">Monthly mobile app usage statistics</h5>
              <p role="status" *ngIf="pollErrors.month">Monthly statistics unavailable. Retrying automatically.</p>
-             <p-chart *ngIf="!pollErrors.month" type="bar" [data]="barGraphStatsDataForCurrentMon" [options]="barGraphStatsOptions"></p-chart>
+             <p-chart *ngIf="!pollErrors.month && !noMonthlyStats" type="bar" [data]="barGraphStatsDataForCurrentMon" [options]="barGraphStatsOptions"></p-chart>
         </div>
     </div>
     
@@ -86,7 +88,7 @@
             <p role="status" *ngIf="pollErrors.pending">Pending emails unavailable. Retrying automatically.</p>
 
             <p-table #dt1 [value]="pendingEmailList" dataKey="id" [rows]="5" [loading]="loadingPendingEmail"
-                [rowHover]="true" styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
+                [rowHover]="true" styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" responsiveLayout="scroll">
 
                 <ng-template pTemplate="header">
                     <tr>
@@ -124,25 +126,25 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Subject"><span class="tv-cell-label" aria-hidden="true">Subject</span><div class="tv-cell-value">
                             {{data.subject}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Recipient email"><span class="tv-cell-label" aria-hidden="true">Recipient email</span><div class="tv-cell-value">
                             {{data.toEmail}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Sender email"><span class="tv-cell-label" aria-hidden="true">Sender email</span><div class="tv-cell-value">
                             {{data.fromEmail}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
                             <span
                                 [class]="'inst-status-badge status-' + (data.status || 'unknown').toLowerCase()">{{data.status}}</span>
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Error message"><span class="tv-cell-label" aria-hidden="true">Error message</span><div class="tv-cell-value">
                             {{data.errorMessage}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Date created"><span class="tv-cell-label" aria-hidden="true">Date created</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
@@ -164,7 +166,7 @@
             <h5>All Mail Logs</h5>
             <p role="status" *ngIf="pollErrors.mail">Mail logs unavailable. Retrying automatically.</p>
             <p-table #dt1 [value]="mailLogList" dataKey="id" [rows]="5" [loading]="loadingMailLogList" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" responsiveLayout="scroll">
 
                 <ng-template pTemplate="header">
                     <tr>
@@ -200,27 +202,27 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Subject"><span class="tv-cell-label" aria-hidden="true">Subject</span><div class="tv-cell-value">
                             {{data.subject}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Recipient email"><span class="tv-cell-label" aria-hidden="true">Recipient email</span><div class="tv-cell-value">
                             {{data.toEmail}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Sender email"><span class="tv-cell-label" aria-hidden="true">Sender email</span><div class="tv-cell-value">
                             {{data.fromEmail}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
                             <div class="flex justify-content-between align-items-center">
                             <span
                                 [class]="'inst-status-badge status-' + (data.status || 'unknown').toLowerCase()">{{data.status}}</span>
                             </div>
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Error message"><span class="tv-cell-label" aria-hidden="true">Error message</span><div class="tv-cell-value">
                             {{data.errorMessage}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Date created"><span class="tv-cell-label" aria-hidden="true">Date created</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

@@ -49,7 +49,7 @@
         <div class="col-12" *ngIf="selectedInstitution?.reportedCourseList?.length >0">
             <h5>Bogus Courses</h5>
             <div class="card">
-                <p-table [value]="selectedInstitution?.reportedCourseList" [tableStyle]="{ 'min-width': '50rem' }">
+                <p-table styleClass="tv-record-table" [value]="selectedInstitution?.reportedCourseList" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template pTemplate="header">
                         <tr>
                             <th>Course Description</th>
@@ -59,9 +59,9 @@
                     </ng-template>
                     <ng-template pTemplate="body" let-course>
                         <tr>
-                            <td>{{ course?.description }}</td>
-                            <td>{{ course?.courseType }}</td>
-                            <td>{{ course?.courseLevel }}</td>
+                            <td role="cell" data-tv-label="Course Description"><span class="tv-cell-label" aria-hidden="true">Course Description</span><div class="tv-cell-value">{{ course?.description }}</div></td>
+                            <td role="cell" data-tv-label="Course Type"><span class="tv-cell-label" aria-hidden="true">Course Type</span><div class="tv-cell-value">{{ course?.courseType }}</div></td>
+                            <td role="cell" data-tv-label="Course Level"><span class="tv-cell-label" aria-hidden="true">Course Level</span><div class="tv-cell-value">{{ course?.courseLevel }}</div></td>
                         </tr>
                     </ng-template>
                 </p-table>
@@ -263,7 +263,7 @@
 <p-dialog header="Investigator Feedback History" [(visible)]="displayInvestigationHistory" modal="modal"
     showEffect="fade" [style]="{width: '50vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
 
-    <div class="reason-list"
+    <div class="reason-list tv-feedback-history"
         *ngIf="selectedInstitution?.investigationList && selectedInstitution?.investigationList.length > 0;">
         <div *ngFor="let feedback of selectedInstitution?.investigationList" class="reason-item">
             <p>{{ feedback.feedbackDetails}}</p>
@@ -288,7 +288,7 @@
         <div class="card">
             <h4>{{configs.title}}</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="10" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['institutionName']"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['institutionName']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -341,23 +341,23 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Institution Name"><span class="tv-cell-label" aria-hidden="true">Institution Name</span><div class="tv-cell-value">
                             {{data.institutionName}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Report Type"><span class="tv-cell-label" aria-hidden="true">Report Type</span><div class="tv-cell-value">
                             {{data.reportType}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">
                             {{data.province}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Date Reported"><span class="tv-cell-label" aria-hidden="true">Date Reported</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
                             {{data.status}}
-                        </td>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 15rem;">
+                        <td class="text-center" style="min-width: 15rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
 
                             <button *ngIf="configs.updateEnabled" pTooltip="Provide investigation feedback"
                                 type="button" pButton pRipple icon="pi pi-database" (click)="showFeedbackDialog(data)"
@@ -378,7 +378,7 @@
                             <button pTooltip="View investigation history" type="button" pButton pRipple
                                 icon="pi pi-verified" (click)="showInvestigationFeedback(data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-info mr-2 mb-2"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

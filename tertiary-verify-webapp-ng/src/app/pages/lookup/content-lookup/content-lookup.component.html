@@ -64,7 +64,7 @@
             </div>
             <p-table #dt [value]="dataList" dataKey="id" [rows]="5" [rowsPerPageOptions]="[5,10,25]"
                 [loading]="loading" [paginator]="true" [rowHover]="true" [globalFilterFields]="filterFields"
-                [scrollable]="true" styleClass="p-datatable-gridlines">
+                [scrollable]="true" styleClass="p-datatable-gridlines tv-record-table">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
                         <button pButton type="button" label="Clear" class="p-button-outlined mb-2" icon="pi pi-filter-slash" (click)="clear(dt)"></button>
@@ -85,27 +85,27 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td>{{data.code}}</td>
-                        <td style="min-width: 12rem">{{data[primaryField]}}</td>
+                        <td role="cell" data-tv-label="Code"><span class="tv-cell-label" aria-hidden="true">Code</span><div class="tv-cell-value">{{data.code}}</div></td>
+                        <td style="min-width: 12rem" role="cell" data-tv-label="Description / Title"><span class="tv-cell-label" aria-hidden="true">Description / Title</span><div class="tv-cell-value">{{data[primaryField]}}</div></td>
                         <ng-container *ngIf="!isFaculty">
-                            <td style="min-width: 10rem">{{data.subTitle}}</td>
-                            <td style="min-width: 15rem; white-space: normal">{{data.description}}</td>
-                            <td>
+                            <td style="min-width: 10rem" role="cell" data-tv-label="Subtitle"><span class="tv-cell-label" aria-hidden="true">Subtitle</span><div class="tv-cell-value">{{data.subTitle}}</div></td>
+                            <td style="min-width: 15rem; white-space: normal" role="cell" data-tv-label="Description"><span class="tv-cell-label" aria-hidden="true">Description</span><div class="tv-cell-value">{{data.description}}</div></td>
+                            <td role="cell" data-tv-label="Image"><span class="tv-cell-label" aria-hidden="true">Image</span><div class="tv-cell-value">
                                 <img *ngIf="isEvent && data.imageUrl" [src]="data.imageUrl" alt="" width="50" class="product-image">
                                 <span *ngIf="!isEvent">{{data.imageUrl}}</span>
-                            </td>
-                            <td *ngIf="isEvent" style="min-width: 12rem">{{data.dateAndTime | date:'MM/dd/yyyy HH:mm'}}</td>
-                            <td *ngIf="isEvent">{{data.location}}</td>
-                            <td>{{data.active ? 'Active' : 'Inactive'}}</td>
+                            </div></td>
+                            <td *ngIf="isEvent" style="min-width: 12rem" role="cell" data-tv-label="Date and time"><span class="tv-cell-label" aria-hidden="true">Date and time</span><div class="tv-cell-value">{{data.dateAndTime | date:'MM/dd/yyyy HH:mm'}}</div></td>
+                            <td *ngIf="isEvent" role="cell" data-tv-label="Location"><span class="tv-cell-label" aria-hidden="true">Location</span><div class="tv-cell-value">{{data.location}}</div></td>
+                            <td role="cell" data-tv-label="Active"><span class="tv-cell-label" aria-hidden="true">Active</span><div class="tv-cell-value">{{data.active ? 'Active' : 'Inactive'}}</div></td>
                         </ng-container>
-                        <td>{{data.createDate | date:'MM/dd/yyyy'}}</td>
-                        <td>{{data.lastUpdateDate | date:'MM/dd/yyyy'}}</td>
-                        <td style="min-width: 9rem">
+                        <td role="cell" data-tv-label="Created date"><span class="tv-cell-label" aria-hidden="true">Created date</span><div class="tv-cell-value">{{data.createDate | date:'MM/dd/yyyy'}}</div></td>
+                        <td role="cell" data-tv-label="Last updated date"><span class="tv-cell-label" aria-hidden="true">Last updated date</span><div class="tv-cell-value">{{data.lastUpdateDate | date:'MM/dd/yyyy'}}</div></td>
+                        <td style="min-width: 9rem" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
                             <button *ngIf="canManage" pButton type="button" icon="pi pi-database" aria-label="Edit"
                                 class="p-button-success mr-2 mb-2" (click)="updateData(data)" [disabled]="busy"></button>
                             <button *ngIf="canManage" pButton type="button" icon="pi pi-trash" aria-label="Delete"
                                 class="p-button-danger mb-2" (click)="deleteData($event,data)" [disabled]="busy"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="colspan">No data found.</td></tr></ng-template>

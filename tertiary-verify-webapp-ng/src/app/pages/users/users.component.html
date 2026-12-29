@@ -2,7 +2,7 @@
 <div class="grid" id="mainForm">
 
     <p-dialog header="Update User Roles" [(visible)]="display" modal="modal" showEffect="fade" [style]="{width: '70vw'}"
-        [breakpoints]="{'960px': '75vw'}">
+        [breakpoints]="{'960px': '94vw'}">
         <p class="line-height-3 m-0">
             <p-panel header="" [toggleable]="false">
                 <ng-template pTemplate="header">
@@ -17,7 +17,7 @@
                         <div class="field col">
 
                             <p-pickList [source]="sourceRoles" [target]="targetRoles" sourceHeader="Available roles"
-                                targetHeader="Selected roles" [dragdrop]="true"
+                                targetHeader="Selected roles" [dragdrop]="true" [showSourceControls]="false" [showTargetControls]="false" breakpoint="768px"
                                 [sourceStyle]="{ height: '10rem' }" [targetStyle]="{ height: '10rem' }">
                                 <ng-template let-role pTemplate="item">
                                     <div class="flex flex-wrap p-2 align-items-center gap-3">
@@ -208,7 +208,7 @@
         <div class="card">
             <h4>List of Users</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['rsaId','name','surname','email']"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['rsaId','name','surname','email']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -257,20 +257,20 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="ID number"><span class="tv-cell-label" aria-hidden="true">ID number</span><div class="tv-cell-value">
                             {{data.rsaId}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Name"><span class="tv-cell-label" aria-hidden="true">Name</span><div class="tv-cell-value">
                             {{data.name}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Surname"><span class="tv-cell-label" aria-hidden="true">Surname</span><div class="tv-cell-value">
                             {{data.surname}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Registered date"><span class="tv-cell-label" aria-hidden="true">Registered date</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 13rem;">
+                        <td class="text-center" style="min-width: 13rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
 
                             <button type="button" pButton pRipple icon="pi pi-database" aria-label="Edit user" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
@@ -281,7 +281,7 @@
 
                             <button type="button" pButton pRipple icon="pi pi-trash" aria-label="Delete user" (click)="deleteUser($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

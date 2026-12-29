@@ -1,394 +1,27 @@
-<style>
-    .login-panel-content {
-        border: 2px solid #ccc;
-        padding: 20px;
-        border-radius: 10px;
-    }
-
-    .username-container,
-    .password-container {
-        padding: 10px;
-        margin-bottom: 0px;
-    }
-
-    .navbar-panel {
-        border: 1px solid #ccc;
-        padding: 0px;
-        border-radius: 0px;
-    }
-
-    .navbar {
-        background-color: rgb(51, 126, 89);
-        color: #fff;
-        width: 100%;
-        display: flex;
-        align-items: center;
-    }
-
-    .navbar-heading {
-        font-size: 24px;
-        margin: 0;
-        padding: 0;
-    }
-
-    .navbar-heading {
-        margin-left: 10px;
-    }
-
-    .navbar-logo {
-        width: auto;
-        height: 70px;
-
-    }
-
-    .login-input input {
-        border: 1px solid #ddd;
-        outline: none;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 8px;
-        border-radius: 5px;
-        background-color: #ffffff;
-        color: #333;
-        font-size: 16px;
-    }
-
-    .button-link {
-        display: inline-block;
-        padding: 10px 20px;
-        border: 2px solid #ddd;
-        border-radius: 4px;
-        text-decoration: none;
-        color: #000;
-        transition: background-color 0.3s ease;
-        width: 100%;
-        text-align: center;
-    }
-
-    .button-link:hover {
-        background-color: #E2841A;
-        color: #fff;
-    }
-
-    .login-button {
-        display: inline-block;
-        padding: 10px 20px;
-        border: 2px solid #ddd;
-        border-radius: 5px;
-        text-decoration: none;
-        color: #fff;
-        transition: background-color 0.3s ease;
-        width: 100%;
-        text-align: center;
-        background-color: rgb(51, 126, 89);
-    }
-
-    .login-button:hover {
-        background-color: #E2841A;
-        color: #fff;
-        border: 2px solid #ddd;
-    }
-
-    .login-title {
-        display: block;
-        font-size: 24px;
-        font-weight: bold;
-        text-align: center;
-        margin-bottom: 20px;
-        color: #333;
-        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-    }
-
-    .login-panel-content {
-        max-height: 450px;
-        overflow-y: auto;
-    }
-
-    .error-message {
-        display: flex;
-        align-items: center;
-        background-color: #f8d7da;
-        color: #721c24;
-        padding: 10px;
-        border-radius: 4px;
-        margin-top: 5px;
-    }
-
-    .error-message i {
-        font-size: 20px;
-        margin-right: 10px;
-        color: #721c24;
-    }
-
-    .error-message span {
-        font-weight: bold;
-    }
-
-    .success-message {
-        display: flex;
-        align-items: center;
-        background-color: #d4edda;
-        color: #155724;
-        padding: 10px;
-        border-radius: 4px;
-        margin-top: 5px;
-    }
-
-    .success-message i {
-        font-size: 20px;
-        margin-right: 10px;
-        color: #155724;
-    }
-
-    .success-message span {
-        font-weight: bold;
-    }
-
-    .message {
-        background-color: #f2f2f2;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-        padding: 10px;
-        color: #E2841A;
-        font-family: Arial, sans-serif;
-        font-size: 12px;
-        margin-top: 5px;
-        text-align: center;
-    }
-
-    .error-container {
-        background-color: #f8d7da;
-        padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-    }
-
-    .error-item {
-        margin-bottom: 5px;
-    }
-
-    .error-key {
-        font-weight: bold;
-    }
-
-    .error-value {
-        margin-left: 5px;
-        color: red;
-    }
-
-    .scrollable-div {
-        width: 100%;
-        height: 470px;
-        overflow: auto;
-    }
-
-    .footer {
-        padding: 10px 0;
-        height: 10%;
-        width: 556px;
-        position: absolute;
-        right: 0;
-        background-color: #ffffff;
-        -moz-border-radius: 2px;
-        -webkit-border-radius: 2px;
-        border-radius: 2px;
-        bottom: 0;
-        color: #000000;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        position: fixed;
-    }
-
-    .footer-70-p {
-        padding: 10px 0;
-        height: 10%;
-        width: 70%;
-        position: absolute;
-        right: 0;
-        background-color: #ffffff;
-        -moz-border-radius: 2px;
-        -webkit-border-radius: 2px;
-        border-radius: 2px;
-        bottom: 0;
-        color: #000000;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        position: fixed;
-    }
-
-
-
-    .footer-left {
-        float: left;
-        margin-left: 20px;
-        width: 100%;
-        height: 70px;
-    }
-
-    .footer-right {
-        float: right;
-        margin-right: 20px;
-        margin-left: 20px;
-    }
-
-    .footer-left img {
-        vertical-align: middle;
-        max-height: 100%;
-    }
-
-    .footer-right p {
-        margin: 0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    /* Style the login menu */
-    #login-menu {
-        list-style-type: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        justify-content: center;
-        /* Move the menu to the right */
-    }
-
-    #login-menu li {
-        margin-left: 20px;
-        /* Add some spacing between menu items */
-    }
-
-    #login-menu a {
-        text-decoration: none;
-        color: #ffffff;
-        /* Change the text color */
-        font-weight: bold;
-        padding: 5px 10px;
-        /* Add some padding to each menu item */
-        border-radius: 5px;
-        /* Add rounded corners */
-        transition: background-color 0.3s ease, color 0.3s ease;
-    }
-
-    #login-menu a {
-        text-decoration: none;
-        color: #ffffff;
-        font-weight: bold;
-        transition: color 0.3s ease;
-    }
-
-    #login-menu a:hover {
-        color: #ffcc00;
-    }
-
-    /* Move the login menu to the end */
-    .navbar-panel #login-menu {
-        margin-left: auto;
-    }
-
-    .contact-info {
-            background-color: #f4f4f4;
-            padding: 20px;
-            border-radius: 5px;
-        }
-
-        .staff-member {
-            margin-top: 20px;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-
-        .icon {
-            margin-right: 10px;
-        }
-      
-    /* A support form can be taller than a phone viewport. Keep the footer in
-       document flow so it cannot cover the Submit button or resize the form. */
-    @media (max-width: 767px) {
-        .login-body.login-body-support {
-            height: auto;
-            min-height: 100dvh;
-            overflow: visible;
-        }
-        .login-body-support .navbar-panel {
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .login-body-support #login-menu {
-            width: 100%;
-            flex-wrap: wrap;
-            margin: 0 !important;
-            gap: 6px;
-        }
-        .login-body-support #login-menu li { margin: 0; }
-        .login-body.login-body-support .login-panel {
-            position: relative;
-            left: auto;
-            right: auto;
-            bottom: auto;
-            width: 100% !important;
-            height: auto;
-            margin: 0;
-            padding: 16px;
-        }
-        .login-body-support .p-formgrid > .field {
-            flex: 0 0 100%;
-            width: 100%;
-            min-width: 0;
-        }
-        .login-body-support .scrollable-div,
-        .login-body-support .login-panel-content {
-            height: auto;
-            max-height: none;
-            overflow: visible;
-        }
-        .login-body-support .login-input textarea {
-            width: 100%;
-            box-sizing: border-box;
-        }
-        .login-body-support .contact-info { overflow-wrap: anywhere; }
-        .login-body-support .footer-70-p {
-            position: static;
-            width: 100%;
-            height: auto;
-            flex-wrap: wrap;
-            padding: 12px;
-        }
-        .login-body-support .footer-left {
-            width: auto;
-            height: auto;
-            margin: 0;
-        }
-        .login-body-support .footer-left img { max-width: 100%; height: 60px; }
-        .login-body-support .footer-right {
-            margin: 8px 0 0;
-        }
-        .login-body-support .footer-right p { white-space: normal; }
-    }
-</style>
-
-
-<head>
-    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-</head>
-
-<div class="login-body" [class.login-body-support]="displayForm === 'support'">
+<div class="login-body tv-public" [class.login-body-support]="displayForm === 'support'">
     <p-toast [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
-    <div class="navbar navbar-panel navbar-panel col-12">
-        <img class="navbar-logo" src="/assets/layout/images/pages/logo.png" alt="Logo">
-        <h2 class="navbar-heading">TERTIARY VERIFY</h2>
-
-        <ul id="login-menu" style="margin-right: 70px;">
-            <li><a href="#/login?dispaly-form=login">LOGIN</a></li>
-            <li><a href="#/login?dispaly-form=support">SUPPORT</a></li>
-            <li><a href="#/login?dispaly-form=data-privacy">DATA PRIVACY</a></li>
-            <li><a href="#/login?dispaly-form=forgot-password">FORGOT PASSWORD</a></li>
-        </ul>
-    </div>
-
+    <header class="tv-public-header">
+        <a href="#/login?dispaly-form=login" class="tv-public-brand" aria-label="Tertiary Verify login">
+            <span class="tv-brand-mark"><i class="pi pi-check-circle" aria-hidden="true"></i></span>
+            <img src="assets/layout/images/logo.png" alt="Tertiary Verify">
+        </a>
+        <nav aria-label="Public navigation">
+            <ul id="login-menu">
+                <li><a href="#/login?dispaly-form=login" [class.tv-active-nav]="displayForm === 'login'" [attr.aria-current]="displayForm === 'login' ? 'page' : null">LOGIN</a></li>
+                <li><a href="#/login?dispaly-form=support" [class.tv-active-nav]="displayForm === 'support'" [attr.aria-current]="displayForm === 'support' ? 'page' : null">SUPPORT</a></li>
+                <li><a href="#/login?dispaly-form=data-privacy" [class.tv-active-nav]="displayForm === 'data-privacy'" [attr.aria-current]="displayForm === 'data-privacy' ? 'page' : null">DATA PRIVACY</a></li>
+                <li><a href="#/login?dispaly-form=forgot-password" [class.tv-active-nav]="displayForm === 'forgot-password'" [attr.aria-current]="displayForm === 'forgot-password' ? 'page' : null">FORGOT PASSWORD</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="tv-public-content" [class.tv-auth-layout]="displayForm === 'login' || displayForm === 'forgot-password' || displayForm === 'change-password'">
+        <aside class="tv-auth-hero" *ngIf="displayForm === 'login' || displayForm === 'forgot-password' || displayForm === 'change-password'">
+            <div class="tv-hero-symbol"><i class="pi pi-check-circle" aria-hidden="true"></i></div>
+            <span class="tv-eyebrow">TERTIARY VERIFY</span>
+            <h1>Confidence in higher education.</h1>
+            <p>Manage institutional accreditation, verify education information and respond to reported concerns in one secure workspace.</p>
+            <div class="tv-hero-features"><span><i class="pi pi-building"></i> Institutions</span><span><i class="pi pi-book"></i> Accredited courses</span><span><i class="pi pi-shield"></i> Verification</span></div>
+        </aside>
 
     <!--Login form-->
     <div *ngIf="displayForm == 'login'" class="card login-panel p-fluid">
@@ -403,7 +36,7 @@
         </div>
 
         <div *ngIf="errorResponse != null" class="error-container error-message">
-            <ul>margin-top: 20px
+            <ul>
                 <li *ngFor="let error of errorResponse.errors | keyvalue" class="error-item">
                     <span class="error-value">{{ error.value }}</span>
                 </li>
@@ -412,19 +45,19 @@
         <div class="login-panel-content" style="margin-top: 20px;">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="login-title">LOGIN</span>
+                    <span class="tv-eyebrow">WELCOME BACK</span><span class="login-title">LOGIN</span><p class="tv-form-intro">Sign in to your Tertiary Verify workspace.</p>
                     <hr style="margin: 0px;" />
                 </div>
                 <div class="col-12 username-container">
-                    <label>Username</label>
+                    <label for="input">Username</label>
                     <div class="login-input">
                         <input id="input" type="text" pInputText [(ngModel)]="username">
                     </div>
                 </div>
                 <div class="col-12 password-container">
-                    <label>Password</label>
+                    <label for="login-password">Password</label>
                     <div class="login-input">
-                        <input pPassword type="password" [(ngModel)]="password" />
+                        <input id="login-password" pPassword type="password" autocomplete="current-password" [(ngModel)]="password" />
                     </div>
                 </div>
 
@@ -452,17 +85,17 @@
         <div class="login-panel-content" style="margin-top: 20px;">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="login-title">FORGOT PASSWORD</span>
+                    <span class="tv-eyebrow">ACCOUNT RECOVERY</span><span class="login-title">FORGOT PASSWORD</span><p class="tv-form-intro">Enter your account details to request a password reset.</p>
                     <hr style="margin: 0px;" />
                 </div>
                 <div class="col-12 username-container">
-                    <label>Email address</label>
+                    <label for="email">Email address</label>
                     <div class="login-input">
                         <input id="email" type="email" pInputText autocomplete="email" [(ngModel)]="email">
                     </div>
                 </div>
                 <div class="col-12 password-container">
-                    <label>ID number</label>
+                    <label for="recoveryIdNumber">ID number</label>
                     <div class="login-input">
                         <input id="recoveryIdNumber" pInputText type="text" inputmode="numeric" maxlength="13" [(ngModel)]="idNumber" />
                     </div>
@@ -492,19 +125,19 @@
         <div class="login-panel-content" style="margin-top: 20px;">
             <div class="grid">
                 <div class="col-12 sm:col-12 md:col-12 logo-container">
-                    <span class="login-title">CHANGE PASSWORD</span>
+                    <span class="tv-eyebrow">ACCOUNT SECURITY</span><span class="login-title">CHANGE PASSWORD</span><p class="tv-form-intro">Choose a strong password to protect your account.</p>
                     <hr style="margin: 0px;" />
                 </div>
                 <div class="col-12 username-container">
-                    <label>New password</label>
+                    <label for="text">New password</label>
                     <div class="login-input">
                         <input id="text" type="password" pInputText autocomplete="new-password" [(ngModel)]="newPassword">
                     </div>
                 </div>
                 <div class="col-12 password-container">
-                    <label>Confirm password</label>
+                    <label for="confirm-password">Confirm password</label>
                     <div class="login-input">
-                        <input pInputText type="password" autocomplete="new-password" [(ngModel)]="confirmPassword" />
+                        <input id="confirm-password" pInputText type="password" autocomplete="new-password" [(ngModel)]="confirmPassword" />
                     </div>
                 </div>
 
@@ -526,15 +159,15 @@
     </div>
 
     <!--Support form-->
-    <div *ngIf="displayForm == 'support'" class="card login-panel p-fluid" style="width: 70%;">
+    <div *ngIf="displayForm == 'support'" class="card login-panel p-fluid">
 
         <div class="p-fluid">
-            <div class="p-formgrid grid">
+            <div class="p-formgrid tv-support-layout">
                 <div class="field col">
                     <div class="scrollable-div">
                         <div style="margin: 10px;">
                             <div class="container">
-                                <h2>Contact Information</h2>
+                                <span class="tv-eyebrow">WE ARE HERE TO HELP</span><h2>Contact Information</h2>
                                 <div class="contact-info">
                                     <p><i class="pi pi-envelope icon"></i><strong>Email(General Info):</strong> info@tertiaryverify.co.za</p>
                                     <p><i class="pi pi-envelope icon"></i><strong>Email(Support):</strong> support@tertiaryverify.co.za</p>
@@ -563,7 +196,7 @@
                     <div class="login-panel-content" style="margin-top: 20px;">
                         <div class="grid">
                             <div class="col-12 sm:col-12 md:col-12 logo-container">
-                                <span class="login-title">CONTACT US</span>
+                                <span class="login-title">CONTACT US</span><p class="tv-form-intro">Send a message to our support team.</p>
                                 <hr style="margin: 0px;" />
                             </div>
                             <div class="col-12 username-container">
@@ -645,10 +278,10 @@
     </div>
 
     <!--Data privacy form-->
-    <div *ngIf="displayForm == 'data-privacy'" class="card login-panel p-fluid" style="width: 70%;">
-        <div class="scrollable-div">
-            <div style="margin: 10px;">
-                <h4>Data Privacy</h4>
+    <div *ngIf="displayForm == 'data-privacy'" class="card login-panel p-fluid">
+        <div class="scrollable-div tv-privacy-copy">
+            <div>
+                <span class="tv-eyebrow">YOUR INFORMATION</span><h4>Data Privacy</h4>
                 <p>Date: 24 August 2023</p>
 
                 <h5>Introduction</h5>
@@ -710,26 +343,9 @@
         </div>
     </div>
 
-    <footer *ngIf="displayForm == 'login' || displayForm == 'forgot-password' || displayForm =='change-password'" class="footer-70-p" class="footer">
-        <div class="footer-left">
-            <img src="assets/layout/images/pages/het.png" alt="roma-layout">
-        </div>
-        <div class="footer-right">
-            <p>Patent and Copyright 2023</p>
-            <p>Mashita Technologies (Pty) Ltd</p>
-        </div>
+    </main>
+    <footer class="tv-footer">
+        <div><p>Patent and Copyright 2023</p><p>Mashita Technologies (Pty) Ltd</p></div>
+        <img src="assets/layout/images/pages/het.png" alt="Department of Higher Education and Training">
     </footer>
-
-    <footer *ngIf="displayForm == 'data-privacy' || displayForm == 'support'" class="footer-70-p">
-        <div class="footer-left">
-            <img src="assets/layout/images/pages/het.png" alt="roma-layout">
-        </div>
-        <div class="footer-right">
-            <p>Patent and Copyright 2023</p>
-            <p>Mashita Technologies (Pty) Ltd</p>
-        </div>
-    </footer>
-
-
-
 </div>

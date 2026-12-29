@@ -80,7 +80,7 @@ export class InstitutionTypesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Institution type saved successful",
+            detail: "Institution type saved successfully",
           });
 
           this.clearData();

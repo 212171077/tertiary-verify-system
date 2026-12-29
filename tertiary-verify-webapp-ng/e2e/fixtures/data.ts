@@ -1,6 +1,6 @@
 export type Role = 'ADMIN' | 'USER' | 'INV' | 'SPVS';
 export const date = '2026-01-15T10:00:00';
-export const image = 'assets/layout/images/avatar.png';
+export const image = 'assets/images/profile.png';
 export const choice = (id: number, option: string) => ({ id, option, selected: true });
 export const lookupSpec = [
   { route: 'app-config', list: 'app_configs', save: 'app_config', del: 'app_config', heading: 'Application Configurations', fields: { code: 'TEST_FLAG', value: 'Enabled' } },

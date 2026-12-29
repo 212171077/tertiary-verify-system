@@ -79,7 +79,7 @@ export class CourseTypesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Course type saved successful",
+            detail: "Course type saved successfully",
           });
 
           this.clearData();

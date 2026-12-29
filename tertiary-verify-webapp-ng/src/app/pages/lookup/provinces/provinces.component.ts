@@ -83,7 +83,7 @@ export class ProvincesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Province saved successful",
+            detail: "Province saved successfully",
           });
 
           this.clearData();

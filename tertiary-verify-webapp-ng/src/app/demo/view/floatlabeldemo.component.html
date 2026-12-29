@@ -1,64 +1,64 @@
 <div class="card">
     <h5>Float Label</h5>
-    <p>All input text components support floating labels by adding (<mark>.p-float-label</mark>) to wrapper class.</p>
+    <p>Input components support floating labels using the PrimeNG FloatLabel component.</p>
     <div class="grid p-fluid mt-3">
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <input type="text" id="inputtext" pInputText [(ngModel)]="value1">
                 <label for="inputtext">InputText</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-autoComplete inputId="autocomplete" [(ngModel)]="value2" [suggestions]="filteredCountries"
                 (completeMethod)="searchCountry($event)" optionLabel="name"></p-autoComplete>
                 <label for="autocomplete">AutoComplete</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label p-input-icon-left">
+            <p-floatlabel variant="on" class="p-input-icon-left">
                 <i class="pi pi-search"></i>
                 <input type="text" id="lefticon" pInputText [(ngModel)]="value3">
                 <label for="lefticon">Left Icon</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label p-input-icon-right">
+            <p-floatlabel variant="on" class="p-input-icon-right">
                 <input type="text" id="righticon" pInputText [(ngModel)]="value4">
                 <label for="righticon">Right Icon</label>
                 <i class="pi pi-spin pi-spinner"></i>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-datepicker inputId="calendar" [(ngModel)]="value5"></p-datepicker>
                 <label for="calendar">Calendar</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-autocomplete inputId="chips" [(ngModel)]="value6" [multiple]="true" [typeahead]="false"></p-autocomplete>
                 <label for="chips">Chips</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-inputMask inputId="inputmask" mask="99/99/9999" [(ngModel)]="value7"></p-inputMask>
                 <label for="inputmask">InputMask</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-inputNumber inputId="inputnumber" [(ngModel)]="value8"></p-inputNumber>
                 <label for="inputnumber">InputNumber</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
             <p-inputGroup>
                 <p-inputGroupAddon>
                     <i class="pi pi-user"></i>
                 </p-inputGroupAddon>
-                <span class="p-float-label">
+                <p-floatlabel variant="on">
                     <input
                         type="text"
                         inputId="inputgroup"
@@ -66,26 +66,26 @@
                         [(ngModel)]="value9"
                     />
                     <label for="inputgroup">InputGroup</label>
-                </span>
+                </p-floatlabel>
             </p-inputGroup>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-select inputId="dropdown" [options]="cities" [(ngModel)]="value10" optionLabel="name"></p-select>
                 <label for="dropdown">Dropdown</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <p-multiSelect inputId="multiselect" [options]="cities" [(ngModel)]="value11" optionLabel="name" [filter]="false"></p-multiSelect>
                 <label for="multiselect">MultiSelect</label>
-            </span>
+            </p-floatlabel>
         </div>
         <div class="field col-12 md:col-4">
-            <span class="p-float-label">
+            <p-floatlabel variant="on">
                 <textarea inputId="textarea" rows="3" cols="30" [(ngModel)]="value12" pTextarea></textarea>
                 <label for="textarea">Textarea</label>
-            </span>
+            </p-floatlabel>
         </div>
     </div>
 </div>

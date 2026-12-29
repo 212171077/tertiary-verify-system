@@ -25,7 +25,7 @@ export async function reviewPublicScreens(page: Page) {
     ['login?dispaly-form=support','support',page.getByPlaceholder('Full name')],
     ['login?dispaly-form=data-privacy','data-privacy',page.getByRole('heading',{name:'Data Privacy',exact:true})],
     ['access','access-denied',page.getByRole('heading',{name:'Access Denied'})],
-    ['error','error',page.getByRole('heading',{name:'Error Occured'})],
+    ['error','error',page.getByRole('heading',{name:/Error Occurr?ed/})],
     ['notfound','page-not-found',page.getByRole('heading',{name:'Page Not Found'})],
   ];
   for (const [route,name,ready] of entries) await visit(page,route,name,ready);

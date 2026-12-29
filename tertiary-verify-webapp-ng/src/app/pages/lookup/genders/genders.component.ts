@@ -89,7 +89,7 @@ export class GendersComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Gender saved successful",
+            detail: "Gender saved successfully",
           });
 
           this.clearData();

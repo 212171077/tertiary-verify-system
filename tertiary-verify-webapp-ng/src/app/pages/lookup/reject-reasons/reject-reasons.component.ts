@@ -106,7 +106,7 @@ export class RejectReasonsComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Reject reason saved successful",
+            detail: "Reject reason saved successfully",
           });
 
           this.clearData();

@@ -135,7 +135,7 @@ export class CoursesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Course saved successful",
+            detail: "Course saved successfully",
           });
           this.loadData();
           this.clearData();

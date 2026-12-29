@@ -79,7 +79,7 @@ export class ReportedInstViewComponent {
       this.messageService.add({
         key: "tst",
         severity: "warn",
-        summary: "Success",
+        summary: "Required information",
         detail: "Please select status",
       });
     } else if (
@@ -88,7 +88,7 @@ export class ReportedInstViewComponent {
       this.messageService.add({
         key: "tst",
         severity: "warn",
-        summary: "Success",
+        summary: "Required information",
         detail: "Please enter feedback details",
       });
     } else {

@@ -19,3 +19,12 @@ Run the repository root `./run-e2e-tests.sh --headless` and `./run-e2e-live-test
 
 ## Coverage boundaries
 These are scenario assertions, not proof of every possible combination or production deployment. Browser tests use mock responses and are not substitutes for authorization or persistence checks. Integrated tests use a disposable schema and mail sink; they do not access production MySQL, real SMTP, cloud storage, physical Android/iOS devices or Flutter UI. The actual Docker/MySQL suite is required before merge/deployment. Existing databases require the documented task-index migration before rollout. See [live test instructions](../e2e-live/README.md).
+
+## Visual review
+The web design uses the Tertiary Verify green palette for the public authentication/support/privacy pages,
+workspace, cards, fields, actions, and status badges. Mobile directories and lookups show labelled records
+with the actual sorting, filtering and action controls retained. Each named gallery screenshot also checks
+horizontal viewport boundaries (including modal edges), so screenshots remain useful for visual review.
+Review both projects' gallery after a UI change: login/recovery, dashboard, sidebar and task menu, user/profile
+dialogs, all lookups, institution wizard, approval and priority pages, reporting, exception routes and legacy
+template demonstrations. The screenshot mask is deliberately neutral and still hides entered passwords.

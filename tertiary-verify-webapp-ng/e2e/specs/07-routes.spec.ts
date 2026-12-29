@@ -6,7 +6,7 @@ test('unauthenticated browser redirects to login',async({page,api})=>{
   await expect(page.getByRole('button',{name:'SIGN IN'})).toBeVisible();
   expect(api.calls.filter(c=>c.endpoint==='user/find_all_user_details' && c.method==='GET')).toHaveLength(0);
 });
-for (const [route, heading] of [['error','Error Occured'],['access','Access Denied']]) {
+for (const [route, heading] of [['error','Error Occurred'],['access','Access Denied']]) {
   test(route+' screen can return to login',async({page})=>{
     await open(page,route);
     await expect(page.getByRole('heading',{name:heading})).toBeVisible();

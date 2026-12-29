@@ -154,7 +154,7 @@
     </ng-template>
 
     <p-table #dt1 [value]="addressList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-        styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['addressLine1','addressLine2']"
+        styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['addressLine1','addressLine2']"
         responsiveLayout="scroll">
         <ng-template pTemplate="caption">
             <div class="flex justify-content-between flex-column sm:flex-row">
@@ -222,39 +222,39 @@
         </ng-template>
         <ng-template pTemplate="body" let-data>
             <tr>
-                <td style="min-width: 12rem;">
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">
                     {{data.addressLine1}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">
                     {{data.addressLine2}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">
                     {{data.addressLine3}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">
                     {{data.addressLine4}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">
                     {{data.code}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">
                     {{data.examinationNumber}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">
                     {{data.province}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">
                     {{data.city}}
-                </td>
+                </div></td>
 
-                <td class="text-center" style="min-width: 10rem;">
+                <td class="text-center" style="min-width: 10rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
 
                     <button type="button" pButton pRipple icon="pi pi-database" [disabled]="updateLoading" aria-label="Edit address" (click)="updateAddressData(data)"
                         style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
 
                     <button type="button" pButton pRipple icon="pi pi-trash" [disabled]="updateLoading" aria-label="Delete address" (click)="deleteAddress($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
-                </td>
+                </div></td>
             </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">

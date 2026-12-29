@@ -21,7 +21,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   isRTL = false; //true or false (side bar)
 
-  inputStyle = "filled"; //outlined or filled
+  inputStyle = "outlined"; //outlined or filled
 
   ripple = true;
 

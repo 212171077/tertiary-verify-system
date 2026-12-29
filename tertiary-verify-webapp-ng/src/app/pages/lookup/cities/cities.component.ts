@@ -108,7 +108,7 @@ export class CitiesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "City saved successful",
+            detail: "City saved successfully",
           });
           this.clearData();
           this.loadData();

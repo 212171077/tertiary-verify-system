@@ -1,9 +1,9 @@
 <div class="col-12">
-    <div class="card card-w-title flex flex-wrap">
+    <div class="card card-w-title tv-wizard">
 
         <div class="col-12 md:col-12 h-full">
-            <h5>Manage Institution</h5>
-            <nav class="flex flex-wrap gap-2 mt-5" aria-label="Institution registration steps"><a *ngFor="let item of routeItems; let i = index" [routerLink]="item.routerLink" queryParamsHandling="preserve" routerLinkActive="p-button" class="p-button-outlined px-3 py-2">{{i + 1}}. {{item.label}}</a></nav>
+            <span class="tv-eyebrow">REGISTRATION &amp; ACCREDITATION</span><h5>Manage Institution</h5>
+            <nav class="tv-stepper" aria-label="Institution registration steps"><a *ngFor="let item of routeItems; let i = index" [routerLink]="item.routerLink" queryParamsHandling="preserve" routerLinkActive="p-button" ariaCurrentWhenActive="step" class="p-button-outlined tv-step" [attr.aria-label]="(i + 1) + '. ' + item.label"><span class="tv-step-number" aria-hidden="true">{{i + 1}}</span><span>{{item.label}}</span></a></nav>
         </div>
 
         <div class="col-12 md:col-12 mt-5 md:mt-0">

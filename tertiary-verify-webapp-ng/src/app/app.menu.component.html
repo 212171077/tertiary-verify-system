@@ -22,10 +22,10 @@
 <div class="layout-menu-container" (click)="onMenuClick($event)">
     <div class="menu-scroll-content">
         <div class="layout-profile" *ngIf="app.inlineUser && !appMain.isHorizontal()">
-                <a class="layout-profile-button" (click)="appMain.onProfileClick($event)">
-                    <img src="{{userDetails.imageUrl}}" alt="roma-layout" class="profile-image">
+                <a class="layout-profile-button" href="#/pages/profile" (click)="appMain.onProfileClick($event); $event.preventDefault()" [attr.aria-expanded]="appMain.inlineUserMenuActive">
+                    <img [src]="userDetails?.imageUrl || 'assets/images/profile.png'" (error)="$any($event.target).src='assets/images/profile.png'" alt="Profile photo" class="profile-image">
                     <div class="layout-profile-userinfo">
-                        <span class="layout-profile-name">{{userDetails.name}} {{userDetails.surname}} <i style="font-size: 1rem" class="pi pi-fw pi-user-edit"></i></span>
+                        <span class="tv-profile-caption">Signed in as</span><span class="layout-profile-name">{{userDetails.name}} {{userDetails.surname}} <i style="font-size: 1rem" class="pi pi-fw pi-user-edit"></i></span>
                     </div>
                 </a>
                 <ul [@inline]="!appMain.isSlim() ? appMain.inlineUserMenuActive ? 'visibleAnimated' : 'hiddenAnimated' : appMain.inlineUserMenuActive ? 'visible' : 'hidden'" class="layout-profile-menu">
