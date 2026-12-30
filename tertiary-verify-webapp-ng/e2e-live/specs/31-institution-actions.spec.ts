@@ -1,3 +1,4 @@
+import { largeUploadPng } from '../../e2e/fixtures/large-upload';
 import { test, expect, open, select, confirm, db, sql, screenshot, loginApi, getApi, postApi } from '../fixtures/test';
 import {refreshInstitutionRow, verifyInstitutionRemoved} from '../../e2e/fixtures/institution-directory';
 import { APIRequestContext, Page } from '@playwright/test';
@@ -144,11 +145,14 @@ test('institution image upload persists actual normalized bytes after reload',as
   const inst=await fixture(request,admin,info.project.name+'-image');
   await signIn('admin');await openStep(page,'institution-details',inst.uuid);
   await expect(page.locator('#institutionName')).toHaveValue(inst.name);
-  // Known-valid generated 2x2 PNG; no real photos enter the fixture.
-  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkj2piYGBgYmBgYGBgAAAKuwDvDaX+TAAAAABJRU5ErkJggg==','base64');
+  const png=await largeUploadPng(page);
+  expect(png.length).toBeGreaterThan(1024*1024);
   const response=page.waitForResponse(r=>r.url().endsWith('/update_institution_image')&&r.request().method()==='POST');
   await page.locator('#fileInput').setInputFiles({name:'campus.png',mimeType:'image/png',buffer:png});
-  expect((await response).status()).toBe(200);
+  const uploaded=await response;
+  expect(uploaded.status()).toBe(200);
+  expect(uploaded.request().postDataJSON().contentType).toBe('image/jpeg');
+  expect(Buffer.byteLength(uploaded.request().postData()!)).toBeLessThan(300*1024);
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
   await page.reload();
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);

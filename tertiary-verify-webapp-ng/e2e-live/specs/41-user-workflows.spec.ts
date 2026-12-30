@@ -1,3 +1,4 @@
+import { largeUploadPng } from '../../e2e/fixtures/large-upload';
 import { test, expect, open, db, sql, email, loginApi, postApi, getApi, screenshot } from '../fixtures/test';
 
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII=','base64');
@@ -80,14 +81,24 @@ test('profile image validates actual uploads and persists normalized DB bytes on
   const wrongImage=await postApi(request,'user/update_profile_image',session.token,
       {image:Buffer.from('not an image').toString('base64'),contentType:'image/png'});
   expect(wrongImage.status()).toBe(400);
+  const truncated=await request.post('/api/tertiary_verify/user/update_profile_image',{
+    headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'},data:'{"image":"truncated'
+  });
+  expect(truncated.status()).toBe(400);
+  expect(await truncated.json()).toMatchObject({success:false,message:'The image upload was incomplete or invalid. Please try again.'});
   const oversized=await postApi(request,'user/update_profile_image',session.token,
       {image:Buffer.alloc(5*1024*1024+1).toString('base64'),contentType:'image/png'});
   expect(oversized.status()).toBe(400);
   expect((await getApi(request,'user/find_user_details_by_id/'+session.id,session.token)).imageUrl).toBe(initial.imageUrl);
+  const large=await largeUploadPng(page);
+  expect(large.length).toBeGreaterThan(1024*1024);
+  expect(large.length).toBeLessThan(5*1024*1024);
   const response=page.waitForResponse(r=>r.url().endsWith('/user/update_profile_image')&&r.request().method()==='POST');
-  await file.setInputFiles({name:'pixel.png',mimeType:'image/png',buffer:pixel});
+  await file.setInputFiles({name:'large.png',mimeType:'image/png',buffer:large});
   const uploaded=await response;
   expect(uploaded.status()).toBe(200);
+  expect(uploaded.request().postDataJSON().contentType).toBe('image/jpeg');
+  expect(Buffer.byteLength(uploaded.request().postData()!)).toBeLessThan(300*1024);
   const payload=await uploaded.json();
   expect(payload.data).toMatch(/^data:image\/jpeg;base64,/);
   const avatar=page.getByRole('img',{name:'Profile image'});

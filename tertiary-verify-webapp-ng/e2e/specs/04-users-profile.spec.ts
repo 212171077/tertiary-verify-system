@@ -1,3 +1,4 @@
+import { largeUploadPng } from '../fixtures/large-upload';
 import { setRole } from '../fixtures/role-select';
 import { test, expect, open, screenshot } from '../fixtures/test';
 import { Role } from '../fixtures/data';
@@ -125,6 +126,37 @@ test('profile image rejects unsupported types and accepts a PNG',async({page,sig
   expect(Math.abs(box!.width-box!.height)).toBeLessThanOrEqual(1);
   const camera=await page.locator('.profile-image-upload').boundingBox();
   expect(camera!.width).toBeGreaterThanOrEqual(36);
+});
+
+test('large profile image is resized before transport and interrupted JSON is retryable',async({page,signIn,api})=>{
+  await signIn('USER');
+  await open(page,'pages/profile');
+  const input=page.locator('#profileImageInput');
+  const avatar=page.getByAltText('Profile image');
+  const original=await avatar.getAttribute('src');
+  const large=await largeUploadPng(page);
+  expect(large.length).toBeGreaterThan(1024*1024);
+  expect(large.length).toBeLessThan(5*1024*1024);
+  api.errors.set('user/update_profile_image',{status:400,body:{message:'JSON conversion problem: Unexpected end-of-input in VALUE_STRING'}});
+  await input.setInputFiles({name:'large.png',mimeType:'image/png',buffer:large});
+  await expect(page.getByText('The image upload was incomplete. Please try again.')).toBeVisible();
+  await expect(avatar).toHaveAttribute('src',original!);
+  await expect(input).toBeEnabled();
+  api.errors.set('user/update_profile_image',{status:413,body:{message:'Request Entity Too Large'}});
+  await input.setInputFiles({name:'large.png',mimeType:'image/png',buffer:large});
+  await expect(page.getByText('The image upload is too large for the server. Please try a smaller image.')).toBeVisible();
+  await expect(input).toBeEnabled();
+  api.errors.delete('user/update_profile_image');
+  await input.setInputFiles({name:'large.png',mimeType:'image/png',buffer:large});
+  await expect(page.getByText('Your profile image has been updated.')).toBeVisible();
+  const uploads=api.calls.filter(c=>c.endpoint==='user/update_profile_image');
+  expect(uploads).toHaveLength(3);
+  for(const upload of uploads){
+    expect(upload.body.contentType).toBe('image/jpeg');
+    expect(Buffer.byteLength(JSON.stringify(upload.body))).toBeLessThan(300*1024);
+  }
+  await expect(avatar).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
+  await expect.poll(()=>avatar.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([512,384]);
 });
 
 test('administrator creates a user and confirms removal',async({page,signIn,api})=>{

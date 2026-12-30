@@ -1,3 +1,4 @@
+import { imageUploadErrorMessage, prepareImageUpload } from 'src/app/utilities/image-upload';
 import { institutionImageSource } from 'src/app/utilities/institution-image';
 import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef } from "@angular/core";
@@ -487,7 +488,7 @@ export class InstitutionDetailsComponent {
       { queryParams: { uuid: this.manageInstDetails.uuid } });
   }
 
-  onFileSelected(event: Event) {
+  async onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
@@ -499,31 +500,31 @@ export class InstitutionDetailsComponent {
     }
     const institutionId = this.manageInstDetails.id;
     this.uploadingImage = true;
-    const reader = new FileReader();
-    reader.onerror = () => {
+    let prepared;
+    try {
+      prepared = await prepareImageUpload(file);
+    } catch {
       this.uploadingImage = false;
-      this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed", detail: "The image could not be read."});
-    };
-    reader.onload = () => {
-      if (this.manageInstDetails?.id !== institutionId) { this.uploadingImage = false; return; }
-      const image = String(reader.result).split(",", 2)[1];
-      this.tertiaryVerifyService.tertiaryGenericPost(
-        {institutionId, image, contentType: file.type},
-        this.sessionService.getLoginObject().token, "update_institution_image"
-      ).subscribe({
-        next: () => {
-          this.uploadingImage = false;
-          this.refreshInstitution();
-          this.messageService.add({key: "tst", severity: "success", summary: "Success", detail: "Image uploaded successfully"});
-        },
-        error: error => {
-          this.uploadingImage = false;
-          this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed",
-            detail: error?.error?.message || "The image could not be uploaded."});
-        }
-      });
-    };
-    reader.readAsDataURL(file);
+      this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed",
+        detail: "The image could not be read or compressed. Please choose another image."});
+      return;
+    }
+    if (this.manageInstDetails?.id !== institutionId) { this.uploadingImage = false; return; }
+    this.tertiaryVerifyService.tertiaryGenericPost(
+      {institutionId, image: prepared.image, contentType: prepared.contentType},
+      this.sessionService.getLoginObject().token, "update_institution_image"
+    ).subscribe({
+      next: () => {
+        this.uploadingImage = false;
+        this.refreshInstitution();
+        this.messageService.add({key: "tst", severity: "success", summary: "Success", detail: "Image uploaded successfully"});
+      },
+      error: error => {
+        this.uploadingImage = false;
+        this.messageService.add({key: "tst", severity: "error", summary: "Image upload failed",
+          detail: imageUploadErrorMessage(error, "The image could not be uploaded.")});
+      }
+    });
   }
 
   refreshInstitution(callback?: () => void) {

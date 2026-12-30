@@ -1,3 +1,4 @@
+import { imageUploadErrorMessage, prepareImageUpload } from 'src/app/utilities/image-upload';
 import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, ViewChild } from "@angular/core";
 import { MessageService } from "primeng/api";
@@ -174,12 +175,12 @@ export class ProfileComponent {
       );
   }
 
-  onProfileImageChange(event: Event) {
+  async onProfileImageChange(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
 
-    if (!file) {
+    if (!file || this.uploadingImage) {
       return;
     }
 
@@ -194,44 +195,30 @@ export class ProfileComponent {
     }
 
     this.uploadingImage = true;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        this.uploadingImage = false;
-        this.showErrorViaToast("The selected image could not be read.");
-        return;
-      }
-
-      const imageData = reader.result;
-      const image = imageData.substring(imageData.indexOf(",") + 1);
-      this.tertiaryVerifyService
-        .updateProfileImage(image, file.type, this.loginDetails.token)
-        .subscribe(
-          (response: any) => {
-            const uploadedImage =
-              typeof response?.data === "string" ? response.data : imageData;
-            this.userDetails = {
-              ...this.userDetails,
-              imageUrl: uploadedImage,
-            };
-            this.sessionService.setUserDetailsObject(this.userDetails);
-            this.uploadingImage = false;
-            this.showSuccessViaToast("Your profile image has been updated.");
-          },
-          (error) => {
-            console.error("Error updating profile image:", error);
-            this.uploadingImage = false;
-            this.showErrorViaToast(
-              error?.error?.message || this.serviceUnavailableMssg
-            );
-          }
-        );
-    };
-    reader.onerror = () => {
+    let prepared;
+    try {
+      prepared = await prepareImageUpload(file);
+    } catch {
       this.uploadingImage = false;
-      this.showErrorViaToast("The selected image could not be read.");
-    };
-    reader.readAsDataURL(file);
+      this.showErrorViaToast("The selected image could not be read or compressed. Please choose another image.");
+      return;
+    }
+
+    this.tertiaryVerifyService
+      .updateProfileImage(prepared.image, prepared.contentType, this.loginDetails.token)
+      .subscribe({
+        next: (response: any) => {
+          const uploadedImage = typeof response?.data === "string" ? response.data : prepared.dataUrl;
+          this.userDetails = { ...this.userDetails, imageUrl: uploadedImage };
+          this.sessionService.setUserDetailsObject(this.userDetails);
+          this.uploadingImage = false;
+          this.showSuccessViaToast("Your profile image has been updated.");
+        },
+        error: (error) => {
+          this.uploadingImage = false;
+          this.showErrorViaToast(imageUploadErrorMessage(error, this.serviceUnavailableMssg));
+        }
+      });
   }
 
   updateUserDetails() {
