@@ -46,3 +46,12 @@ Desktop/mobile regressions reproduce a still-visible App Config save followed by
 delete, repeated and changed validation errors, dismissal and subsequent saves.
 The live lookup CRUD suite checks a single delete toast and removal of prior
 success feedback alongside persisted deletion.
+
+### Single card headings
+
+All 13 lookup routes use one editor heading (Add / Edit) and one directory
+heading; no redundant nested panel titles. The same rule removes the duplicate
+user editor, role dialog, institution creation dialog and priority review
+headings, while retaining distinct profile sections and wizard step labels.
+Desktop/mobile checks cover the exact heading, card heading counts, editor mode
+changes, dialog content and the existing CRUD/approval workflows.

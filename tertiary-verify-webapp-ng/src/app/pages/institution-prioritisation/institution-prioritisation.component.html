@@ -16,13 +16,7 @@
             <h4>{{title}}</h4>
             <div class="tv-alert" [class.tv-alert-info]="isPrioritise" [class.tv-alert-warning]="!isPrioritise"><i class="pi pi-info-circle" aria-hidden="true"></i><div><strong>Review priority change</strong><p>{{message}}</p></div></div>
 
-            <p-panel header="" [toggleable]="false">
-                <ng-template pTemplate="header">
-                    <div class="flex align-items-center text-primary">
-                        <span class="pi pi-check-square mr-2"></span>
-                        <span class="font-bold text-lg">Institution Details</span>
-                    </div>
-                </ng-template>
+            <div class="tv-priority-details">
 
                 <div class="grid">
                     <div class="col-12">
@@ -47,7 +41,7 @@
                     </div>
                 </div>
 
-                <ng-template pTemplate="footer">
+                <div class="tv-editor-actions">
                     <span class="button-container">
                         <p-button styleClass="p-button-lg p-button-success p-button-raised" label="APPROVE" ariaLabel="APPROVE"
                             icon="pi pi-save" (click)="approveInstPrioritisation($event)"
@@ -57,8 +51,9 @@
                             icon="pi pi-save" (click)="rejectInstPrioritisation($event)"
                             class="p-button-success mr-2 mb-2"></p-button>
                     </span>
-                </ng-template>
+                </div>
 
-            </p-panel>
+            </div>
         </div>
     </div>
+</div>

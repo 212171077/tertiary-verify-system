@@ -792,3 +792,12 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 .tv-shell .tv-course-choice > label,.tv-shell .tv-form-section-label { display:block; font-size:.88rem; font-weight:650; line-height:1.35; margin:0 0 6px; color:var(--tv-text); }
 .tv-shell .tv-course-choice p-autocomplete { width:100%; }
 .tv-shell .tv-readonly-section .tv-detail-grid:not(.tv-detail-grid-wide) > .tv-detail-item:last-child:nth-child(odd) { grid-column:1/-1; }
+
+/* One heading per editor card; no nested panel chrome. */
+.tv-shell .tv-editor-actions { margin-top: 4px; }
+.tv-shell .tv-dialog-content { padding: 0; }
+/* Fluid content-lookup forms must not turn compact actions into stacked bars. */
+.tv-shell .p-fluid .tv-editor-actions.button-container > button { width:auto; min-width:100px; }
+@media (max-width: 767px) {
+    .tv-shell .p-fluid .tv-editor-actions.button-container > button { flex:1 1 0; }
+}

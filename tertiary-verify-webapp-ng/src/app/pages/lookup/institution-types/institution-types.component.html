@@ -4,40 +4,33 @@
     <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
-            <h4>Type of Institutions</h4>
-            <p-panel header="" [toggleable]="false">
-                <ng-template pTemplate="header">
-                    <div class="flex align-items-center text-primary">
-                        <span class="pi pi-book mr-2" style="font-size: 2rem"></span>
-                        <span class="font-bold text-lg">Enter Institutions Type</span>
-                    </div>
-                </ng-template>
-                <div class="p-fluid">
-                    <div class="p-formgrid grid col-12">
+            <h4>{{ updateRequest?.id ? "Edit" : "Add" }} institution type</h4>
+            <div class="p-fluid">
+                <div class="p-formgrid grid col-12">
 
-                        <div class="field col-6">
-                            <label>Description</label>
-                            <input [(ngModel)]="updateRequest.description" [formControl]="descControl" pInputText
-                                type="text" />
-                            <div *ngIf="descControl.invalid && descControl.touched" class="text-danger">
-                                <small *ngIf="descControl.errors?.required" class="error-message">
-                                    Please enter description.
-                                </small>
-                            </div>
-
+                    <div class="field col-6">
+                        <label>Description</label>
+                        <input [(ngModel)]="updateRequest.description" [formControl]="descControl" pInputText
+                            type="text" />
+                        <div *ngIf="descControl.invalid && descControl.touched" class="text-danger">
+                            <small *ngIf="descControl.errors?.required" class="error-message">
+                                Please enter description.
+                            </small>
                         </div>
+
                     </div>
                 </div>
-                <ng-template pTemplate="footer">
-                    <span class="button-container">
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
-                            icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
-                            [disabled]="descControl.invalid"></button>
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
-                            icon="pi pi-times" (click)="clearData()" class="p-button-outlined mr-2 mb-2"></button>
-                    </span>
-                </ng-template>
-            </p-panel>
+            </div>
+            <div class="tv-editor-actions">
+                <span class="button-container">
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
+                        icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
+                        [disabled]="descControl.invalid"></button>
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
+                        icon="pi pi-times" (click)="clearData()" class="p-button-outlined mr-2 mb-2"></button>
+                </span>
+            </div>
+
         </div>
     </div>
 </div>
@@ -45,7 +38,7 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h4>List of Institution Types</h4>
+            <h4>Type of Institutions</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
                 styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['description']"
                 responsiveLayout="scroll">
@@ -81,7 +74,7 @@
 
                         <th style="width: 8rem">
                             <div class="flex justify-content-between align-items-center">
-                                
+
                             </div>
                         </th>
                     </tr>

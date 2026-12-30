@@ -6,7 +6,8 @@ test('register institution and reload the list with saved data', async ({ page, 
   await open(page, 'pages/institution-registration');
   await expect(page.getByText('Test College Alpha', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ADD INSTITUTION' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog',{name:'Add Institution'});
+  await expect(dialog.locator('.p-panel-header')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
   await dropdown(page, '#institutionType', 'Test College');
   await dialog.locator('#institutionName').fill('Test New College');
@@ -78,6 +79,7 @@ for (const action of ['prioritise', 'deprioritise']) {
     await open(page, 'pages/institution-prioritisation?uuid=test-institution&task-id=42&action=' + action);
     const title = action === 'prioritise' ? 'Prioritise Institution' : 'De-prioritise Institution';
     await expect(page.getByRole('heading',{name:title})).toBeVisible();
+    await expect(page.getByText('Institution Details',{exact:true})).toHaveCount(1);
     await page.getByRole('button',{name: 'APPROVE', exact:true}).click();
     await confirm(page);
     await expect(page.getByText('REPORTED INSTITUTIONS', { exact: true })).toBeVisible();

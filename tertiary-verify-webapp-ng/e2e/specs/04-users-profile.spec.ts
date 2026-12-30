@@ -5,6 +5,9 @@ test('user list, filtering, and role editor', async ({page, signIn, api}, info) 
   await signIn();
   await open(page,'pages/users');
   await expect(page.getByRole('heading',{name:'User Management'})).toBeVisible();
+  const editorHeading=page.getByRole('heading',{name:'Add user',exact:true});
+  await expect(editorHeading).toBeVisible();
+  await expect(editorHeading.locator('..').getByRole('heading')).toHaveCount(1);
   const row = page.locator('p-table tbody tr').filter({hasText:'Sample'});
   await expect(row).toBeVisible();
   await page.getByPlaceholder('Search Keyword').fill('not-a-user');
@@ -13,6 +16,7 @@ test('user list, filtering, and role editor', async ({page, signIn, api}, info) 
   await row.locator('button:has(.pi-search-plus)').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.p-panel-header')).toHaveCount(0);
   await dialog.locator('.p-picklist-source-list-container .p-listbox-option').filter({hasText:'INV'}).click();
   await dialog.getByRole('button',{name:'Move to Target',exact:true}).click();
   await expect(dialog.locator('.p-picklist-target-list-container .p-listbox-option').filter({hasText:'INV'})).toBeVisible();

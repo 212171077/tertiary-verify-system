@@ -11,6 +11,14 @@ for (const item of cases) {
     await signIn();
     await open(page,'pages/lookup/'+item.route);
     const form=page.locator('#mainForm');
+    const editorTitle=item.kind==='news'?'news item':item.kind;
+    const editorCard=form.locator('..');
+    await expect(editorCard.getByRole('heading')).toHaveText('Add '+editorTitle);
+    const actions=form.locator('.tv-editor-actions > button');
+    await expect(actions).toHaveCount(2);
+    const boxes=await actions.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().toJSON()));
+    expect(Math.abs(boxes[0].top-boxes[1].top)).toBeLessThanOrEqual(2);
+    expect(boxes[0].right).toBeLessThan(boxes[1].left);
     const submit=form.getByRole('button',{name:'Submit'});
     const row=page.locator('tbody tr').filter({hasText:item.code});
     await expect(submit).toBeDisabled();
@@ -38,10 +46,12 @@ for (const item of cases) {
     if(item.kind!=='faculty') expect(create).toMatchObject({title:'Synthetic title',active:false,imageUrl:'profile.png'});
     if(item.kind==='event') expect(create).toMatchObject({dateAndTime:'2027-02-02 12:30:00',location:'Synthetic venue'});
     await row.getByRole('button',{name:'Edit'}).click();
+    await expect(editorCard.getByRole('heading')).toHaveText('Edit '+editorTitle);
     await expect(form.getByLabel('Code',{exact:true})).toHaveValue(item.code);
     if(item.kind!=='faculty') await expect(form.getByLabel('Image reference')).toHaveValue('profile.png');
     await form.getByLabel(item.key,{exact:true}).fill('Discarded edit');
     await form.getByRole('button',{name:'Cancel'}).click();
+    await expect(editorCard.getByRole('heading')).toHaveText('Add '+editorTitle);
     await expect(form.getByLabel('Code',{exact:true})).toHaveValue('');
     await expect(row.getByText('Discarded edit',{exact:true})).toHaveCount(0);
     await expect(row.getByText(item.kind==='faculty'?'Synthetic description':'Synthetic title',{exact:true})).toBeVisible();

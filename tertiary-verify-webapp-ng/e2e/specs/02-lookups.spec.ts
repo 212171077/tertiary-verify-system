@@ -1,11 +1,20 @@
 import { lookupSpec } from '../fixtures/data';
 import { test, expect, open, confirm, screenshot } from '../fixtures/test';
 
+const editorName = (route:string) => ({'app-config':'application configuration','cities':'city','courses':'course','course-levels':'course level','course-types':'course type','events':'event','faculties':'faculty','genders':'gender','institution-types':'institution type','news':'news item','provinces':'province','reject-reasons':'reject reason','titles':'title'}[route]);
+
 for (const spec of lookupSpec) {
   test(spec.heading + ' list and filter', async ({ page, signIn }) => {
     await signIn();
     await open(page, 'pages/lookup/' + spec.route);
-    await expect(page.getByRole('heading', { name: spec.heading, exact: true })).toBeVisible();
+    const listHeading=page.getByRole('heading', { name: spec.heading, exact: true });
+    const editorHeading=page.getByRole('heading', { name: 'Add '+editorName(spec.route), exact:true });
+    await expect(listHeading).toBeVisible();
+    await expect(editorHeading).toBeVisible();
+    const card=editorHeading.locator('..');
+    await expect(card.getByRole('heading')).toHaveCount(1);
+    await expect(card.locator('.p-panel-header')).toHaveCount(0);
+    await expect(listHeading.locator('..').getByRole('heading')).toHaveCount(1);
     await expect(page.locator('p-toast')).toHaveCount(1);
     const row = page.locator('p-table tbody tr').filter({ hasText: Object.values(spec.fields)[0] });
     await expect(row).toBeVisible();
@@ -36,12 +45,14 @@ for (const spec of lookupSpec) {
     await expect(row).toBeVisible();
     expect(api.calls.some(c => c.endpoint === 'lookups/save_' + spec.save && c.method === 'POST')).toBe(true);
     await row.locator('button:has(.pi-database)').click();
+    await expect(form.getByRole('heading',{name:'Edit '+editorName(spec.route),exact:true})).toBeVisible();
     const updated = values[0] + ' Edit';
     await fields.first().fill(updated);
     await submit.click();
     if (spec.route === 'titles') await screenshot(page, 'lookup-title', info);
     row = rows.filter({ hasText: updated });
     await expect(row).toBeVisible();
+    await expect(form.getByRole('heading',{name:'Add '+editorName(spec.route),exact:true})).toBeVisible();
     await row.locator('button:has(.pi-trash)').click();
     await page.locator('.p-confirmpopup:visible').last().getByRole('button', { name: 'No' }).click();
     await expect(row).toBeVisible();

@@ -4,54 +4,46 @@
     <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
-            <h4>Application Configurations</h4>
+            <h4>{{ updateRequest?.id ? "Edit" : "Add" }} application configuration</h4>
+            <div class="p-fluid">
+                <div class="p-formgrid grid col-12">
 
-            <p-panel header="" [toggleable]="false">
-                <ng-template pTemplate="header">
-                    <div class="flex align-items-center text-primary">
-                        <span class="pi pi-book mr-2" style="font-size: 2rem"></span>
-                        <span class="font-bold text-lg">Enter Application Configuration</span>
-                    </div>
-                </ng-template>
-                <div class="p-fluid">
-                    <div class="p-formgrid grid col-12">
-
-                        <div class="field col-6">
-                            <label>Code</label>
-                            <input [(ngModel)]="updateRequest.code" [formControl]="codeControl" pInputText
-                                type="text" />
-                            <div *ngIf="codeControl.invalid && codeControl.touched" class="text-danger">
-                                <small *ngIf="codeControl.errors?.required" class="error-message">
-                                    Please enter code.
-                                </small>
-                            </div>
+                    <div class="field col-6">
+                        <label>Code</label>
+                        <input [(ngModel)]="updateRequest.code" [formControl]="codeControl" pInputText
+                            type="text" />
+                        <div *ngIf="codeControl.invalid && codeControl.touched" class="text-danger">
+                            <small *ngIf="codeControl.errors?.required" class="error-message">
+                                Please enter code.
+                            </small>
                         </div>
+                    </div>
 
-                        <div class="field col-6">
-                            <label>Value</label>
-                            <input [(ngModel)]="updateRequest.value" [formControl]="valueControl" pInputText
-                                type="text" />
-                            <div *ngIf="valueControl.invalid && valueControl.touched" class="text-danger">
-                                <small *ngIf="valueControl.errors?.required" class="error-message">
-                                    Please enter value.
-                                </small>
-                            </div>
-
+                    <div class="field col-6">
+                        <label>Value</label>
+                        <input [(ngModel)]="updateRequest.value" [formControl]="valueControl" pInputText
+                            type="text" />
+                        <div *ngIf="valueControl.invalid && valueControl.touched" class="text-danger">
+                            <small *ngIf="valueControl.errors?.required" class="error-message">
+                                Please enter value.
+                            </small>
                         </div>
 
                     </div>
+
                 </div>
+            </div>
 
-                <ng-template pTemplate="footer">
-                    <span class="button-container">
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
-                            icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
-                            [disabled]="valueControl.invalid || codeControl.invalid"></button>
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
-                            icon="pi pi-times" (click)="clearData()" class="p-button-outlined mr-2 mb-2"></button>
-                    </span>
-                </ng-template>
-            </p-panel>
+            <div class="tv-editor-actions">
+                <span class="button-container">
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
+                        icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
+                        [disabled]="valueControl.invalid || codeControl.invalid"></button>
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
+                        icon="pi pi-times" (click)="clearData()" class="p-button-outlined mr-2 mb-2"></button>
+                </span>
+            </div>
+
 
         </div>
     </div>
@@ -60,7 +52,7 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h4>List of Application Configurations</h4>
+            <h4>Application Configurations</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
                 styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['code','value']"
                 responsiveLayout="scroll">
