@@ -36,3 +36,13 @@ template demonstrations. The screenshot mask is deliberately neutral and still h
 - Registration and campus/course workflows use a compact wizard, consistent field spacing, responsive data cards and retained sorting and pointer actions; lookup forms have the same control dimensions and outlined secondary actions.
 - The additional screen-polish spec checks error/recovery messages, support-link contrast, form geometry after dialog entry transitions, read-only data semantics and the previously blank legacy DataView grid/list.
 - Review the named desktop and mobile screenshots for each production route and reachable template demo; sample demo content is not live system status. Verify the user/role, institution and reporting workflows against the isolated backend as well.
+
+### Latest-action notification policy
+
+All screen-scoped PrimeNG message providers share the latest-notification service.
+A newer result replaces the previous toast, even when its text or severity differs.
+Repeated messages renew feedback instead of stacking or permanently suppressing it.
+Desktop/mobile regressions reproduce a still-visible App Config save followed by
+delete, repeated and changed validation errors, dismissal and subsequent saves.
+The live lookup CRUD suite checks a single delete toast and removal of prior
+success feedback alongside persisted deletion.

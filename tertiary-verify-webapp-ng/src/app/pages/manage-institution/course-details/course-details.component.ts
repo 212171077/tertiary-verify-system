@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
@@ -11,7 +12,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: "app-course-details",
   templateUrl: "./course-details.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class CourseDetailsComponent {
   loadingCourses: boolean;

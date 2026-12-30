@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -11,7 +12,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: "app-provinces",
   templateUrl: "./provinces.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class ProvincesComponent {
   descControl = new FormControl("", [Validators.required]);

@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -12,7 +13,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
   selector: "app-confirm-institution-details",
   templateUrl: "./confirm-institution-details.component.html",
   styleUrls: ["../../../../assets/demo/badges.scss"],
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class ConfirmInstitutionDetailsComponent {
   loginResponse: LoginResponse;

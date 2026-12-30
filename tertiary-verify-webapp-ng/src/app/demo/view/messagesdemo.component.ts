@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {Component} from '@angular/core';
 import {ToastMessageOptions, MessageService} from 'primeng/api';
 
@@ -13,7 +14,7 @@ import {ToastMessageOptions, MessageService} from 'primeng/api';
             z-index:99999;
         }
     `],
-    providers: [MessageService]
+    providers: [latestNotificationProvider]
 })
 export class MessagesDemoComponent {
 

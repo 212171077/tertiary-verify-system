@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component } from "@angular/core";
 import { TertiaryVerifyService } from "../service/tertiary-verify.service";
 import { SessionService } from "../service/session.service";
@@ -12,7 +13,7 @@ import { ConfirmationService, MessageService } from "primeng/api";
     standalone: false,
   selector: "app-login",
   templateUrl: "./app.login.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class AppLoginComponent {
   displayForm: string = "login";

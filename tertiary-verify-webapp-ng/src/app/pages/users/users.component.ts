@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {
   ChangeDetectorRef,
   Component,
@@ -18,7 +19,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: "app-users",
   templateUrl: "./users.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class UsersComponent {
   loading: boolean = true;

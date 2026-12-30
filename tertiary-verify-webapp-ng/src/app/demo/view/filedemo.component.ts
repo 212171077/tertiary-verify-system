@@ -1,10 +1,11 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {Component} from '@angular/core';
 import {MessageService} from 'primeng/api';
 
 @Component({
     standalone: false,
     templateUrl: './filedemo.component.html',
-    providers: [MessageService]
+    providers: [latestNotificationProvider]
 })
 export class FileDemoComponent {
 

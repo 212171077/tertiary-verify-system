@@ -56,6 +56,11 @@ for(const spec of editors) {
     // Confirm a real soft-delete from the loaded table.
     await row.locator('button:has(.pi-trash)').click();
     await confirm(page);
+    const toasts=page.locator('.p-toast-message');
+    await expect(toasts.filter({hasText:'The record has been deleted.'})).toBeVisible();
+    await expect(toasts).toHaveCount(1, {timeout:500});
+    await expect(success).toHaveCount(0);
+    if(spec.route==='app-config') await screenshot(page,'single-live-delete-notification',info);
     await expect(row).toHaveCount(0);
     await expect.poll(()=>db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(revised)+" AND deleted=1")).toBe('1');
   });

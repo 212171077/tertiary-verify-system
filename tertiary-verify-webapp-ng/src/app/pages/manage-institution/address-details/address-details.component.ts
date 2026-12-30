@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -14,7 +15,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: "app-address-details",
   templateUrl: "./address-details.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class AddressDetailsComponent implements OnInit {
   userDetails: UserDetails;

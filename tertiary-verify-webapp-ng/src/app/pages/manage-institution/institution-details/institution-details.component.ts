@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, Validators } from "@angular/forms";
@@ -26,7 +27,7 @@ function validLinkOrEmpty(control: FormControl) {
     standalone: false,
   selector: "app-institution-details",
   templateUrl: "./institution-details.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class InstitutionDetailsComponent {
   optionItems: MenuItem[];

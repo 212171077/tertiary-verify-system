@@ -62,6 +62,10 @@ for (const item of cases) {
     expect(api.calls.filter(c=>c.endpoint.startsWith('lookups/delete_'+item.kind+'/'))).toHaveLength(0);
     await row.getByRole('button',{name:'Delete'}).click();
     await confirm(page);
+    const toasts=page.locator('.p-toast-message');
+    await expect(toasts.filter({hasText:'deleted successfully.'})).toBeVisible();
+    await expect(toasts).toHaveCount(1,{timeout:500});
+    await expect(toasts).not.toContainText('saved successfully');
     await expect(row).toHaveCount(0);
     expect(api.calls.filter(c=>c.endpoint.startsWith('lookups/delete_'+item.kind+'/'))).toHaveLength(1);
   });
@@ -103,10 +107,14 @@ test('faculty table supports sorting, paging, empty results and recovery from AP
   await row.getByRole('button',{name:'Delete'}).click();
   await confirm(page);
   await expect(page.getByText('Delete unavailable')).toBeVisible();
+  await expect(page.locator('.p-toast-message')).toHaveCount(1,{timeout:500});
   await expect(page.locator('.p-confirmpopup:visible')).toHaveCount(0);
   await expect(row).toBeVisible();
   api.errors.delete('lookups/delete_faculty/'+id);
   await row.getByRole('button',{name:'Delete'}).click();
   await confirm(page);
+  await expect(page.locator('.p-toast-message').filter({hasText:'Faculty deleted successfully.'})).toBeVisible();
+  await expect(page.locator('.p-toast-message')).toHaveCount(1,{timeout:500});
+  await expect(page.locator('.p-toast-message')).not.toContainText('Delete unavailable');
   await expect(row).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, OnInit, ViewChild, ChangeDetectorRef, ElementRef } from '@angular/core';
 import { Customer, Representative } from '../domain/customer';
 import { CustomerService } from '../service/customerservice';
@@ -9,7 +10,7 @@ import { MessageService, ConfirmationService } from 'primeng/api'
 @Component({
     standalone: false,
     templateUrl: './tabledemo.component.html',
-    providers: [MessageService, ConfirmationService],
+    providers: [latestNotificationProvider, ConfirmationService],
     styleUrls: ['../../../assets/demo/badges.scss'],
     styles: [`
         :host ::ng-deep  .p-frozen-column {

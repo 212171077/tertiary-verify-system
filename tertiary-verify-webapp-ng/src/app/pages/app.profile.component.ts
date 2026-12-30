@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, ViewChild } from "@angular/core";
 import { MessageService } from "primeng/api";
 import { UserDetails } from "../model/UserDetails";
@@ -10,7 +11,7 @@ import { TertiaryVerifyService } from "../service/tertiary-verify.service";
     standalone: false,
   selector: "app-profile",
   templateUrl: "./app.profile.component.html",
-  providers: [MessageService],
+  providers: [latestNotificationProvider],
 })
 export class ProfileComponent {
   @ViewChild("profileNameInput") profileNameField?: ElementRef<HTMLInputElement>;

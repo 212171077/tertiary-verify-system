@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {Component, OnInit} from '@angular/core';
 import {Product} from '../demo/domain/product';
 import {ProductService} from '../demo/service/productservice';
@@ -7,7 +8,7 @@ import {Table} from 'primeng/table';
 @Component({
     standalone: false,
     templateUrl: './app.crud.component.html',
-    providers: [MessageService, ConfirmationService],
+    providers: [latestNotificationProvider, ConfirmationService],
     styleUrls: ['../../assets/demo/badges.scss']
 })
 export class AppCrudComponent implements OnInit {

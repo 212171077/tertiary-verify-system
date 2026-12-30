@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -12,7 +13,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
   selector: "app-institution-registration",
   templateUrl: "./institution-registration.component.html",
   styleUrls: ["../../../assets/demo/badges.scss"],
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class InstitutionRegistrationComponent {
   loading: boolean = true;

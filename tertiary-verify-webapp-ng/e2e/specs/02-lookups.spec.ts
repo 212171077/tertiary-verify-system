@@ -49,6 +49,10 @@ for (const spec of lookupSpec) {
     // Cancellation must preserve the row and allow the next confirmation without reloading.
     await row.locator('button:has(.pi-trash)').click();
     await confirm(page);
+    const toasts = page.locator('.p-toast-message');
+    await expect(toasts.filter({hasText:'The record has been deleted.'})).toBeVisible();
+    await expect(toasts).toHaveCount(1, {timeout:500});
+    await expect(toasts).not.toContainText('saved successfully');
     await expect(row).toHaveCount(0);
     expect(api.calls.filter(c => c.endpoint.startsWith('lookups/delete_' + spec.del + '/'))).toHaveLength(1);
   });
@@ -89,7 +93,7 @@ test('Titles save and edit show one notification, with later feedback still avai
   await expect(toasts).toContainText('Title saved successfully');
 });
 
-test('Titles repeated errors do not stack or hide a distinct warning', async ({page, signIn, api}) => {
+test('Titles repeated and distinct errors replace the previous notification', async ({page, signIn, api}) => {
   await signIn();
   await open(page, 'pages/lookup/titles');
   const form = page.locator('#mainForm');
@@ -107,5 +111,32 @@ test('Titles repeated errors do not stack or hide a distinct warning', async ({p
   api.errors.set('lookups/save_title', {status:400,body:{message:'Code already exists'}});
   await submit.click();
   await expect(toasts.filter({hasText:'Code already exists'})).toHaveCount(1);
-  await expect(toasts.filter({hasText:'Title already exists'})).toHaveCount(1);
+  await expect(toasts).toHaveCount(1, {timeout: 500});
+  await expect(toasts.filter({hasText:'Title already exists'})).toHaveCount(0);
+});
+
+test('Application configurations delete replaces the still-visible save notification', async ({page, signIn, api}, info) => {
+  await signIn();
+  await open(page, 'pages/lookup/app-config');
+  const form = page.locator('#mainForm');
+  const toasts = page.locator('.p-toast-message');
+  const fields = form.locator('input[pinputtext]');
+  await fields.nth(0).fill('TOAST');
+  await fields.nth(1).fill('Notification check');
+  await form.getByRole('button', {name:'Submit'}).click();
+  const row = page.locator('p-table tbody tr').filter({hasText:'TOAST'});
+  await expect(row).toBeVisible();
+  await expect(toasts).toHaveCount(1);
+  await expect(toasts).toContainText('App config saved successfully');
+  await row.locator('button:has(.pi-trash)').click();
+  await expect(toasts).toContainText('App config saved successfully');
+  await confirm(page);
+  await expect(toasts.filter({hasText:'The record has been deleted.'})).toBeVisible();
+  await expect(toasts).toHaveCount(1, {timeout:500});
+  await expect(toasts).not.toContainText('App config saved successfully');
+  await expect(row).toHaveCount(0);
+  expect(api.calls.filter(c=>c.endpoint.startsWith('lookups/delete_app_config/'))).toHaveLength(1);
+  await screenshot(page, 'single-delete-notification', info);
+  await toasts.locator('.p-toast-close-button').click();
+  await expect(toasts).toHaveCount(0);
 });

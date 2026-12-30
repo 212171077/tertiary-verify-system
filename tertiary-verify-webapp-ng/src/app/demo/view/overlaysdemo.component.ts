@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {Component, OnInit} from '@angular/core';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {Product} from '../domain/product';
@@ -6,7 +7,7 @@ import {ProductService} from '../service/productservice';
 @Component({
     standalone: false,
     templateUrl: './overlaysdemo.component.html',
-    providers: [ConfirmationService, MessageService]
+    providers: [ConfirmationService, latestNotificationProvider]
 })
 export class OverlaysDemoComponent implements OnInit {
 

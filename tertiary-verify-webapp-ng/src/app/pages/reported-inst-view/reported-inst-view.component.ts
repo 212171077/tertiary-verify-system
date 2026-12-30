@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, Input, ViewChild } from "@angular/core";
 import { Router } from "@angular/router";
 import { ConfirmationService, MessageService, SelectItem } from "primeng/api";
@@ -10,7 +11,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: 'app-reported-inst-view',
   templateUrl: './reported-inst-view.component.html',
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class ReportedInstViewComponent {
   @Input() configs: any;
