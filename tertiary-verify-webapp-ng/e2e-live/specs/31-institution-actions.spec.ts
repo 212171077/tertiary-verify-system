@@ -86,7 +86,13 @@ test('real UI campus edits, multi-campus course assignment, relationship guard a
   expect(db('SELECT COUNT(*) FROM inst_course_address WHERE institution_course_id='+institutionCourse+' AND address_id IN ('+main+','+second+')')).toBe('2');
   const courseRow=row(page,'Test Computing');
   await courseRow.locator('button:has(.pi-map-marker)').click();
-  await expect(page.locator('.p-popover:visible').getByText('22 Other Campus',{exact:true})).toBeVisible();
+  const popup=page.locator('.p-popover:visible');
+  await expect(popup.getByText('22 Other Campus',{exact:true})).toBeVisible();
+  await expect(popup.getByRole('heading',{name:'Course campuses'})).toBeVisible();
+  const dimensions=await popup.locator('.p-datatable-table-container').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client+1);
+  if(info.project.name==='desktop') await expect(popup.locator('tbody .tv-cell-label').first()).toBeHidden();
+  else await expect(popup.locator('tbody .tv-cell-label').first()).toBeVisible();
   await screenshot(page,'linked-campuses',info);
   await page.keyboard.press('Escape');
 
@@ -146,6 +152,11 @@ test('institution image upload persists actual normalized bytes after reload',as
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
   await page.reload();
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
+  const photo=await page.getByAltText('Institution image').evaluate(el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);return {width:r.width,height:r.height,radius:parseFloat(style.borderTopLeftRadius),fit:style.objectFit};});
+  expect(Math.abs(photo.width-photo.height)).toBeLessThanOrEqual(1);
+  expect(photo.radius).toBeGreaterThanOrEqual(8);
+  expect(photo.radius).toBeLessThan(photo.width/2);
+  expect(photo.fit).toBe('contain');
   const details=await getApi(request,'find_institution_by_uuid/'+inst.uuid,admin.token);
   expect(details.image).toMatch(/^data:image\/jpeg;base64,/);
   const imageRef=db('SELECT image FROM institution WHERE id='+inst.id);

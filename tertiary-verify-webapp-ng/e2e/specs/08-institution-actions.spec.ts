@@ -117,6 +117,12 @@ test('institution image validates file type and persists new image after reload'
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkj2piYGBgYmBgYGBgAAAKuwDvDaX+TAAAAABJRU5ErkJggg==','base64');
   await page.locator('#fileInput').setInputFiles({name:'institution.png',mimeType:'image/png',buffer:png});
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/png;base64,/);
+  const photo=await page.getByAltText('Institution image').evaluate(el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);return {width:r.width,height:r.height,radius:parseFloat(style.borderTopLeftRadius),fit:style.objectFit};});
+  expect(Math.abs(photo.width-photo.height)).toBeLessThanOrEqual(1);
+  expect(photo.radius).toBeGreaterThanOrEqual(8);
+  expect(photo.radius).toBeLessThan(photo.width/2);
+  expect(photo.fit).toBe('contain');
+  await expect(page.getByAltText('Profile photo')).toHaveCSS('border-radius','50%');
   expect(api.calls.find(c=>c.endpoint==='update_institution_image')?.body).toMatchObject({institutionId:100,contentType:'image/png',image:png.toString('base64')});
   await page.reload();
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/png;base64,/);
@@ -138,3 +144,41 @@ test('registration discard requires confirmation and opens a clean form',async({
   await expect(registration.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
   expect(api.calls.filter(c=>c.endpoint==='register_institution')).toHaveLength(0);
 });
+
+for (const screen of [
+  {name:'course editor',route:'pages/manage-institution/courses-details?uuid=test-institution',role:'ADMIN'},
+  {name:'institution confirmation',route:'pages/manage-institution/confirm-details?uuid=test-institution',role:'ADMIN'},
+  {name:'supervisor approval',route:'pages/pending-approval-view?uuid=test-institution',role:'SPVS'}
+] as const) {
+  test('course campuses popover fits '+screen.name+' and retains all address data',async({page,signIn,api},info)=>{
+    const first={...address,id:10,addressLine1:'10 Test Road',addressLine2:'Main Campus',addressLine3:'',addressLine4:'',examinationNumber:'EX-001'};
+    const second={...address,id:11,addressLine1:'22 Second Campus',addressLine2:'Long campus building name with many words',addressLine3:'',addressLine4:'',examinationNumber:''};
+    api.institutions[0].addressList=[second,first];
+    api.courses[0].addressList=[second,first];
+    if(screen.role==='SPVS') api.institutions[0].status='PENDING-APPROVAL';
+    await signIn(screen.role); await open(page,screen.route);
+    const trigger=page.getByRole('button',{name:'View course campuses'});
+    await trigger.click();
+    const popup=page.locator('.p-popover:visible');
+    await expect(popup.getByText('22 Second Campus',{exact:true})).toBeVisible();
+    await expect(popup.getByText('EX-001',{exact:true})).toBeVisible();
+    const table=popup.locator('.p-datatable-table-container');
+    const labels=popup.locator('tbody .tv-cell-label');
+    if(info.project.name==='desktop') await expect(labels.first()).toBeHidden();
+    else await expect(labels.first()).toBeVisible();
+    const sizes=await table.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
+    expect(sizes.scroll,'Campus table must not require horizontal scrolling').toBeLessThanOrEqual(sizes.client+1);
+    const bounds=await popup.evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,width:innerWidth}));
+    expect(bounds.left).toBeGreaterThanOrEqual(-1);
+    expect(bounds.right).toBeLessThanOrEqual(bounds.width+1);
+    await expect(popup.locator('tbody tr')).toHaveCount(2);
+    await expect(popup.locator('tbody tr').first().locator('td[data-tv-label="City"] .tv-cell-value')).toHaveText('Test City');
+    await expect(popup.locator('tbody tr').first().locator('td[data-tv-label="Province"] .tv-cell-value')).toHaveText('Test Province');
+    await popup.getByRole('columnheader',{name:/Address Line 1/}).click();
+    await expect(popup.locator('tbody tr').first().locator('td[data-tv-label="Address Line 1"] .tv-cell-value')).toHaveText('10 Test Road');
+    await expect(popup.getByRole('heading',{name:'Course campuses',exact:true})).toBeVisible();
+    await screenshot(page,'course-campuses-'+screen.name.replaceAll(' ','-'),info);
+    await popup.getByRole('button',{name:'Close course campuses'}).click();
+    await expect(popup).toHaveCount(0);
+  });
+}

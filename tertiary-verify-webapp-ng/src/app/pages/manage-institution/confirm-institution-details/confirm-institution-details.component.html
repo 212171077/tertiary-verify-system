@@ -158,9 +158,13 @@
                                     aria-label="View course campuses" (click)="op2.toggle($event)" style="margin-inline-end: 0.30rem;"
                                     class="p-button-info mr-2 mb-2"></button>
 
-                                <p-popover #op2 [style]="{width: 'min(1200px, calc(100vw - 2rem))', overflowX: 'auto'}">
+                                <p-popover #op2 styleClass="tv-campus-popover" ariaLabel="Course campuses" [style]="{width: 'min(1200px, calc(100vw - 24px))'}">
                                     <ng-template #content>
-                                        <p-table styleClass="tv-record-table" [value]="data.addressList" [paginator]="true" [rows]="5"
+                                <div class="tv-campus-popover-heading">
+                                    <h4>Course campuses</h4>
+                                    <button type="button" pButton icon="pi pi-times" class="p-button-text" aria-label="Close course campuses" (click)="op2.hide()"></button>
+                                </div>
+                                        <p-table styleClass="tv-campus-table" [value]="data.addressList || []" [paginator]="(data.addressList?.length || 0) > 5" [rows]="5"
                                             responsiveLayout="scroll">
                                             <ng-template pTemplate="header">
                         <tr>
@@ -214,17 +218,20 @@
 
                     <ng-template pTemplate="body" let-addr>
                         <tr>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ addr.addressLine1 }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ addr.addressLine2 }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ addr.addressLine3 }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ addr.addressLine4 }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ addr.code }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ addr.examinationNumber }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ addr.province }}</div></td>
-                            <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ addr.city }}</div></td>
+                            <td role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ addr.addressLine1 || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Address Line 2" [class.tv-campus-empty]="!addr.addressLine2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ addr.addressLine2 || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Address Line 3" [class.tv-campus-empty]="!addr.addressLine3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ addr.addressLine3 || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Address Line 4" [class.tv-campus-empty]="!addr.addressLine4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ addr.addressLine4 || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ addr.code || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Examination Number" [class.tv-campus-empty]="!addr.examinationNumber"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ addr.examinationNumber || "—" }}</div></td>
+                            <td role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ addr.province || "—" }}</div></td>
+                            <td role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ addr.city || "—" }}</div></td>
                         </tr>
                     </ng-template>
-                </p-table>
+                <ng-template pTemplate="emptymessage">
+                                        <tr><td colspan="8">No campuses linked to this course.</td></tr>
+                                    </ng-template>
+                                </p-table>
                 </ng-template>
                 </p-popover>
                 </div></td>

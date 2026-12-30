@@ -55,3 +55,13 @@ user editor, role dialog, institution creation dialog and priority review
 headings, while retaining distinct profile sections and wizard step labels.
 Desktop/mobile checks cover the exact heading, card heading counts, editor mode
 changes, dialog content and the existing CRUD/approval workflows.
+
+### Course-campus overlay and institution logo
+
+The course editor, institution confirmation and supervisor approval use a
+body-mounted campus popover with standalone desktop table / small-screen
+record-card styling. Tests verify all address values, no horizontal overflow,
+desktop label suppression, mobile labels, sorting and accessible close.
+Institution thumbnails remain square with rounded corners and contain the whole
+image; resizing and image selection do not change the circular user avatar.
+The live suite retains multi-campus persistence and image normalization checks.

@@ -1,15 +1,4 @@
 <p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
-<style>
-    .profile-image {
-        border: 4px solid #ccc;
-        /* Add a border with 2px width and color #ccc */
-        border-radius: 50%;
-        box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-        width: 100px;
-        height: 100px;
-        object-fit: cover;
-    }
-</style>
 <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 <div class="flex align-items-center text-primary">
     <span class="pi pi-building mr-2"></span>
@@ -70,7 +59,7 @@
     <div class="p-fluid">
 
         <div class="tv-institution-image">
-            <img [src]="manageInstDetails.image || 'assets/images/profile.png'" (error)="$any($event.target).src='assets/images/profile.png'" alt="Institution image" class="profile-image">
+            <img [src]="manageInstDetails.image || 'assets/images/profile.png'" (error)="$any($event.target).src='assets/images/profile.png'" alt="Institution image" class="tv-institution-thumbnail">
             <div><strong>Institution image</strong><p>Upload the institution logo or a representative photo.</p>
                 <div class="upload-container">
                     <input type="file" (change)="onFileSelected($event)" id="fileInput" accept="image/jpeg,image/png,image/gif" [disabled]="uploadingImage" />

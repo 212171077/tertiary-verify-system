@@ -712,7 +712,8 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 .tv-section-spaced { display:block; margin-top:16px; }
 .tv-shell .tv-detail-grid .role-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; margin:0 5px 3px 0; background:var(--tv-primary-soft); color:var(--tv-primary); border:1px solid #cfe3d5; font-size:.8rem; }
 .tv-institution-image { display:flex; align-items:center; gap:16px; margin:0 0 18px; padding:12px 15px; background:var(--tv-bg); border:1px solid var(--tv-border); border-radius:12px; }
-.tv-institution-image .profile-image { width:70px; height:70px; flex:0 0 70px; border:1px solid var(--tv-border); object-fit:cover; box-shadow:none; }
+.tv-institution-image .tv-institution-thumbnail { width:96px; height:96px; flex:0 0 96px; border:1px solid var(--tv-border); border-radius:12px; background:white; object-fit:contain; box-shadow:none; }
+@media (max-width: 640px) { .tv-institution-image .tv-institution-thumbnail { width:76px; height:76px; flex-basis:76px; } }
 .tv-institution-image strong { font-size:.9rem; }
 .tv-institution-image p { margin:3px 0 10px; color:var(--tv-muted); font-size:.8rem; }
 .tv-institution-image .upload-container { margin:0; }
@@ -800,4 +801,70 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 .tv-shell .p-fluid .tv-editor-actions.button-container > button { width:auto; min-width:100px; }
 @media (max-width: 767px) {
     .tv-shell .p-fluid .tv-editor-actions.button-container > button { flex:1 1 0; }
+}
+
+/* PrimeNG appends these read-only overlays to document.body, outside .tv-shell.
+ * Apply the same visual system directly to the campus popover. */
+body .tv-campus-popover {
+    max-width: calc(100vw - 24px);
+    color: var(--tv-text);
+    border: 1px solid var(--tv-border);
+    border-radius: var(--tv-radius-lg);
+    box-shadow: var(--tv-overlay-shadow);
+    background: var(--tv-surface);
+}
+body .tv-campus-popover .p-popover-content {
+    padding: 14px;
+    max-height: min(65vh, 520px);
+    overflow-y: auto;
+}
+.tv-campus-popover-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.tv-campus-popover-heading h4 { margin: 0; font-size: 1.06rem; color: var(--tv-text); }
+.tv-campus-popover-heading > button { width: 36px; height: 36px; flex: 0 0 36px; }
+.tv-campus-table { border: 1px solid var(--tv-border); border-radius: 9px; max-width: 100%; }
+.tv-campus-table .p-datatable-table-container { max-width: 100%; }
+.tv-campus-table .p-datatable-table { width: 100%; min-width: 0; table-layout: fixed; }
+.tv-campus-table .p-datatable-thead > tr > th {
+    color: var(--tv-text); background: #f3f8f4; font-size: .8rem; font-weight: 700;
+    padding: 10px 8px; white-space: normal; overflow-wrap: anywhere; border-color: var(--tv-border);
+}
+.tv-campus-table .p-datatable-tbody > tr > td {
+    min-width: 0; padding: 10px 8px; color: var(--tv-text); font-size: .88rem;
+    white-space: normal; overflow-wrap: anywhere; border-color: var(--tv-border);
+}
+.tv-campus-table .tv-cell-label { display: none; }
+.tv-campus-table .tv-cell-value { min-width: 0; overflow-wrap: anywhere; }
+.tv-campus-table .p-paginator { flex-wrap: wrap; padding: 6px; }
+@media (max-width: 1023px) {
+    body .tv-campus-popover .p-popover-content { padding: 10px; }
+    .tv-campus-table .p-datatable-table { display: block; }
+    .tv-campus-table .p-datatable-thead { display: block; width: 100%; }
+    .tv-campus-table .p-datatable-thead > tr { display: flex; flex-wrap: wrap; position: relative; }
+    .tv-campus-table .p-datatable-thead > tr > th {
+        flex: 1 1 45%; min-width: 0; padding: 8px 6px; font-size: .75rem;
+    }
+    .tv-campus-table .p-datatable-thead > tr > th:not(:has(p-sorticon)):not(:has(p-columnfilter)) {
+        position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0;
+    }
+    .tv-campus-table .p-datatable-tbody { display: block; padding: 8px; background: #f4f7f5; }
+    .tv-campus-table .p-datatable-tbody > tr {
+        display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--tv-border);
+        border-radius: 9px; background: white; padding: 5px 10px; margin-bottom: 8px;
+    }
+    .tv-campus-table .p-datatable-tbody > tr:last-child { margin-bottom: 0; }
+    .tv-campus-table .p-datatable-tbody > tr > td {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 9px;
+        width: 100%; padding: 7px 0; border-bottom: 1px solid #edf1ed;
+    }
+    .tv-campus-table .p-datatable-tbody > tr > td:last-child { border-bottom: 0; }
+    .tv-campus-table .p-datatable-tbody > tr > td.tv-campus-empty { display: none; }
+    .tv-campus-table .p-datatable-tbody > tr > td[colspan] { display: block; text-align: center; }
+    .tv-campus-table .tv-cell-label { display: block; flex: 0 0 42%; font-size: .75rem; color: var(--tv-muted); font-weight: 650; }
+    .tv-campus-table .tv-cell-value { flex: 1 1 auto; text-align: right; }
 }
