@@ -1,56 +1,48 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <app-lookup-menu></app-lookup-menu>
 <div class="grid" id="mainForm" >
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
-            <h4>Reject Reasons</h4>
-            <p-panel header="" [toggleable]="false">
-                <ng-template pTemplate="header">
-                    <div class="flex align-items-center text-primary">
-                        <span class="pi pi-book mr-2" style="font-size: 2rem"></span>
-                        <span class="font-bold text-lg">Enter Reject Reason Details</span>
+            <h4>{{ updateRequest?.id ? "Edit" : "Add" }} reject reason</h4>
+            <div class="p-fluid">
+                <div class="p-formgrid grid col-12">
+
+                    <div class="field col-6">
+                        <label>Description</label>
+                        <input [(ngModel)]="updateRequest.description" [formControl]="descControl" pInputText
+                            type="text" />
+                        <div *ngIf="descControl.invalid && descControl.touched" class="text-danger">
+                            <small *ngIf="descControl.errors?.required" class="error-message">
+                                Please enter description.
+                            </small>
+                        </div>
+
                     </div>
-                </ng-template>
-                <div class="p-fluid">
-                    <div class="p-formgrid grid col-12">
 
-                        <div class="field col-6">
-                            <label>Description</label>
-                            <input [(ngModel)]="updateRequest.description" [formControl]="descControl" pInputText
-                                type="text" />
-                            <div *ngIf="descControl.invalid && descControl.touched" class="text-danger">
-                                <small *ngIf="descControl.errors?.required" class="error-message">
-                                    Please enter description.
-                                </small>
-                            </div>
-
+                    <div class="field col-6">
+                        <label>Detail Info</label>
+                        <input [(ngModel)]="updateRequest.detailInfo" [formControl]="detailInfoControl" pInputText
+                            type="text" />
+                        <div *ngIf="detailInfoControl.invalid && detailInfoControl.touched" class="text-danger">
+                            <small *ngIf="detailInfoControl.errors?.required" class="error-message">
+                                Please enter code.
+                            </small>
                         </div>
 
-                        <div class="field col-6">
-                            <label>Detail Info</label>
-                            <input [(ngModel)]="updateRequest.detailInfo" [formControl]="detailInfoControl" pInputText
-                                type="text" />
-                            <div *ngIf="detailInfoControl.invalid && detailInfoControl.touched" class="text-danger">
-                                <small *ngIf="detailInfoControl.errors?.required" class="error-message">
-                                    Please enter code.
-                                </small>
-                            </div>
-
-                        </div>
                     </div>
                 </div>
-                <ng-template pTemplate="footer">
-                    <span class="button-container">
-                        <p-toast></p-toast>
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
-                            icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
-                            [disabled]="descControl.invalid || detailInfoControl.invalid "></button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
-                        <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
-                            icon="pi pi-times" (click)="clearData()" class="p-button-primary mr-2 mb-2"></button>
-                    </span>
-                </ng-template>
-            </p-panel>
+            </div>
+            <div class="tv-editor-actions">
+                <span class="button-container">
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Submit"
+                        icon="pi pi-save" (click)="saveData()" class="p-button-success mr-2 mb-2"
+                        [disabled]="descControl.invalid || detailInfoControl.invalid "></button>
+                    <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Clear"
+                        icon="pi pi-times" (click)="clearData()" class="p-button-outlined mr-2 mb-2"></button>
+                </span>
+            </div>
+
         </div>
     </div>
 </div>
@@ -58,9 +50,9 @@
 <div class="grid">
     <div class="col-12">
         <div class="card">
-            <h4>List of Reject Reasons</h4>
+            <h4>Reject Reasons</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['description']"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['description']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -99,35 +91,33 @@
 
                         <th style="width: 8rem">
                             <div class="flex justify-content-between align-items-center">
-                                
+
                             </div>
                         </th>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Description"><span class="tv-cell-label" aria-hidden="true">Description</span><div class="tv-cell-value">
                             {{data.description}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Detail Info"><span class="tv-cell-label" aria-hidden="true">Detail Info</span><div class="tv-cell-value">
                             {{data.detailInfo}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Created date"><span class="tv-cell-label" aria-hidden="true">Created date</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Last updated date"><span class="tv-cell-label" aria-hidden="true">Last updated date</span><div class="tv-cell-value">
                             {{data.lastUpdateDate | date: 'MM/dd/yyyy'}}
-                        </td>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
-                            <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
+                        <td class="text-center" style="min-width: 10rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
+                            <button type="button" pButton pRipple icon="pi pi-database" aria-label="Edit record" title="Edit record" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
 
-                            <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteData($event, data)"
+                            <button type="button" pButton pRipple icon="pi pi-trash" aria-label="Delete record" title="Delete record" (click)="deleteData($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

@@ -1,6 +1,9 @@
-import { Component, OnInit } from "@angular/core";
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Table } from "primeng/table";
 import { ConfirmationService, MessageService } from "primeng/api";
 import { DropDown } from "src/app/model/DropDown";
 import { MessageResponse } from "src/app/model/MessageResponse";
@@ -9,9 +12,10 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-address-details",
   templateUrl: "./address-details.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class AddressDetailsComponent implements OnInit {
   userDetails: UserDetails;
@@ -26,6 +30,7 @@ export class AddressDetailsComponent implements OnInit {
   cityList: any;
   provinceList: any;
   token: string;
+  @ViewChild("filter") filter?: ElementRef<HTMLInputElement>;
 
   /**
    * Residential Address Controllers/validators
@@ -49,7 +54,8 @@ export class AddressDetailsComponent implements OnInit {
     private tertiaryVerifyService: TertiaryVerifyService,
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
-    private router: Router
+    private router: Router,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
@@ -58,6 +64,11 @@ export class AddressDetailsComponent implements OnInit {
     
     this.loadCities();
     this.loadProvince();
+    this.ressAddressProvinceControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.ressAddressCityControl.value && !this.filteredCities.some(city => city.description === this.ressAddressCityControl.value)) {
+        this.ressAddressCityControl.reset("");
+      }
+    });
 
     this.userDetails = this.sessionService.getUserDetailsObject();
     //this.sameAsResAddress = "NO";
@@ -67,7 +78,8 @@ export class AddressDetailsComponent implements OnInit {
     ];
     this.sameAsResAddress = { name: "", value: 0 };
 
-    this.tertiaryVerifyService.manageInstDetails$.subscribe((data) => {
+    this.tertiaryVerifyService.manageInstDetails$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
+      if (!data?.id) { this.institutionDetails = null; return; }
       this.institutionDetails = data;
       this.clearAddressDetails();
       this.buildAddressList(this.institutionDetails.addressList);
@@ -114,6 +126,11 @@ export class AddressDetailsComponent implements OnInit {
       );
   }
 
+  get filteredCities() {
+    const province = this.ressAddressProvinceControl.value;
+    return (this.cityList || []).filter(city => province && city.province?.description === province);
+  }
+
   findSelectedOption(options: DropDown[]) {
     var selected;
     if (options != null && options.length > 0) {
@@ -155,13 +172,10 @@ export class AddressDetailsComponent implements OnInit {
     console.info("Discard Data...");
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want discard the changes?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
-        if (this.residentialAddress.id) {
-          this.addressList.push(this.residentialAddress);
-        }
         this.clearAddressDetails();
       },
       reject: () => {
@@ -194,73 +208,75 @@ export class AddressDetailsComponent implements OnInit {
   }
 
   saveAddress() {
+    if (!this.institutionDetails || this.updateLoading || this.ressAddressLine1Control.invalid
+        || this.ressAddressLine2Control.invalid || this.ressAddressPostalCodeControl.invalid
+        || this.ressAddressCityControl.invalid || this.ressAddressProvinceControl.invalid) return;
+    const request = {
+      ...this.residentialAddress,
+      addressLine1: this.ressAddressLine1Control.value,
+      addressLine2: this.ressAddressLine2Control.value,
+      code: this.ressAddressPostalCodeControl.value,
+      city: this.ressAddressCityControl.value,
+      province: this.ressAddressProvinceControl.value,
+    };
     this.updateLoading = true;
-    this.tertiaryVerifyService
-      .tertiaryGenericPost(
-        this.residentialAddress,
-        this.sessionService.getLoginObject().token,
-        "save_institution_address"
-      )
-      .subscribe(
-        (response) => {
-          this.updateLoading = false;
-          const messageResponse: MessageResponse = JSON.parse(
-            JSON.stringify(response)
-          ) as MessageResponse;
-          this.residentialAddress.id = messageResponse.data.addressId;
-          this.addressList.push(this.residentialAddress);
-          this.clearAddressDetails();
+    this.tertiaryVerifyService.tertiaryGenericPost(
+      request, this.token, "save_institution_address"
+    ).subscribe({
+      next: () => {
+        this.refreshInstitution();
+        this.showSuccessViaToast("Address successfully updated");
+      },
+      error: (error) => {
+        this.updateLoading = false;
+        this.showErrorViaToast(error?.error?.message || this.serviceUnavailableMssg);
+      }
+    });
+  }
 
-          this.messageService.add({
-            key: "tst",
-            severity: "info",
-            summary: "Success",
-            detail: "Address successfully updated",
-          });
-        },
-        (error) => {
-          console.error("Error: ", error);
-          this.updateLoading = false;
-          this.messageService.add({
-            key: "tst",
-            severity: "error",
-            summary: "Error",
-            detail:
-              "Sorry, our service is currently unavailable. Our team is working to fix the issue. Please try again later.",
-          });
-        }
-      );
+  refreshInstitution() {
+    this.tertiaryVerifyService.tertiaryGenericGet(this.token,
+      "find_institution_by_uuid/" + this.institutionDetails.uuid).subscribe({
+      next: response => {
+        this.updateLoading = false;
+        this.tertiaryVerifyService.setManageInstDetails(response);
+      },
+      error: () => {
+        this.updateLoading = false;
+        this.showErrorViaToast("Address saved or deleted, but the institution could not be refreshed. Reload the page.");
+      }
+    });
   }
 
   nextPage() {
-    this.router.navigate(["/pages/manage-institution/courses-details"]);
+    this.router.navigate(["/pages/manage-institution/courses-details"],
+      { queryParams: { uuid: this.institutionDetails.uuid } });
   }
 
   updateAddressData(data: any) {
-    this.residentialAddress = {
-      id: data.id,
-      institutionId: this.institutionDetails.id,
-      addressLine1: data.addressLine1,
-      addressLine2: data.addressLine2,
-      addressLine3: data.addressLine3,
-      addressLine4: data.addressLine4,
-      code: data.code,
-      examinationNumber: data.examinationNumber,
-      city: data.city,
-      province: data.province,
-    };
+    this.residentialAddress = { ...data };
+    this.ressAddressLine1Control.reset(data.addressLine1);
+    this.ressAddressLine2Control.reset(data.addressLine2);
+    this.ressAddressPostalCodeControl.reset(data.code);
+    this.ressAddressProvinceControl.reset(data.province);
+    this.ressAddressCityControl.reset(data.city);
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
 
-    this.removeAddressFromList(data);
+  clear(table: Table) {
+    table.clear();
+    if (this.filter) this.filter.nativeElement.value = "";
   }
 
   deleteAddress(event: Event, data: any) {
+    if (this.updateLoading) return;
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
       message:
         "Only address that are not linked to a course can be deleted. Are you sure that you want delete this address?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
+        this.updateLoading = true;
         this.tertiaryVerifyService
           .tertiaryGenericDelete(
             this.sessionService.getLoginObject().token,
@@ -277,9 +293,10 @@ export class AddressDetailsComponent implements OnInit {
                 summary: "Success",
                 detail: "Address successfully deleted",
               });
-              this.removeAddressFromList(data);
+              this.refreshInstitution();
             },
             (error) => {
+              this.updateLoading = false;
               console.error("Error: ", error);
               if (error.status == 422) {
                 this.messageService.add({
@@ -319,22 +336,19 @@ export class AddressDetailsComponent implements OnInit {
       province: null,
     };
 
-    this.ressAddressLine1Control = new FormControl("", [Validators.required]);
-    this.ressAddressLine2Control = new FormControl("", [Validators.required]);
-    this.ressAddressLine3Control = new FormControl("", [Validators.required]);
-    this.ressAddressexamCenterNumControl = new FormControl("", [Validators.required]);
-    this.ressAddressPostalCodeControl = new FormControl("", [
-      Validators.required,
-      Validators.pattern("\\d{4}"),
-    ]);
-    this.ressAddressCityControl = new FormControl("", [Validators.required]);
-    this.ressAddressProvinceControl = new FormControl("", [Validators.required]);
+    this.ressAddressLine1Control.reset("");
+    this.ressAddressLine2Control.reset("");
+    this.ressAddressLine3Control.reset("");
+    this.ressAddressexamCenterNumControl.reset("");
+    this.ressAddressPostalCodeControl.reset("");
+    this.ressAddressCityControl.reset("");
+    this.ressAddressProvinceControl.reset("");
   
   }
 
   buildAddressList(list: any) {
     this.addressList = [];
-    this.institutionDetails.addressList.forEach((addr) => {
+    (list || []).forEach((addr) => {
       const address = {
         id: addr.id,
         institutionId: this.institutionDetails.id,
@@ -344,8 +358,8 @@ export class AddressDetailsComponent implements OnInit {
         addressLine4: addr.addressLine4,
         code: addr.code,
         examinationNumber: addr.examinationNumber,
-        city: this.findSelectedOption(addr.cityList)?.option,
-        province: this.findSelectedOption(addr.provinceList)?.option,
+        city: this.findSelectedOption(addr.cityList)?.option ?? addr.city,
+        province: this.findSelectedOption(addr.provinceList)?.option ?? addr.province,
       };
 
       this.addressList.push(address);

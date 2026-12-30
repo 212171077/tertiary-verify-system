@@ -20,7 +20,8 @@ import org.hibernate.annotations.FetchMode;
     name = "task",
     indexes = {
       @Index(name = "user_deleted_idx", columnList = "user_id, deleted"),
-      @Index(name = "user_deleted_completed_idx", columnList = "user_id, deleted, completed")
+      @Index(name = "user_deleted_completed_idx", columnList = "user_id, deleted, completed"),
+      @Index(name = "task_class_idx", columnList = "class_id, class_name")
     })
 public class Task implements IDataEntity {
 
@@ -67,7 +68,7 @@ public class Task implements IDataEntity {
   private String className;
 
   @JsonIgnore
-  @Column(name = "class_id", unique = true, nullable = false)
+  @Column(name = "class_id", nullable = false)
   private Long classId;
 
   @JsonIgnore

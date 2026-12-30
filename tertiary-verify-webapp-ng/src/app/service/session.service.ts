@@ -1,21 +1,12 @@
 import { Injectable } from "@angular/core";
-import { LoginResponse } from "../model/LoginResponse";
 import jwt_decode, { JwtPayload } from "jwt-decode";
 import { Observable, Subject } from "rxjs";
-import { UserDetails } from "../model/UserDetails";
-import { InstitutionDetails } from "../model/InstitutionDetails";
 
-@Injectable({
-  providedIn: "root",
-})
+@Injectable({ providedIn: "root" })
 export class SessionService {
- 
-  private timer: any;
-  private tokenExpiredSubject: Subject<boolean> = new Subject<boolean>();
-
+  private timer: ReturnType<typeof setTimeout>;
+  private tokenExpiredSubject = new Subject<boolean>();
   private userDetailsSubject = new Subject<any>();
-
-  constructor() {}
 
   getUserDetailsChanges(): Observable<any> {
     return this.userDetailsSubject.asObservable();
@@ -24,88 +15,85 @@ export class SessionService {
   setLoginObject(loginObject: any): void {
     sessionStorage.setItem("loginObject", JSON.stringify(loginObject));
     this.startTokenExpiryTimer();
-    console.log("Done Setting Login Object");
   }
 
   getLoginObject(): any {
-    const loginObject = sessionStorage.getItem("loginObject");
-    var loginResponse: LoginResponse = JSON.parse(loginObject) as LoginResponse;
-    return loginObject ? loginResponse : null;
+    return this.readStorage("loginObject");
   }
 
   clearLoginObject(): void {
+    this.stopTokenExpiryTimer();
     sessionStorage.removeItem("loginObject");
+    this.tokenExpiredSubject.next(false);
   }
 
   setUserDetailsObject(userDetails: any): void {
     sessionStorage.setItem("userDetails", JSON.stringify(userDetails));
     this.userDetailsSubject.next(userDetails);
-    console.log("Done Setting User Details Object");
   }
 
   getUserDetailsObject(): any {
-    const userDetailsJson = sessionStorage.getItem("userDetails");
-    var userDetails: UserDetails = JSON.parse(userDetailsJson) as UserDetails;
-    return userDetailsJson ? userDetails : null;
+    return this.readStorage("userDetails");
   }
 
   clearUserDetailsObject(): void {
     sessionStorage.removeItem("userDetails");
   }
 
+  private readStorage(key: string): any {
+    try {
+      return JSON.parse(sessionStorage.getItem(key));
+    } catch {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+  }
+
   getTokenExpiredObservable(): Observable<boolean> {
     return this.tokenExpiredSubject.asObservable();
   }
 
-  private startTokenExpiryTimer(): boolean {
-    this.stopTokenExpiryTimer();
+  // Restore the warning timer on page reload as well as successful login/renewal.
+  restoreExpiryTimer(): void {
+    this.startTokenExpiryTimer();
+  }
 
-    const loginResponse = this.getLoginObject();
-    if (loginResponse != null) {
-      const decodedToken = jwt_decode<JwtPayload>(loginResponse.token);
-      const tokenExpirationDate = decodedToken.exp;
-      const currentTime = Math.floor(Date.now() / 1000);
-      const timeToExpiry = (tokenExpirationDate - currentTime) * 1000;
-
-      const oneMinuteInMillis = 1 * 60 * 1000; // 1 minute in milliseconds
-
-      if (timeToExpiry <= oneMinuteInMillis) {
-        return true;
-      }
-
-      this.timer = setTimeout(() => {
-        this.tokenExpiredSubject.next(true);
-      }, timeToExpiry - oneMinuteInMillis);
+  remainingSessionMs(): number {
+    const login = this.getLoginObject();
+    if (!login?.token) return 0;
+    try {
+      const expiration = jwt_decode<JwtPayload>(login.token).exp;
+      return Number.isFinite(expiration) ? Math.max(0, expiration * 1000 - Date.now()) : 0;
+    } catch {
+      return 0;
     }
+  }
 
-    return false;
+  private startTokenExpiryTimer(): void {
+    this.stopTokenExpiryTimer();
+    this.tokenExpiredSubject.next(false);
+    if (!this.getLoginObject()) return;
+    const remaining = this.remainingSessionMs();
+    if (remaining === 0) {
+      this.tokenExpiredSubject.next(true);
+    } else if (remaining <= 60_000) {
+      this.tokenExpiredSubject.next(true);
+    } else {
+      this.timer = setTimeout(() => this.tokenExpiredSubject.next(true), remaining - 60_000);
+    }
   }
 
   private stopTokenExpiryTimer(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-    }
+    clearTimeout(this.timer);
+    this.timer = undefined;
   }
 
   isTokenExpired(): boolean {
-    const loginResponse = this.getLoginObject();
-    if (!loginResponse || !loginResponse.token) {
-      return true;
-    }
-
-    const decodedToken = jwt_decode<JwtPayload>(loginResponse.token);
-    const tokenExpirationDate = decodedToken.exp;
-    const currentTime = Math.floor(Date.now() / 1000);
-
-    console.log("Token Expiration Date: ", tokenExpirationDate);
-    console.log("Current Time: ", currentTime);
-
-    return tokenExpirationDate < currentTime;
+    return this.remainingSessionMs() <= 0;
   }
 
   clearSessionData(): void {
-    sessionStorage.removeItem("userDetails");
-    sessionStorage.removeItem("loginObject");
+    this.clearUserDetailsObject();
+    this.clearLoginObject();
   }
-
 }

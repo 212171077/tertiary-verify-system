@@ -27,7 +27,7 @@ public class ScheduledTasks {
    * 2005 @Scheduled(cron = "0/20 * * * * ?")=Fires every 20 seconds
    * --------------------------------------------------------------------------------------------
    */
-  @Scheduled(cron = "0 0 12 * * ?")
+  @Scheduled(cron = "0 0 0 * * ?", zone = "Africa/Johannesburg")
   public void scheduleTaskWithCronExpression() {
     institutionService.updateExpiredInstitution();
   }

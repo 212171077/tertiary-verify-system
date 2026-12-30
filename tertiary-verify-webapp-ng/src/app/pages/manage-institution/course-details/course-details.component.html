@@ -1,11 +1,12 @@
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <style>
 
 </style>
 
 
-<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-briefcase mr-2"></span>
@@ -13,15 +14,15 @@
         </div>
     </ng-template>
 
-    <div class="col-12">
+    <div class="tv-course-edit">
         <div class="p-fluid">
             <div class="p-formgrid grid">
-                <div class="field col col-6">
-                    <div class="container">
+                <div class="field col-12 md:col-6">
+                    <div class="tv-course-choice">
                         <label for="courseList">Select course</label>
-                        <p-autoComplete id="courseList" class="col-6" style="width: 50%;" [(ngModel)]="selectedCourse"
+                        <p-autoComplete id="courseList" [style]="{width: '100%'}" [(ngModel)]="selectedCourse"
                             [suggestions]="filteredCourseList" (completeMethod)="filterCourse($event)"
-                            [forceSelection]="true" field="description" [dropdown]="true">
+                            [forceSelection]="true" optionLabel="description" [dropdown]="true">
                             <ng-template let-course pTemplate="item">
                                 <div class="course-card">
                                     <h6 class="course-title">{{ course.description }}</h6>
@@ -40,9 +41,9 @@
             </div>
 
 
-            <label>Please choose the address(es) where the course is available</label>
+            <label class="tv-form-section-label">Please choose the address(es) where the course is available</label>
             <p-table #dt1 [value]="addressList" dataKey="id" [rows]="5" [loading]="loadingAddress" [rowHover]="true"
-                [(selection)]="selectedAddresses" styleClass="p-datatable-gridlines" [paginator]="true"
+                [(selection)]="selectedAddresses" styleClass="p-datatable-gridlines tv-record-table" [paginator]="true"
                 responsiveLayout="scroll">
 
                 <ng-template pTemplate="header">
@@ -98,34 +99,16 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td>
-                            <p-tableCheckbox [value]="data"></p-tableCheckbox>
-                        </td>
+                        <td role="cell" data-tv-label="Select campus"><span class="tv-cell-label" aria-hidden="true">Select campus</span><div class="tv-cell-value"><p-tableCheckbox [value]="data"></p-tableCheckbox></div></td>
 
-                        <td style="min-width: 12rem;">
-                            {{data.addressLine1}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.addressLine2}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.addressLine3}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.addressLine4}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.code}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.examinationNumber}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.province}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.city}}
-                        </td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ data.addressLine1 }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ data.addressLine2 }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ data.addressLine3 }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ data.addressLine4 }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ data.code }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ data.examinationNumber }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ data.province }}</div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ data.city }}</div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
@@ -144,14 +127,13 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
+
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Save" icon="pi pi-save"
             [loading]="updateLoading" (click)="saveCourseDetails()" class="p-button-success mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
-                (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
+                [disabled]="updateLoading" (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event)" class="p-button-danger mr-2 mb-2"></button>
         </span>
@@ -159,7 +141,7 @@
 
 </p-panel>
 <br />
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-list mr-2"></span>
@@ -168,7 +150,7 @@
     </ng-template>
 
     <p-table #dt1 [value]="institutionCourseList" dataKey="id" [rows]="5" [loading]="loadingInstCourses"
-        [rowHover]="true" styleClass="p-datatable-gridlines" [paginator]="true" responsiveLayout="scroll">
+        [rowHover]="true" styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" responsiveLayout="scroll">
 
         <ng-template pTemplate="header">
             <tr>
@@ -190,34 +172,32 @@
 
                 <th style="width: 8rem">
                     <div class="flex justify-content-between align-items-center">
-                        
+
                     </div>
                 </th>
             </tr>
         </ng-template>
         <ng-template pTemplate="body" let-data>
             <tr>
-                <td style="min-width: 12rem;">
-                    {{data.description}}
-                </td>
-                <td style="min-width: 12rem;">
-                    {{data.courseType}}
-                </td>
-                <td style="min-width: 12rem;">
-                    {{data.courseLevel}}
-                </td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Course name"><span class="tv-cell-label" aria-hidden="true">Course name</span><div class="tv-cell-value">{{ data.description }}</div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Course type"><span class="tv-cell-label" aria-hidden="true">Course type</span><div class="tv-cell-value">{{ data.courseType }}</div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Course level"><span class="tv-cell-label" aria-hidden="true">Course level</span><div class="tv-cell-value">{{ data.courseLevel }}</div></td>
 
-                <td class="text-center" style="min-width: 10rem;">
-                    <p-toast></p-toast>
-                    <button type="button" pButton pRipple icon="pi pi-map-marker" (click)="op2.toggle($event)"
+                <td role="cell" class="text-center" data-tv-label="Actions" style="min-width: 10rem;"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
+
+                    <button type="button" pButton pRipple icon="pi pi-map-marker" aria-label="View course campuses" (click)="op2.toggle($event)"
                         style="margin-inline-end: 0.30rem;" class="p-button-info mr-2 mb-2"></button>
 
 
-                        <p-overlayPanel #op2 [showCloseIcon]="true" [style]="{width: '1200px'}">
-                            <ng-template pTemplate>
-                                <p-table [value]="data.addressList"  [paginator]="true" [rows]="5" responsiveLayout="scroll">
+                        <p-popover #op2 styleClass="tv-campus-popover" ariaLabel="Course campuses" [style]="{width: 'min(1200px, calc(100vw - 24px))'}">
+                            <ng-template #content>
+                                <div class="tv-campus-popover-heading">
+                                    <h4>Course campuses</h4>
+                                    <button type="button" pButton icon="pi pi-times" class="p-button-text" aria-label="Close course campuses" (click)="op2.hide()"></button>
+                                </div>
+                                <p-table styleClass="tv-campus-table" [value]="data.addressList || []" [paginator]="(data.addressList?.length || 0) > 5" [rows]="5" responsiveLayout="scroll">
                                     <ng-template pTemplate="header">
-                                        
+
                                         <tr>
                                             <th pSortableColumn="addressLine1">Address Line 1 <p-sortIcon field="addressLine1">
                                                 </p-sortIcon>
@@ -234,25 +214,25 @@
                                                     Address Line 3
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Address Line 4
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Postal Code
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Examination Number
                                                 </div>
                                             </th>
-                
+
                                             <th>
                                                 <div class="flex justify-content-between align-items-center">
                                                     Province
@@ -265,47 +245,33 @@
                                             </th>
                                         </tr>
                                     </ng-template>
-                                    
+
 
                                     <ng-template pTemplate="body" let-addr>
                                         <tr>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.addressLine1}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.addressLine2}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.addressLine3}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.addressLine4}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.code}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.examinationNumber}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.province}}
-                                            </td>
-                                            <td style="min-width: 12rem;">
-                                                {{addr.city}}
-                                            </td>
+                                            <td role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">{{ addr.addressLine1 || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Address Line 2" [class.tv-campus-empty]="!addr.addressLine2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">{{ addr.addressLine2 || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Address Line 3" [class.tv-campus-empty]="!addr.addressLine3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">{{ addr.addressLine3 || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Address Line 4" [class.tv-campus-empty]="!addr.addressLine4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">{{ addr.addressLine4 || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">{{ addr.code || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Examination Number" [class.tv-campus-empty]="!addr.examinationNumber"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">{{ addr.examinationNumber || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">{{ addr.province || "—" }}</div></td>
+                                            <td role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">{{ addr.city || "—" }}</div></td>
                                         </tr>
+                                    </ng-template>
+                                <ng-template pTemplate="emptymessage">
+                                        <tr><td colspan="8">No campuses linked to this course.</td></tr>
                                     </ng-template>
                                 </p-table>
                             </ng-template>
-                        </p-overlayPanel>
+                        </p-popover>
 
 
-                    <p-confirmPopup key="confirm2"></p-confirmPopup>
-                    <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteCourse($event, data)"
+                    <button type="button" pButton pRipple icon="pi pi-trash" [disabled]="updateLoading" aria-label="Delete institution course" (click)="deleteCourse($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
 
-                       
-                </td>
+
+                </div></td>
             </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">

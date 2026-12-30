@@ -15,6 +15,7 @@ import { TertiaryVerifyService } from "./service/tertiary-verify.service";
 import { MessageResponse } from "./model/MessageResponse";
 
 @Component({
+    standalone: false,
   selector: "app-menu",
   templateUrl: "./app.menu.component.html",
   animations: [

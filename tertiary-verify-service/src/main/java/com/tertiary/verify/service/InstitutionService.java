@@ -6,6 +6,7 @@ import com.tertiary.verify.data_model.model.entities.Role;
 import com.tertiary.verify.data_model.model.entities.User;
 import com.tertiary.verify.data_model.model.entities.enums.ApprovalStatusEnum;
 import com.tertiary.verify.data_model.model.entities.enums.ERole;
+import com.tertiary.verify.data_model.model.entities.enums.UsersStatusEnum;
 import com.tertiary.verify.data_model.model.entities.lookup.*;
 import com.tertiary.verify.data_model.model.repositories.*;
 import com.tertiary.verify.framework.AbstractService;
@@ -15,6 +16,9 @@ import com.tertiary.verify.service.lookup.InstitutionTypeService;
 import com.tertiary.verify.service.lookup.RejectReasonService;
 import com.tertiary.verify.utils.AppUtility;
 import java.util.*;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.Instant;
 import java.util.Date;
 import java.util.stream.Collectors;
 import javax.persistence.NonUniqueResultException;
@@ -26,7 +30,13 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
+import com.tertiary.verify.security.services.impl.UserDetailsImpl;
 
 @Service
 public class InstitutionService extends AbstractService {
@@ -46,6 +56,8 @@ public class InstitutionService extends AbstractService {
   @Autowired private RejectReasonService rejectReasonService;
 
   @Autowired private TertiaryVerifyService tertiaryVerifyService;
+  @Autowired private ImagesService imagesService;
+  private static final String INSTITUTION_IMAGE_PREFIX = "institution-image:";
 
   @CacheEvict(value = "institutions", allEntries = true)
   public void saveInstitution(Institution institution) {
@@ -58,35 +70,35 @@ public class InstitutionService extends AbstractService {
     repository.save(institution);
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public void createOrUpdateInstitution(
       RegisterInstitutionRequest request, ApprovalStatusEnum status) {
-    LOGGER.info("Processing kafka message, Register Institution Request: {}", request);
-    Institution institution = null;
-    User user = null;
-    if (request.getId() != null) {
-      institution = findById(request.getId());
-    }
-
-    boolean createTask = false;
-    if (institution == null) {
-      user = userRepository.findByIdAndDeleted(request.getCreatorUserID(), false);
-      createTask = true;
+    LOGGER.info("Institution registration/update requested");
+    User actor = userRepository.findByIdAndDeleted(request.getCreatorUserID(), false);
+    if (actor == null) throw new ValidationException("Invalid submitting user");
+    boolean createTask = status == ApprovalStatusEnum.RegistrationInProgress;
+    Institution institution;
+    if (createTask) {
+      if (request.getId() != null) throw new ValidationException("Registration must not target an existing institution");
       institution = new Institution();
-
-      institution.setCreatorUser(user);
-      institution.setQrCode(
-          "TV".concat(request.getAccreditationNumber().concat("".concat(getUniqueCode()))));
+    } else {
+      if (request.getId() == null) throw new ValidationException("An institution ID is required");
+      institution = lockInstitution(request.getId());
+      if (institution == null) throw new ValidationException("Invalid institution ID");
     }
-
-    if (institution.getStatus() == null
-        || institution.getStatus() != ApprovalStatusEnum.RegistrationInProgress) {
-      institution.setStatus(status);
-    }
-
     if (!isEndDateValid(request.getAccreditationStartDate(), request.getAccreditationEndDate())) {
-      throw new ValidationException(
-          "Invalid end date. The end date cannot be later than the start date and the end date cannot be earlier than today's date");
+      throw new ValidationException("Both accreditation dates must be supplied together, end date must be after start date and not before today");
+    }
+    InstitutionType type = institutionTypeService.findByDescription(request.getInstitutionType());
+    if (type == null) throw new ValidationException("Invalid institution type");
+    if (createTask) {
+      institution.setCreatorUser(actor);
+      institution.setQrCode("TV" + request.getAccreditationNumber() + getUniqueCode());
+      institution.setStatus(ApprovalStatusEnum.RegistrationInProgress);
+    } else {
+      markForReapproval(institution);
+      institution.setCreatorUser(actor);
     }
 
     institution.setInstitutionName(request.getInstitutionName().trim());
@@ -108,29 +120,60 @@ public class InstitutionService extends AbstractService {
         (request.getApplyLink() == null || request.getApplyLink().equalsIgnoreCase("null"))
             ? ""
             : request.getApplyLink());
-    institution.setInstitutionType(
-        institutionTypeService.findByDescription(request.getInstitutionType()));
+    institution.setInstitutionType(type);
 
     saveInstitution(institution);
-
     if (createTask) {
-      createInstitutionRegTask(
-          user, Institution.class.getName(), institution.getId(), institution.getUuid());
+      createInstitutionRegTask(actor, Institution.class.getName(), institution.getId(), institution.getUuid());
     }
   }
 
+  private static final ZoneId ACCREDITATION_ZONE = ZoneId.of("Africa/Johannesburg");
+
+  private static LocalDate dateOf(Date date) {
+    return Instant.ofEpochMilli(date.getTime()).atZone(ACCREDITATION_ZONE).toLocalDate();
+  }
+
   public boolean isEndDateValid(Date startDate, Date endDate) {
-    if (startDate != null && endDate != null) {
-      Date currentDate = new Date();
-      // Check if endDate is not greater than startDate
-      if (endDate.after(startDate)) {
-        // Check if endDate is not less than current date
-        return !endDate.before(currentDate); // End date is valid
-      }
-      return false; // End date is invalid
-    } else {
-      return true;
+    if (startDate == null || endDate == null) return startDate == null && endDate == null;
+    return dateOf(endDate).isAfter(dateOf(startDate))
+        && !dateOf(endDate).isBefore(LocalDate.now(ACCREDITATION_ZONE));
+  }
+
+  public static boolean isCurrentlyAccredited(Institution institution) {
+    if (institution == null || Boolean.TRUE.equals(institution.getDeleted())
+        || institution.getAccreditationStartDate() == null || institution.getAccreditationEndDate() == null
+        || !Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved)
+            .contains(institution.getStatus())) return false;
+    LocalDate today = LocalDate.now(ACCREDITATION_ZONE);
+    return !dateOf(institution.getAccreditationStartDate()).isAfter(today)
+        && !dateOf(institution.getAccreditationEndDate()).isBefore(today);
+  }
+
+  // Used by all material institution/campus/course edits before persisting.
+  public static void markForReapproval(Institution institution) {
+    if (institution.getStatus() != ApprovalStatusEnum.RegistrationInProgress) {
+      institution.setStatus(ApprovalStatusEnum.UpdateInProgress);
     }
+    institution.setApprovedBy(null);
+    institution.setStatusUpdatedByScheduler(false);
+  }
+
+  // Record the real last editor for campus/course changes as well as withdrawing accreditation.
+  public void markEditedByCurrentActor(Institution institution) {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication == null || !(authentication.getPrincipal() instanceof UserDetailsImpl)) {
+      throw new ValidationException("Authenticated institution editor required");
+    }
+    User editor = userRepository.findByIdAndDeleted(((UserDetailsImpl) authentication.getPrincipal()).getId(), false);
+    if (editor == null) throw new ValidationException("Invalid institution editor");
+    markForReapproval(institution);
+    institution.setCreatorUser(editor);
+  }
+
+  // Must be invoked within a transaction by every modifying workflow.
+  public Institution lockInstitution(Long id) {
+    return id == null ? null : repository.lockById(id);
   }
 
   private void createInstitutionRegTask(User user, String className, Long classId, String uuid) {
@@ -152,8 +195,11 @@ public class InstitutionService extends AbstractService {
     sendTaskCreationEmail(user);
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public void deleteInstitution(Institution institution) {
+    institution = lockInstitution(institution.getId());
+    if (institution == null) throw new ValidationException("Invalid institution ID");
     institution.setDeleted(true);
     repository.save(institution);
   }
@@ -163,10 +209,11 @@ public class InstitutionService extends AbstractService {
     return repository.findByDeleted(false);
   }
 
+  @Transactional
   @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
   public ResponseEntity<?> saveInstitutionCourse(InstitutionCourseRequest request) {
 
-    Institution institution = findInstitutionById(request.getInstitutionId());
+    Institution institution = lockInstitution(request.getInstitutionId());
     if (institution == null) {
       LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
       return ResponseEntity.badRequest()
@@ -174,14 +221,20 @@ public class InstitutionService extends AbstractService {
     }
 
     Course course = courseService.findById(request.getCourseId());
-    if (course == null) {
+    if (course == null || Boolean.TRUE.equals(course.getDeleted())) {
       LOGGER.error("Invalid course ID :{} ", request.getCourseId());
       return ResponseEntity.badRequest()
           .body(new MessageResponse(false, "Invalid course ID", null));
     }
 
-    List<Address> addressList = addressService.findByIds(request.getAddressIdList());
-    if (addressList.size() != request.getAddressIdList().size()) {
+    List<Long> addressIds = request.getAddressIdList();
+    if (addressIds == null || addressIds.isEmpty() || addressIds.contains(null)
+        || new HashSet<>(addressIds).size() != addressIds.size()) {
+      return bad("Select at least one unique campus");
+    }
+    List<Address> addressList = addressService.findByIds(addressIds);
+    if (addressList.size() != addressIds.size() || addressList.stream().anyMatch(
+        address -> address.getInstitution() == null || !institution.getId().equals(address.getInstitution().getId()))) {
       LOGGER.error(
           "Invalid address ID(s) Address List Size:{},  Request address List Size:{}",
           addressList.size(),
@@ -222,11 +275,7 @@ public class InstitutionService extends AbstractService {
       instCourseAddressList.add(instCourseAddress);
     }
 
-    if (institution.getStatus() == null
-        || institution.getStatus() != ApprovalStatusEnum.RegistrationInProgress) {
-      institution.setStatus(ApprovalStatusEnum.UpdateInProgress);
-    }
-
+    markEditedByCurrentActor(institution);
     saveInstitution(institution);
 
     institutionCourseService.saveInstitutionCourse(institutionCourse);
@@ -236,90 +285,45 @@ public class InstitutionService extends AbstractService {
         .body(new MessageResponse(true, "Institution course successfully saved", null));
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public ResponseEntity<?> confirmInstitutionDetails(ConfirmInstDetailsRequest request) {
-    try {
-      Institution institution = findInstitutionById(request.getInstitutionId());
-      if (institution == null) {
-        LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid institution ID", null));
-      }
-      if (!hasAllRequiredInformation(institution)) {
-        LOGGER.error(
-            "Not all required information has been submitted :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(
-                new MessageResponse(
-                    false,
-                    "Incomplete submission: An institution must have at least one address and one offered course. ",
-                    null));
-      }
-      User user = userRepository.findByIdAndDeleted(request.getUserId(), false);
-      if (user == null) {
-        LOGGER.error("Invalid user ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid user ID", null));
-      }
-
-      ApprovalStatusEnum tempStatus = institution.getStatus();
-      institution.setStatus(ApprovalStatusEnum.PendingApproval);
-      institution.setCreatorUser(user);
-      User supervisor = Optional.ofNullable(institution.getSupervisor()).orElse(getSupervisor());
-
-      institution.setSupervisor(supervisor);
-      saveInstitution(institution);
-
-      // Complete task
-      closeTask(user, institution);
-
-      if (supervisor != null) {
-        if (tempStatus == ApprovalStatusEnum.RegistrationInProgress) {
-          String mssg =
-              "<p>I am writing to inform you that a new institution has been registered in our system. "
-                  + "The institution name is "
-                  + institution.getInstitutionName().trim()
-                  + ", and it has been registered by a user named "
-                  + user.getName()
-                  + " "
-                  + user.getSurname()
-                  + ".</p>"
-                  + "<p>As you may know, our system requires that all institutions "
-                  + "be reviewed and approved by a supervisor before they can begin using our services. "
-                  + "I wanted to bring this registration to your attention so that you can review the "
-                  + "institution and ensure that it meets our requirements. Please login to the system and action the task</p>"
-                  + "<p>Thank you for your attention to this matter.</p>";
-          sendEmailNotificationToSupervisor(supervisor, mssg);
-        } else {
-          String mssg =
-              "<p>I am writing to inform you that one of our registered "
-                  + "institutions has been updated by a user. "
-                  + "The institution in question is "
-                  + institution.getInstitutionName().trim()
-                  + ".</p>"
-                  + "<p>As the supervisor of "
-                  + institution.getInstitutionName().trim()
-                  + ", "
-                  + "we kindly request that you take a moment to log in and review "
-                  + "the changes they made. We greatly value your input and "
-                  + "appreciate your time in helping us ensure the accuracy of our records. </p>"
-                  + "<p>Thank you for your attention to this matter.</p>";
-          sendEmailNotificationToSupervisor(supervisor, mssg);
-        }
-      }
-      return ResponseEntity.ok()
-          .body(new MessageResponse(true, "Institution details submitted", null));
-    } catch (Exception e) {
-      LOGGER.error("Error", e);
-      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-          .body(new MessageResponse(false, "Service Unavailable", null));
+    Institution institution = lockInstitution(request.getInstitutionId());
+    if (institution == null) return bad("Invalid institution ID");
+    ApprovalStatusEnum previous = institution.getStatus();
+    if (previous != ApprovalStatusEnum.RegistrationInProgress && previous != ApprovalStatusEnum.UpdateInProgress) {
+      return conflict("Only an institution being registered or updated may be submitted for review");
     }
+    if (!hasAllRequiredInformation(institution)) {
+      return bad("Incomplete submission: An institution must have at least one address and one offered course.");
+    }
+    if (!isEndDateValid(institution.getAccreditationStartDate(), institution.getAccreditationEndDate())) {
+      return bad("Invalid accreditation dates");
+    }
+    User actor = userRepository.findByIdAndDeleted(request.getUserId(), false);
+    if (actor == null) return bad("Invalid submitting user");
+    Long editorId = institution.getCreatorUser() == null ? null : institution.getCreatorUser().getId();
+    User supervisor = chooseSupervisor(institution, actor.getId(), editorId);
+    if (supervisor == null) return conflict("No independent active supervisor is available");
+    institution.setStatus(ApprovalStatusEnum.PendingApproval);
+    institution.setCreatorUser(actor);
+    institution.setSupervisor(supervisor);
+    institution.setApprovedBy(null);
+    institution.setStatusUpdatedByScheduler(false);
+    saveInstitution(institution);
+    closeRegistrationTasks(institution);
+    sendEmailNotificationToSupervisor(supervisor, "<p>Institution " + institution.getInstitutionName().trim()
+        + (previous == ApprovalStatusEnum.RegistrationInProgress ? " has been registered" : " has been updated")
+        + " and requires your independent review. Please sign in to approve or reject.</p>");
+    return ok("Institution details submitted");
   }
 
+  @Transactional
   @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
   public ResponseEntity<MessageResponse> updateImage(UpdatedImageRequest request) {
-    Institution institution = repository.findByIdAndDeleted(request.getId(), false);
+    Institution institution = lockInstitution(request.getId());
     if (institution != null) {
+      markEditedByCurrentActor(institution);
       institution.setImage(request.getImageName());
       repository.save(institution);
       return ResponseEntity.ok(
@@ -329,18 +333,80 @@ public class InstitutionService extends AbstractService {
     }
   }
 
-  private void closeTask(User user, Institution institution) {
-    Task task =
-        taskRepository.findByUserAndClassIdAndClassName(
-            user, institution.getId(), Institution.class.getName());
-    task.setCompleted(true);
-    taskRepository.save(task);
+  private void closeRegistrationTasks(Institution institution) {
+    List<Task> tasks = taskRepository.findByClassIdAndClassName(institution.getId(), Institution.class.getName());
+    for (Task task : tasks) {
+      if (!task.isCompleted() && !Boolean.TRUE.equals(task.getDeleted())
+          && "Complete Institution Registration".equals(task.getDescription())) {
+        task.setCompleted(true);
+        task.setLastUpdateDate(new Date());
+        taskRepository.save(task);
+      }
+    }
+  }
+
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
+  public ResponseEntity<MessageResponse> updateInstitutionImage(InstitutionImageRequest request) {
+    Institution institution = lockInstitution(request.getInstitutionId());
+    if (institution == null) {
+      return ResponseEntity.badRequest().body(new MessageResponse(false, "Institution not found", null));
+    }
+    byte[] normalized;
+    try {
+      normalized = ImageUploadSupport.decodeAndNormalize(request.getImage(), request.getContentType());
+    } catch (ValidationException e) {
+      return ResponseEntity.badRequest().body(new MessageResponse(false, e.getMessage(), null));
+    }
+    ImageModel image = findStoredInstitutionImage(institution);
+    if (image == null) {
+      image = new ImageModel();
+      image.setName("institution-" + institution.getId());
+    }
+    image.setType("image/jpeg");
+    image.setPic(normalized);
+    image = imagesService.save(image);
+    markEditedByCurrentActor(institution);
+    institution.setImage(INSTITUTION_IMAGE_PREFIX + image.getId());
+    repository.save(institution);
+    return ResponseEntity.ok(new MessageResponse(true, "Institution image updated successfully",
+        ImageUploadSupport.jpegDataUrl(normalized)));
+  }
+
+  public ImageModel findStoredInstitutionImage(Institution institution) {
+    if (institution == null || institution.getImage() == null
+        || !institution.getImage().startsWith(INSTITUTION_IMAGE_PREFIX)) return null;
+    try {
+      ImageModel image = imagesService.getById(Long.parseLong(
+          institution.getImage().substring(INSTITUTION_IMAGE_PREFIX.length())));
+      if (image != null && ("institution-" + institution.getId()).equals(image.getName())
+          && "image/jpeg".equals(image.getType()) && image.getPic() != null) {
+        return image;
+      }
+    } catch (NumberFormatException ignored) { }
+    return null;
+  }
+
+  public ResponseEntity<byte[]> getPublicInstitutionImage(Long id) {
+    Institution institution = repository.findByIdAndDeleted(id, false);
+    // Keep newly uploaded content behind the approval boundary until the institution is published.
+    if (institution == null || !isCurrentlyAccredited(institution)) {
+      return ResponseEntity.notFound().build();
+    }
+    ImageModel image = findStoredInstitutionImage(institution);
+    if (image == null) return ResponseEntity.notFound().build();
+    return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+        .header("Cache-Control", "no-store")
+        .body(image.getPic());
   }
 
   public boolean hasAllRequiredInformation(Institution institution) {
-    List<InstCourseAddress> list =
-        instCourseAddressService.findByInstitutionId(institution.getId());
-    return list != null && !list.isEmpty();
+    List<InstCourseAddress> list = instCourseAddressService.findByInstitutionId(institution.getId());
+    return list != null && list.stream().anyMatch(link -> link.getInstitutionCourse() != null
+        && link.getInstitutionCourse().getCourse() != null
+        && !Boolean.TRUE.equals(link.getInstitutionCourse().getCourse().getDeleted())
+        && link.getAddress() != null && link.getAddress().getInstitution() != null
+        && institution.getId().equals(link.getAddress().getInstitution().getId()));
   }
 
   public List<Institution> searchInstitution(String searchTerm, Province province) {
@@ -378,27 +444,34 @@ public class InstitutionService extends AbstractService {
     }
   }
 
+  private boolean isIndependentActiveSupervisor(User user, Long... independentOf) {
+    return user != null && !Boolean.TRUE.equals(user.getDeleted())
+        && Boolean.TRUE.equals(user.getEnabled())
+        && user.getStatus() == UsersStatusEnum.Active
+        && !Arrays.asList(independentOf).contains(user.getId())
+        && user.getRoles().stream().anyMatch(role -> role.getName() == ERole.ROLE_SPVS);
+  }
+
+  private User chooseSupervisor(Institution institution, Long... independentOf) {
+    if (isIndependentActiveSupervisor(institution.getSupervisor(), independentOf)) {
+      return institution.getSupervisor();
+    }
+    return findAvailableSupervisor(independentOf);
+  }
+
+  private User findAvailableSupervisor(Long... independentOf) {
+    Optional<Role> role = roleRepository.findByName(ERole.ROLE_SPVS);
+    if (!role.isPresent()) return null;
+    return userRoleRepository.findByRole(role.get()).stream()
+        .map(UserRole::getUser)
+        .filter(user -> isIndependentActiveSupervisor(user, independentOf))
+        .min(Comparator.comparingLong((User user) -> repository.countBySupervisorAndDeleted(user, false))
+            .thenComparing(User::getId)).orElse(null);
+  }
+
   public User getSupervisor() throws Exception {
-    User user = null;
-    Optional<Role> supervisorRole = roleRepository.findByName(ERole.ROLE_SPVS);
-    if (supervisorRole.isPresent()) {
-      List<UserRole> userRoleList = userRoleRepository.findByRole(supervisorRole.get());
-      if (userRoleList != null && !userRoleList.isEmpty()) {
-        long count = repository.countBySupervisorAndDeleted(userRoleList.get(0).getUser(), false);
-        user = userRoleList.get(0).getUser();
-        userRoleList.remove(userRoleList.get(0));
-        for (UserRole ur : userRoleList) {
-          long tempCount = repository.countBySupervisorAndDeleted(ur.getUser(), false);
-          if (tempCount < count) {
-            count = tempCount;
-            user = ur.getUser();
-          }
-        }
-      }
-    }
-    if (user == null) {
-      throw new Exception("No supervisor to approve this institution details found");
-    }
+    User user = findAvailableSupervisor();
+    if (user == null) throw new Exception("No supervisor to approve this institution details found");
     return user;
   }
 
@@ -577,19 +650,23 @@ public class InstitutionService extends AbstractService {
    * lose its accreditation. Meaning if accreditation end date is 17 January 2019, by midnight of
    * that end date...it not be accredited. It must not be found on 18 January 2019
    */
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
   public void updateExpiredInstitution() {
-    try {
-      List<Institution> list =
-          repository.findByDeletedAndAccreditationEndDateLessThan(false, new Date());
-      if (list != null && !list.isEmpty()) {
-        for (Institution institution : list) {
-          institution.setStatusUpdatedByScheduler(true);
-          institution.setStatus(ApprovalStatusEnum.EndDateExpired);
-          saveInstitution(institution);
-        }
+    // Accreditation is valid through the declared end date in South Africa.
+    Date startOfToday = Date.from(LocalDate.now(ACCREDITATION_ZONE)
+        .atStartOfDay(ACCREDITATION_ZONE).toInstant());
+    List<Institution> list = repository.findByDeletedAndAccreditationEndDateLessThan(false, startOfToday);
+    for (Institution candidate : list) {
+      Institution institution = lockInstitution(candidate.getId());
+      if (institution != null && institution.getAccreditationEndDate() != null
+          && institution.getAccreditationEndDate().before(startOfToday)
+          && Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved)
+              .contains(institution.getStatus())) {
+        institution.setStatusUpdatedByScheduler(true);
+        institution.setStatus(ApprovalStatusEnum.EndDateExpired);
+        saveInstitution(institution);
       }
-    } catch (Exception e) {
-      LOGGER.error("Error", e);
     }
   }
 
@@ -640,311 +717,215 @@ public class InstitutionService extends AbstractService {
     return buffer.toString().toUpperCase() + millis;
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
-  public ResponseEntity<?> updateAccreditationStartDate(UpdateAccreStartDateRequest request) {
-
-    Date endDate = AppUtility.addYearsToDate(request.getStartDate(), 5);
-
-    if (endDate.after(new Date()) || endDate.equals(new Date())) {
-      Institution institution = findInstitutionById(request.getInstitutionId());
-      if (institution == null) {
-        LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid institution ID", null));
-      }
-
-      institution.setStatus(ApprovalStatusEnum.PendingApproval);
-      institution.setAccreditationEndDate(endDate);
-      saveInstitution(institution);
-
-      try {
-        User supervisor = Optional.ofNullable(institution.getSupervisor()).orElse(getSupervisor());
-        String mssg =
-            "<p>I am writing to inform you that one of our registered "
-                + "institutions accreditation start date has been updated by a user. "
-                + "The institution in question is "
-                + institution.getInstitutionName().trim()
-                + ".</p>"
-                + "<p>As the supervisor of "
-                + institution.getInstitutionName().trim()
-                + ", "
-                + "we kindly request that you take a moment to log in and review "
-                + "the changes they made. We greatly value your input and "
-                + "appreciate your time in helping us ensure the accuracy of our records. </p>"
-                + "<p>Thank you for your attention to this matter.</p>";
-        sendEmailNotificationToSupervisor(supervisor, mssg);
-      } catch (Exception e) {
-        throw new RuntimeException(e);
-      }
-
-      return ResponseEntity.ok()
-          .body(new MessageResponse(false, "Accreditation Start Date updated", null));
-    } else {
-      return ResponseEntity.badRequest()
-          .body(
-              new MessageResponse(
-                  false,
-                  "In accordance with the selected date, it is anticipated that the status of the institution will persist as End Date Expired.",
-                  null));
-    }
+  private static ResponseEntity<MessageResponse> bad(String message) {
+    return ResponseEntity.badRequest().body(new MessageResponse(false, message, null));
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
-  public ResponseEntity<?> updateInstitutionStatus(UpdateStatusRequest request) {
-    Institution institution = findInstitutionById(request.getInstitutionId());
-    if (institution == null) {
-      LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Invalid institution ID", null));
-    }
+  private static ResponseEntity<MessageResponse> forbidden(String message) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse(false, message, null));
+  }
 
-    institution.setStatus(request.getStatus());
+  private static ResponseEntity<MessageResponse> conflict(String message) {
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(new MessageResponse(false, message, null));
+  }
+
+  private static ResponseEntity<MessageResponse> ok(String message) {
+    return ResponseEntity.ok(new MessageResponse(true, message, null));
+  }
+
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
+  public ResponseEntity<?> updateAccreditationStartDate(UpdateAccreStartDateRequest request, Long actorId) {
+    Institution institution = lockInstitution(request.getInstitutionId());
+    if (institution == null || request.getStartDate() == null) return bad("Invalid institution or start date");
+    Date endDate = Date.from(dateOf(request.getStartDate()).plusYears(5)
+        .atStartOfDay(ACCREDITATION_ZONE).toInstant());
+    if (!isEndDateValid(request.getStartDate(), endDate)) return bad("The proposed accreditation end date has passed");
+    if (institution.getStatus() == ApprovalStatusEnum.RegistrationInProgress
+        || institution.getStatus() == ApprovalStatusEnum.UpdateInProgress) {
+      return conflict("Complete the registration/update wizard before renewing accreditation");
+    }
+    if (!hasAllRequiredInformation(institution)) return bad("Complete required campus and course information before renewal");
+    User actor = userRepository.findByIdAndDeleted(actorId, false);
+    if (actor == null) return bad("Invalid submitting user");
+    User supervisor = chooseSupervisor(institution, actorId);
+    if (supervisor == null) return conflict("No independent active supervisor is available");
+    institution.setAccreditationStartDate(request.getStartDate());
+    institution.setAccreditationEndDate(endDate);
+    institution.setStatus(ApprovalStatusEnum.PendingApproval);
+    institution.setApprovedBy(null);
+    institution.setCreatorUser(actor);
+    institution.setSupervisor(supervisor);
+    institution.setStatusUpdatedByScheduler(false);
     saveInstitution(institution);
-
-    try {
-      User supervisor = Optional.ofNullable(institution.getSupervisor()).orElse(getSupervisor());
-      String mssg =
-          "<p>I hope this message finds you well. "
-              + "I wanted to inform you that there has been an update "
-              + "regarding the status of the institution. The status has been updated to "
-              + request.getStatus().getFriendlyName()
-              + "."
-              + "The institution in question is "
-              + institution.getInstitutionName().trim()
-              + ".</p>"
-              + "<p>As the supervisor of "
-              + institution.getInstitutionName().trim()
-              + ", "
-              + "We greatly value your input and "
-              + "appreciate your time in helping us ensure the accuracy of our records. </p>"
-              + "<p>Thank you for your attention to this matter.</p>";
-      sendEmailNotificationToSupervisor(supervisor, mssg);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-    return ResponseEntity.ok().body(new MessageResponse(false, "Institution status updated", null));
+    sendEmailNotificationToSupervisor(supervisor, "<p>Institution " + institution.getInstitutionName().trim()
+        + " has renewed its accreditation dates and requires independent approval.</p>");
+    return ok("Accreditation Start Date updated");
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
+  public ResponseEntity<?> updateInstitutionStatus(UpdateStatusRequest request, Long actorId) {
+    Institution institution = lockInstitution(request.getInstitutionId());
+    if (institution == null) return bad("Invalid institution ID");
+    // The only supported direct status action in the web app is manual expiry.
+    // Approve/reject always go through the dedicated independent review endpoints.
+    if (request.getStatus() != ApprovalStatusEnum.Expired) return bad("Use the institution review workflow to change approval status");
+    if (!Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved).contains(institution.getStatus())) {
+      return conflict("Only an accredited institution can be manually expired");
+    }
+    if (userRepository.findByIdAndDeleted(actorId, false) == null) return bad("Invalid submitting user");
+    institution.setStatus(ApprovalStatusEnum.Expired);
+    institution.setStatusUpdatedByScheduler(false);
+    saveInstitution(institution);
+    User supervisor = institution.getSupervisor();
+    if (supervisor != null && !Boolean.TRUE.equals(supervisor.getDeleted())) {
+      sendEmailNotificationToSupervisor(supervisor, "<p>Institution " + institution.getInstitutionName().trim()
+          + " has been manually expired.</p>");
+    }
+    return ok("Institution status updated");
+  }
+
+  private ResponseEntity<?> validateReview(Institution institution, Long actorId) {
+    if (institution == null) return bad("Invalid institution ID");
+    if (institution.getStatus() != ApprovalStatusEnum.PendingApproval) return conflict("Institution is not pending approval");
+    if (institution.getSupervisor() == null || !Objects.equals(institution.getSupervisor().getId(), actorId)
+        || !isIndependentActiveSupervisor(institution.getSupervisor(),
+            institution.getCreatorUser() == null ? null : institution.getCreatorUser().getId())) {
+      return forbidden("Only the assigned independent supervisor may review this institution");
+    }
+    return null;
+  }
+
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course"}, allEntries = true)
   public ResponseEntity<?> approveInstitution(ApproveInstitutionRequest request) {
-    try {
-      Institution institution = findInstitutionById(request.getInstitutionId());
-      if (institution == null) {
-        LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid institution ID", null));
-      }
-
-      User user = userRepository.findByIdAndDeleted(request.getUserId(), false);
-      if (user == null) {
-        LOGGER.error("Invalid user ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid user ID", null));
-      }
-
-      institution.setApprovedBy(user);
-      institution.setStatus(ApprovalStatusEnum.Approved);
-
-      if (institution.getAccreditationStartDate() == null
-          || institution.getAccreditationEndDate() == null) {
-        institution.setAccreditationStartDate(new Date());
-        Date endDate = AppUtility.addYearsToDate(institution.getAccreditationStartDate(), 5);
-        institution.setAccreditationEndDate(endDate);
-      }
-      sendApprovedInstitutionEmail(
-          institution.getCreatorUser(), institution.getInstitutionName().trim());
-      saveInstitution(institution);
-      return ResponseEntity.ok().body(new MessageResponse(false, "Institution approved", null));
-
-    } catch (Exception e) {
-      LOGGER.error("Error", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Internal server error", null));
+    Institution institution = lockInstitution(request.getInstitutionId());
+    ResponseEntity<?> error = validateReview(institution, request.getUserId());
+    if (error != null) return error;
+    if (!hasAllRequiredInformation(institution)) return bad("Institution is incomplete");
+    if (!isEndDateValid(institution.getAccreditationStartDate(), institution.getAccreditationEndDate())) {
+      return bad("Invalid accreditation dates");
     }
+    if (institution.getAccreditationStartDate() == null) {
+      Date start = new Date();
+      institution.setAccreditationStartDate(start);
+      institution.setAccreditationEndDate(Date.from(dateOf(start).plusYears(5)
+          .atStartOfDay(ACCREDITATION_ZONE).toInstant()));
+    }
+    institution.setApprovedBy(institution.getSupervisor());
+    institution.setStatus(ApprovalStatusEnum.Approved);
+    institution.setStatusUpdatedByScheduler(false);
+    saveInstitution(institution);
+    sendApprovedInstitutionEmail(institution.getCreatorUser(), institution.getInstitutionName().trim());
+    return ok("Institution approved");
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "institution_reject_reasons"}, allEntries = true)
   public ResponseEntity<?> rejectInstitution(RejectInstitutionRequest request) {
-    try {
-      Institution institution = findInstitutionById(request.getInstitutionId());
-      if (institution == null) {
-        LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid institution ID", null));
-      }
-
-      User user = userRepository.findByIdAndDeleted(request.getUserId(), false);
-      if (user == null) {
-        LOGGER.error("Invalid user ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid user ID", null));
-      }
-
-      institution.setStatus(ApprovalStatusEnum.Rejected);
-      saveInstitution(institution);
-
-      List<RejectReason> rejectReasonList =
-          request.getRejectReasonIdList().stream()
-              .map(id -> rejectReasonService.findById(id))
-              .collect(Collectors.toList());
-
-      if (rejectReasonList.isEmpty()) {
-        LOGGER.error("Invalid reject reason IDs :{} ", request.getRejectReasonIdList());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid reject reason IDs", null));
-      }
-
-      for (RejectReason rejectReason : rejectReasonList) {
-        InstitutionRejectReason institutionRejectReason = new InstitutionRejectReason();
-        institutionRejectReason.setInstitution(institution);
-        institutionRejectReason.setRejectReason(rejectReason);
-        institutionRejectReasonService.saveInstitutionRejectReason(institutionRejectReason);
-      }
-
-      sendRejectedInstitutionEmail(
-          institution.getCreatorUser(), institution.getInstitutionName().trim(), rejectReasonList);
-      return ResponseEntity.ok().body(new MessageResponse(false, "Institution rejected", null));
-
-    } catch (Exception e) {
-      LOGGER.error("Error", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Internal server error", null));
+    Institution institution = lockInstitution(request.getInstitutionId());
+    ResponseEntity<?> error = validateReview(institution, request.getUserId());
+    if (error != null) return error;
+    List<Long> reasonIds = request.getRejectReasonIdList();
+    if (reasonIds == null || reasonIds.isEmpty() || reasonIds.contains(null)
+        || new HashSet<>(reasonIds).size() != reasonIds.size()) {
+      return bad("Select at least one unique rejection reason");
     }
+    List<RejectReason> reasons = new ArrayList<>();
+    // Validate all reasons before making any persistent change.
+    for (Long id : reasonIds) {
+      RejectReason reason = rejectReasonService.findById(id);
+      if (reason == null || Boolean.TRUE.equals(reason.getDeleted())) return bad("Invalid rejection reason ID");
+      reasons.add(reason);
+    }
+    for (RejectReason reason : reasons) {
+      InstitutionRejectReason record = new InstitutionRejectReason();
+      record.setInstitution(institution);
+      record.setRejectReason(reason);
+      institutionRejectReasonService.saveInstitutionRejectReason(record);
+    }
+    institution.setStatus(ApprovalStatusEnum.Rejected);
+    institution.setApprovedBy(null);
+    saveInstitution(institution);
+    sendRejectedInstitutionEmail(institution.getCreatorUser(), institution.getInstitutionName().trim(), reasons);
+    return ok("Institution rejected");
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public ResponseEntity<?> prioritizeInstitution(PrioritizeInstitutionRequest request) {
-    try {
-      ResponseEntity<MessageResponse> invalidInstitutionUUID =
-          prioritiseInst(request.getUuid(), "prioritise", request.getUserId());
-      if (invalidInstitutionUUID != null) return invalidInstitutionUUID;
-
-      return ResponseEntity.ok()
-          .body(new MessageResponse(true, "Institution prioritisation is success", null));
-    } catch (Exception e) {
-      LOGGER.error("Error: ", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Service unavailable", null));
-    }
+    return requestPriority(request.getUuid(), true, request.getUserId());
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public ResponseEntity<?> deprioritizeInstitution(DeprioritizeInstitutionRequest request) {
-    try {
-      ResponseEntity<MessageResponse> invalidInstitutionUUID =
-          prioritiseInst(request.getUuid(), "de-prioritise", request.getUserId());
-      if (invalidInstitutionUUID != null) return invalidInstitutionUUID;
-
-      return ResponseEntity.ok()
-          .body(new MessageResponse(true, "Institution de-prioritisation is success", null));
-    } catch (Exception e) {
-      LOGGER.error("Error: ", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Service unavailable", null));
-    }
+    return requestPriority(request.getUuid(), false, request.getUserId());
   }
 
-  @CacheEvict(value = "institutions", allEntries = true)
+  private ResponseEntity<?> requestPriority(String uuid, boolean prioritise, Long userId) {
+    Institution institution = uuid == null ? null : repository.lockByUuid(uuid);
+    if (institution == null) return bad("Invalid institution UUID");
+    if (!Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved).contains(institution.getStatus()))
+      return conflict("Only accredited institutions may request prioritisation changes");
+    if (institution.isPrioritize() == prioritise) return conflict("Institution is already in the requested priority state");
+    User actor = userRepository.findByIdAndDeleted(userId, false);
+    if (actor == null) return bad("Invalid requesting user");
+    List<Task> tasks = taskRepository.findByClassIdAndClassName(institution.getId(), Institution.class.getName());
+    if (tasks.stream().anyMatch(task -> !task.isCompleted() && !Boolean.TRUE.equals(task.getDeleted())
+        && "Institution prioritisation".equals(task.getDescription()))) {
+      return conflict("A priority change is already awaiting review");
+    }
+    User reviewer = chooseSupervisor(institution, actor.getId());
+    if (reviewer == null) return conflict("No independent active supervisor is available");
+    createPrioritisationTask(reviewer, Institution.class.getName(), institution.getId(), institution.getUuid(),
+        prioritise ? "prioritise" : "de-prioritise", actor);
+    return ok("Institution priority change requested");
+  }
+
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
   public ResponseEntity<?> approvePrioritisation(PrioritisationRequest request) {
-    try {
+    return decidePrioritisation(request, true);
+  }
 
-      Institution institution = findInstitutionById(request.getInstitutionId());
-      if (institution == null) {
-        LOGGER.error("Invalid institution ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid institution ID", null));
+  @Transactional
+  @CacheEvict(value = {"institutions", "institution_course", "tasks"}, allEntries = true)
+  public ResponseEntity<?> rejectPrioritisation(PrioritisationRequest request) {
+    return decidePrioritisation(request, false);
+  }
+
+  private ResponseEntity<?> decidePrioritisation(PrioritisationRequest request, boolean approve) {
+    Institution institution = lockInstitution(request.getInstitutionId());
+    if (institution == null) return bad("Invalid institution ID");
+    Task task = taskRepository.findByIdAndDeletedAndCompleted(request.getTaskId(), false, false);
+    String expectedUrl = "#/pages/institution-prioritisation?action="
+        + (request.getPrioritise() ? "prioritise" : "de-prioritise") + "&uuid=" + institution.getUuid();
+    if (task == null || !Institution.class.getName().equals(task.getClassName())
+        || !institution.getId().equals(task.getClassId())
+        || !"Institution prioritisation".equals(task.getDescription())
+        || !expectedUrl.equals(task.getUrl())) {
+      return conflict("Task is completed, invalid or does not match the requested priority change");
+    }
+    if (task.getUser() == null || !Objects.equals(task.getUser().getId(), request.getUserId())
+        || task.getCreatedByUser() == null
+        || !isIndependentActiveSupervisor(task.getUser(), task.getCreatedByUser().getId())) {
+      return forbidden("Only the assigned independent supervisor may action this task");
+    }
+    if (approve) {
+      if (!Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved).contains(institution.getStatus())
+          || institution.isPrioritize() == request.getPrioritise()) {
+        return conflict("Institution priority change is no longer valid; reject the task instead");
       }
-
-      User user = userRepository.findByIdAndDeleted(request.getUserId(), false);
-      if (user == null) {
-        LOGGER.error("Invalid user ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid user ID", null));
-      }
-
-      Optional<Task> optionalTask = taskRepository.findById(request.getTaskId());
-      if (!optionalTask.isPresent()) {
-        LOGGER.error("Invalid task ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid task ID", null));
-      }
-
-      institution.setPrioritizedBy(user);
+      institution.setPrioritizedBy(task.getUser());
       institution.setPrioritize(request.getPrioritise());
       saveInstitution(institution);
-      Task task = optionalTask.get();
-      task.setCompleted(true);
-      taskRepository.save(task);
-
-      return ResponseEntity.ok()
-          .body(new MessageResponse(true, "Institution prioritisation success", null));
-    } catch (Exception e) {
-      LOGGER.error("Error: ", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Service unavailable", null));
     }
-  }
-
-  @CacheEvict(value = "institutions", allEntries = true)
-  public ResponseEntity<?> rejectPrioritisation(PrioritisationRequest request) {
-    try {
-
-      Optional<Task> optionalTask = taskRepository.findById(request.getTaskId());
-      if (!optionalTask.isPresent()) {
-        LOGGER.error("Invalid task ID :{} ", request.getInstitutionId());
-        return ResponseEntity.badRequest()
-            .body(new MessageResponse(false, "Invalid task ID", null));
-      }
-
-      Task task = optionalTask.get();
-      task.setCompleted(true);
-      taskRepository.save(task);
-
-      return ResponseEntity.ok()
-          .body(new MessageResponse(true, "Institution prioritisation rejected", null));
-    } catch (Exception e) {
-      LOGGER.error("Error: ", e);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Service unavailable", null));
-    }
-  }
-
-  @CacheEvict(value = "institutions", allEntries = true)
-  private ResponseEntity<MessageResponse> prioritiseInst(String request, String action, Long userId)
-      throws Exception {
-    Institution institution =
-        findAllInstitution().stream()
-            .filter(inst -> inst.getUuid().equals(request))
-            .findAny()
-            .orElse(null);
-
-    if (institution == null) {
-      LOGGER.error("Invalid institution UUID :{} ", request);
-      return ResponseEntity.badRequest()
-          .body(new MessageResponse(false, "Invalid institution UUID", null));
-    }
-
-    User user = userRepository.findByIdAndDeleted(userId, false);
-    if (user == null) {
-      LOGGER.error("Invalid user ID :{} ", userId);
-      return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid user ID", null));
-    }
-
-    if (institution.getSupervisor() == null) {
-      institution.setSupervisor(getSupervisor());
-      saveInstitution(institution);
-    }
-
-    User supervisor = institution.getSupervisor();
-
-    createPrioritisationTask(
-        supervisor,
-        Institution.class.getName(),
-        institution.getId(),
-        institution.getUuid(),
-        action,
-        user);
-    return null;
+    task.setCompleted(true);
+    task.setLastUpdateDate(new Date());
+    taskRepository.save(task);
+    return ok(approve ? "Institution prioritisation success" : "Institution prioritisation rejected");
   }
 
   private void createPrioritisationTask(

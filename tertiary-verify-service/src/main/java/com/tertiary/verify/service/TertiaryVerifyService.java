@@ -9,6 +9,10 @@ import com.tertiary.verify.data_model.model.entities.enums.ApprovalStatusEnum;
 import com.tertiary.verify.data_model.model.entities.enums.ReportedInstitutionsStatus;
 import com.tertiary.verify.data_model.model.entities.lookup.*;
 import com.tertiary.verify.data_model.model.repositories.ReportedInstitutionsRepository;
+import com.tertiary.verify.data_model.model.repositories.InstitutionRepository;
+import com.tertiary.verify.data_model.model.repositories.InstitutionCourseRepository;
+import org.springframework.web.util.HtmlUtils;
+import org.springframework.transaction.annotation.Transactional;
 import com.tertiary.verify.data_model.model.repositories.TaskRepository;
 import com.tertiary.verify.mail.MailSender;
 import com.tertiary.verify.service.lookup.AppConfigService;
@@ -21,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import javax.persistence.NonUniqueResultException;
 import java.util.*;
@@ -31,6 +36,8 @@ public class TertiaryVerifyService {
     private static final Logger LOGGER = LoggerFactory.getLogger(TertiaryVerifyService.class);
 
   @Autowired private InstitutionService institutionService;
+  @Autowired private InstitutionRepository publicInstitutionRepository;
+  @Autowired private InstitutionCourseRepository publicInstitutionCourseRepository;
   @Autowired private CourseService courseService;
   @Autowired private InstitutionCourseService institutionCourseService;
   @Autowired private AppConfigService appConfigService;
@@ -46,8 +53,12 @@ public class TertiaryVerifyService {
   @Autowired private AsyncService asyncService;
 
     public ResponseEntity<MessageResponse> updateImage(UpdatedImageRequest request) {
-        LOGGER.info("Update Image Request: {}", request);
         try {
+            String name = request.getImageName();
+            if (name == null || name.trim().isEmpty() || name.length() > 255
+                    || name.contains(":") || name.contains("/") || name.contains("\\") || name.contains("..")) {
+                return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid image name", null));
+            }
             if (request.getImageType() == ImageType.USER_PROFILE_IMAGE) {
                 return userService.updateImage(request);
             } else if (request.getImageType() == ImageType.INSTITUTION_IMAGE) {
@@ -64,11 +75,9 @@ public class TertiaryVerifyService {
     }
 
     public ReportedInstitutionDTO findReportedInst(String refNumber) {
-        LOGGER.info("Find reported institution. Ref Number: {}", refNumber);
-
-        ReportedInstitutions reportedInstitution =
-                reportedInstitutionsService.findByRefNumber(refNumber);
         try {
+            ReportedInstitutions reportedInstitution =
+                    reportedInstitutionsService.findByRefNumber(refNumber.trim().toUpperCase(Locale.ROOT));
             if (reportedInstitution != null) {
 
                 saveReportedInstitutionEmail(reportedInstitution);
@@ -76,7 +85,7 @@ public class TertiaryVerifyService {
                 if (reportedInstitution.getInvestigationList() != null
                         && !reportedInstitution.getInvestigationList().isEmpty()) {
                     for (Investigation inv : reportedInstitution.getInvestigationList()) {
-                        investigation.append(inv.getDescription()).append(", ");
+                        if (!Boolean.TRUE.equals(inv.getDeleted())) investigation.append(inv.getDescription()).append(", ");
                     }
 
                 } else {
@@ -85,10 +94,10 @@ public class TertiaryVerifyService {
                 }
                 return ReportedInstitutionDTO.builder()
                         .success(true)
-                        .institutionName(reportedInstitution.getInstitutionName().trim())
+                        .institutionName(reportedInstitutionName(reportedInstitution))
                         .reportType(reportedInstitution.getReportType().getFriendlyName())
                         .reportedDate(AppUtility.sdf.format(reportedInstitution.getCreateDate()))
-                        .refNumber(refNumber)
+                        .refNumber(reportedInstitution.getRefNumber())
                         .investigatorFeedback(investigation.toString())
                         .status(reportedInstitution.getStatus().getFriendlyName())
                         .lastUpdatedDate(
@@ -97,7 +106,7 @@ public class TertiaryVerifyService {
                                         : AppUtility.sdf.format(reportedInstitution.getLastUpdateDate())))
                         .build();
             } else {
-                LOGGER.info("Invalid reference number: {}", refNumber);
+                LOGGER.info("Invalid report reference");
                 return ReportedInstitutionDTO.builder()
                         .success(false)
                         .errorMessage("Invalid reference number")
@@ -130,39 +139,36 @@ public class TertiaryVerifyService {
     public ResponseEntity<MessageResponse> emitRegisterInstMessage(
             RegisterInstitutionRequest request) {
         LOGGER.info("Register Institution Request: {}", request);
-        asyncService.createOrUpdateInstitution(request);
-        return ResponseEntity.ok(
-                MessageResponse.builder()
-                        .success(true)
-                        .message("Institution registration successful")
-                        .build());
+        try {
+            // A successful response means registration and its task have actually committed.
+            institutionService.createOrUpdateInstitution(request, ApprovalStatusEnum.RegistrationInProgress);
+            return ResponseEntity.ok(MessageResponse.builder().success(true)
+                    .message("Institution registration successful").build());
+        } catch (Exception e) {
+            LOGGER.error("Institution registration rejected", e);
+            return ResponseEntity.badRequest().body(new MessageResponse(false, e.getMessage(), null));
+        }
     }
 
-    public ResponseEntity<MessageResponse> emitReportBogusInstMessage(
-            ReportInstitutionRequest request) {
-        LOGGER.info(
-                "Report Institution Request. Institution Name: {}, Institution Known As: {}, Institution Address line 1: {}"
-                        + ", Institution Address line 2: {}, Institution Address line 3: {}, Province ID: {}, Postal Code: {}, Additional Info: {}",
-                request.getInstName(),
-                request.getInstKnownAs(),
-                request.getInstAddressLine1(),
-                request.getInstAddressLine2(),
-                request.getInstAddressLine3(),
-                request.getProvinceName(),
-                request.getInstPostalCode(),
-                request.getAdditionalInfo());
-        asyncService.reportBogusInstitution(request);
-        return ResponseEntity.ok(
-                MessageResponse.builder().success(true).message("Bogus institution reported").build());
+    public ResponseEntity<MessageResponse> emitReportBogusInstMessage(ReportInstitutionRequest request) {
+        try {
+            String ref = reportedInstitutionsService.reportBogusInstitution(request);
+            return ResponseEntity.ok(new MessageResponse(true, "Bogus institution reported", ref));
+        } catch (Exception e) {
+            LOGGER.warn("Unable to save bogus institution report", e);
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "Unable to save report. Please verify the supplied details.", null));
+        }
     }
 
     public ResponseEntity<MessageResponse> emitReportBogusCourseMessage(ReportCourseRequest request) {
-        LOGGER.info("Report Course Request. Request: {}", request);
-        asyncService.reportBogusCourse(request);
-        return ResponseEntity.ok(
-                MessageResponse.builder().success(true).message("Bogus course reported").build());
+        try {
+            String ref = reportedInstitutionsService.reportBogusCourse(request);
+            return ResponseEntity.ok(new MessageResponse(true, "Bogus course reported", ref));
+        } catch (Exception e) {
+            LOGGER.warn("Unable to save bogus course report", e);
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "Unable to save report. Please verify the supplied institution and course details.", null));
+        }
     }
-
 
     public ResponseEntity<MessageResponse> emitContactUsMessage(ContactUsRequest request) {
         LOGGER.info(
@@ -203,6 +209,7 @@ public class TertiaryVerifyService {
         }
     }
 
+    @Transactional(readOnly = true)
     public ResponseEntity<? extends List<?>> findAccreditedInst() {
         LOGGER.info("Find accredited institutions...");
         List<Institution> allInstitution = findAccreditedInstitutions();
@@ -253,6 +260,14 @@ public class TertiaryVerifyService {
     }
 
     private String getImage(Institution inst) {
+        // The mobile API consumes an HTTP image URL; do not expose raw data or storage references.
+        if (inst.getImage() != null && inst.getImage().startsWith("institution-image:")) {
+            if (inst.getStatus() == ApprovalStatusEnum.Approved) {
+                return ServletUriComponentsBuilder.fromCurrentContextPath()
+                        .path("/api/tertiary_verify/institution_image/{id}").buildAndExpand(inst.getId()).toUriString();
+            }
+            return findAppConfigsByCode("DEFAULT_INST_IMAGE").get(0).getValue();
+        }
         AppConfig displayDefaultImg =
                 findAppConfigsByCode("DISPLAY_DEFAULT_IMAGES").get(0);
         if (Boolean.parseBoolean(displayDefaultImg.getValue())) {
@@ -344,17 +359,9 @@ public class TertiaryVerifyService {
     }
 
     public List<Institution> findAccreditedInstitutions() {
-        List<Institution> list = institutionService.findAllInstitution();
-        if (!list.isEmpty()) {
-            return list.stream()
-                    .filter(
-                            inst ->
-                                    Arrays.asList(ApprovalStatusEnum.ProvisionalApproved, ApprovalStatusEnum.Approved)
-                                            .contains(inst.getStatus()))
-                    .collect(Collectors.toList());
-        } else {
-            return new ArrayList<>();
-        }
+        List<Institution> list = publicInstitutionRepository.findByDeletedAndStatusIn(false,
+                Arrays.asList(ApprovalStatusEnum.ProvisionalApproved, ApprovalStatusEnum.Approved));
+        return list.stream().filter(InstitutionService::isCurrentlyAccredited).collect(Collectors.toList());
     }
 
     public InstitutionDetails findInstitutionDetailsByUUId(String uuid) {
@@ -413,7 +420,9 @@ public class TertiaryVerifyService {
         institutionDetails.setStatus(institution.getStatus().getFriendlyName());
         institutionDetails.setQrCode(institution.getQrCode());
 
-        institutionDetails.setImage(getImage(institution));
+        ImageModel localImage = institutionService.findStoredInstitutionImage(institution);
+        institutionDetails.setImage(localImage == null ? getImage(institution)
+                : ImageUploadSupport.jpegDataUrl(localImage.getPic()));
         institutionDetails.setApplyLink(
                 institution.getApplyLink() == null ? "" : institution.getApplyLink());
         institutionDetails.setPrioritize(institution.isPrioritize());
@@ -506,9 +515,11 @@ public class TertiaryVerifyService {
     }
 
     public List<ReportedInstitutionDetails> findByInvestigatorOpenInstitution(Long id) {
+        User investigator = userService.findByIdAndDeleted(id, false);
+        if (investigator == null) return new ArrayList<>();
         List<ReportedInstitutions> institutionsList =
-                reportedInstitutionsRepository.findByInvestigatorAndStatusNot(
-                        userService.findByIdAndDeleted(id, false), ReportedInstitutionsStatus.Closed);
+                reportedInstitutionsRepository.findByInvestigatorAndStatusNotAndDeleted(
+                        investigator, ReportedInstitutionsStatus.Closed, false);
         List<ReportedInstitutionDetails> responseList = new ArrayList<>();
         if (institutionsList != null) {
             responseList =
@@ -519,6 +530,12 @@ public class TertiaryVerifyService {
         return responseList;
     }
 
+    private String reportedInstitutionName(ReportedInstitutions inst) {
+        return Optional.ofNullable(inst.getInstitution())
+                .map(Institution::getInstitutionName)
+                .orElse(Optional.ofNullable(inst.getInstitutionName()).orElse("N/A")).trim();
+    }
+
     private ReportedInstitutionDetails buildReportedInstitutionDetails(ReportedInstitutions inst) {
         ReportedInstitutionDetails institutionDetails = new ReportedInstitutionDetails();
         institutionDetails.setId(inst.getId());
@@ -526,10 +543,7 @@ public class TertiaryVerifyService {
         institutionDetails.setLastUpdateDate(inst.getLastUpdateDate());
         institutionDetails.setReportType(inst.getReportType().getFriendlyName());
 
-        institutionDetails.setInstitutionName(
-                (inst.getInstitution() != null)
-                        ? inst.getInstitution().getInstitutionName().trim()
-                        : inst.getInstitutionName().trim());
+        institutionDetails.setInstitutionName(reportedInstitutionName(inst));
 
         institutionDetails.setKnownAs(
                 Optional.ofNullable(inst.getInstitution())
@@ -622,6 +636,8 @@ public class TertiaryVerifyService {
         if (investigationList != null && !investigationList.isEmpty()) {
             list =
                     investigationList.stream()
+                            .filter(inv -> !Boolean.TRUE.equals(inv.getDeleted()))
+                            .sorted(Comparator.comparing(Investigation::getId))
                             .map(
                                     inv ->
                                             InvestigationResponse.builder()
@@ -742,11 +758,12 @@ public class TertiaryVerifyService {
         }
     }
 
+    @Transactional(readOnly = true)
     public ResponseEntity<? extends List<?>> findAccreditedCourses() {
         long startTime = System.currentTimeMillis();
         try {
             List<InstitutionCourse> institutionCourseList =
-                    filterInstitutions(institutionCourseService.findAllInstitutionCourse());
+                    filterInstitutions(publicInstitutionCourseRepository.findAll());
 
             List<Course> courseList = courseService.findAllCourse();
 
@@ -812,21 +829,13 @@ public class TertiaryVerifyService {
         return institutionList;
     }
 
-    private List<InstitutionCourse> filterInstitutions(
-            List<InstitutionCourse> institutionCourseList) {
-        if (institutionCourseList != null && !institutionCourseList.isEmpty()) {
-            List<ApprovalStatusEnum> axceptedStatusList =
-                    Arrays.asList(ApprovalStatusEnum.Approved, ApprovalStatusEnum.ProvisionalApproved);
-            return institutionCourseList.stream()
-                    .filter(
-                            inst ->
-                                    inst.getInstitution().getAccreditationStartDate() != null
-                                            && inst.getInstitution().getAccreditationEndDate() != null
-                                            && axceptedStatusList.contains(inst.getInstitution().getStatus()))
-                    .collect(Collectors.toList());
-        } else {
-            return null;
-        }
+    private List<InstitutionCourse> filterInstitutions(List<InstitutionCourse> institutionCourseList) {
+        if (institutionCourseList == null) return Collections.emptyList();
+        return institutionCourseList.stream()
+                .filter(Objects::nonNull)
+                .filter(inst -> inst.getCourse() != null && !Boolean.TRUE.equals(inst.getCourse().getDeleted()))
+                .filter(inst -> InstitutionService.isCurrentlyAccredited(inst.getInstitution()))
+                .collect(Collectors.toList());
     }
 
     private AccreditedInstitution buildAccreditedInstitution(InstitutionCourse instCourse) {
@@ -1014,7 +1023,7 @@ public class TertiaryVerifyService {
         if (reportedInstitution.getInvestigationList() != null
                 && !reportedInstitution.getInvestigationList().isEmpty()) {
             for (Investigation inv : reportedInstitution.getInvestigationList()) {
-                investigation.append("<li>").append(inv.getDescription()).append("</li>");
+                if (!Boolean.TRUE.equals(inv.getDeleted())) investigation.append("<li>").append(HtmlUtils.htmlEscape(inv.getDescription())).append("</li>");
             }
 
         } else {
@@ -1052,9 +1061,9 @@ public class TertiaryVerifyService {
                         + "and we value your contribution in ensuring the integrity "
                         + "of our institution.</p>";
         message =
-                message.replaceAll(
+                message.replace(
                         "#NAME#",
-                        reportedInstitution.getReporterName() + " " + reportedInstitution.getReporterSurname());
+                        HtmlUtils.htmlEscape(reportedInstitution.getReporterName() + " " + reportedInstitution.getReporterSurname()));
 
         Mail mail = new Mail();
 

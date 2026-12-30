@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import {
   ChangeDetectorRef,
   Component,
@@ -15,9 +16,10 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-users",
   templateUrl: "./users.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class UsersComponent {
   loading: boolean = true;
@@ -25,32 +27,32 @@ export class UsersComponent {
   userRolesLoading: boolean = false;
   loginResponse: LoginResponse;
   token: string;
-  userDetails: any;
+  editingUserId: number | null = null;
+  originalIdNumber: string | null = null;
   currentUserDetails: any;
   titleList: any;
   genderList: any;
-  dataList: any;
-  sourceRoles: any;
-  roleList: any;
-  targetRoles: any;
+  dataList: any[] = [];
+  roleOptions: Array<{id: number; name: string; label: string}> | null = null;
+  selectedRoleIds: number[] = [];
   selectedUserId: number;
   display: boolean;
   @ViewChild("filter") filter: ElementRef;
   @ViewChild("dt") table: Table;
 
-  titleControl = new FormControl("", [Validators.required]);
-  genderControl = new FormControl("", [Validators.required]);
+  titleControl = new FormControl<DropDown | null>(null, [Validators.required]);
+  genderControl = new FormControl<DropDown | null>(null, [Validators.required]);
   nameControl = new FormControl("", [
     Validators.required,
     Validators.pattern(/^(?=.*[a-zA-Z])(?!\d+$).{2,}$/),
-    Validators.minLength(1),
+    Validators.minLength(2),
     Validators.maxLength(50),
   ]);
 
   surnameControl = new FormControl("", [
     Validators.required,
     Validators.pattern(/^(?=.*[a-zA-Z])(?!\d+$).{2,}$/),
-    Validators.minLength(1),
+    Validators.minLength(2),
     Validators.maxLength(50),
   ]);
 
@@ -63,7 +65,7 @@ export class UsersComponent {
   emailControl = new FormControl("", [Validators.required, Validators.email]);
 
   cellNumberControl = new FormControl("", [
-    Validators.required
+    Validators.required, Validators.pattern(/^(\+27|0)[6-8]\d{8}$/)
   ]);
 
   constructor(
@@ -78,11 +80,6 @@ export class UsersComponent {
   ) { }
 
   ngOnInit() {
-    this.userDetails = {
-      title: "",
-      gender: "",
-    };
-
     this.currentUserDetails = this.sessionService.getUserDetailsObject();
     this.loginResponse = this.sessionService.getLoginObject();
     this.token = this.loginResponse.token;
@@ -94,70 +91,64 @@ export class UsersComponent {
   }
 
   updateData(data: any) {
+    this.editingUserId = data.id;
+    this.originalIdNumber = data.rsaId;
+    this.nameControl.reset(data.name);
+    this.surnameControl.reset(data.surname);
+    this.emailControl.reset(data.email);
+    this.cellNumberControl.reset(data.cellNumber);
+    this.idNumberControl.reset(data.rsaId);
+    this.titleControl.reset(this.findSelectedOption(data.titles));
+    this.genderControl.reset(this.findSelectedOption(data.genders));
     this.scrollToComponent();
-    this.userDetails = {
-      title: this.findSelectedOption(data.titles),
-      gender: this.findSelectedOption(data.genders),
-      id: data.id,
-      name: data.name,
-      surname: data.surname,
-      email: data.email,
-      cellNumber: data.cellNumber,
-      idNumber: data.rsaId,
-    };
   }
 
   showRolesDialog(data: any) {
-    this.display = true;
-    this.targetRoles = data.roles;
-    this.sourceRoles = this.roleList.filter(
-      (role) =>
-        !this.targetRoles.some((targetRole) => targetRole.id === role.id)
-    );
+    if (!this.roleOptions || this.userRolesLoading) return;
+    this.selectedRoleIds = [...new Set<number>((data.roles ?? []).map(role => Number(role.id)))];
     this.selectedUserId = data.id;
+    this.display = true;
   }
 
   clearUserData() {
-    this.userDetails = {
-      title: "",
-      gender: "",
-      id: "",
-      name: "",
-      surname: "",
-      email: "",
-      cellNumber: "",
-      idNumber: "",
-    };
-    this.titleControl = new FormControl("", [Validators.required]);
-    this.genderControl = new FormControl("", [Validators.required]);
-    this.nameControl = new FormControl("", [
-      Validators.required,
-      Validators.pattern(/^(?=.*[a-zA-Z])(?!\d+$).{2,}$/),
-      Validators.minLength(1),
-      Validators.maxLength(50),
-    ]);
+    this.editingUserId = null;
+    this.originalIdNumber = null;
+    this.titleControl.reset(null);
+    this.genderControl.reset(null);
+    this.nameControl.reset("");
+    this.surnameControl.reset("");
+    this.idNumberControl.reset("");
+    this.emailControl.reset("");
+    this.cellNumberControl.reset("");
+  }
 
-    this.surnameControl = new FormControl("", [
-      Validators.required,
-      Validators.pattern(/^(?=.*[a-zA-Z])(?!\d+$).{2,}$/),
-      Validators.minLength(1),
-      Validators.maxLength(50),
-    ]);
+  get duplicateEmail(): boolean {
+    const email = this.emailControl.value?.trim().toLowerCase();
+    return !!email && this.dataList.some(user =>
+      user.id !== this.editingUserId && user.email?.trim().toLowerCase() === email);
+  }
 
-    this.idNumberControl = new FormControl("", [
-      Validators.required,
-      Validators.pattern(/^[0-9]{13}$/), // 13 digits only
-      this.southAfricanIdValidator(), // Custom ID validator
-    ]);
+  get duplicateId(): boolean {
+    const id = this.idNumberControl.value?.trim();
+    return !!id && this.dataList.some(user =>
+      user.id !== this.editingUserId && user.rsaId === id);
+  }
 
-    this.emailControl = new FormControl("", [
-      Validators.required,
-      Validators.email,
-    ]);
+  get canSaveUser(): boolean {
+    return !this.loading && !this.userDetailsLoading &&
+      [this.titleControl, this.genderControl, this.nameControl, this.surnameControl,
+       this.idNumberControl, this.emailControl, this.cellNumberControl].every(control => control.valid) &&
+      !this.duplicateEmail && !this.duplicateId;
+  }
 
-    this.cellNumberControl = new FormControl("", [
-      Validators.required
-    ]);
+  get canSaveRoles(): boolean {
+    return !this.userRolesLoading && !!this.roleOptions &&
+      this.selectedRoleIds.every(id => this.roleOptions.some(role => role.id === id)) &&
+      this.hasGeneralUserRole;
+  }
+
+  get hasGeneralUserRole(): boolean {
+    return !!this.roleOptions?.some(role => role.name === 'USER' && this.selectedRoleIds.includes(role.id));
   }
 
   findSelectedOption(options: DropDown[] | null | undefined) {
@@ -176,55 +167,52 @@ export class UsersComponent {
 
 
   saveUserData() {
+    if (!this.canSaveUser) return;
+    const editing = this.editingUserId !== null;
+    const request = {
+      id: this.editingUserId,
+      name: this.nameControl.value.trim(),
+      surname: this.surnameControl.value.trim(),
+      email: this.emailControl.value.trim(),
+      cellNumber: this.cellNumberControl.value,
+      idNumber: this.idNumberControl.value,
+      title: this.titleControl.value,
+      gender: this.genderControl.value,
+    };
     this.userDetailsLoading = true;
-
-
-    console.info("User Details Request: ", JSON.stringify(this.userDetails));
     this.tertiaryVerifyService
-      .registerUser(
-        this.userDetails,
-        this.sessionService.getLoginObject().token
-      )
+      .registerUser(request, this.token)
       .subscribe(
-        (response) => {
+        () => {
           this.userDetailsLoading = false;
-
-          let msg = "Registration successful! The user will receive an email containing their login details.";
-
-          if (this.userDetails.id) {
-            msg = "Profile updated successfully! The user’s details have been saved.";
-          }
-
           this.messageService.add({
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: msg,
+            detail: editing
+              ? "Profile updated successfully! The user’s details have been saved."
+              : "Registration successful! The user will receive an email containing their login details.",
           });
-
           this.clearUserData();
           this.loadAllUsers();
         },
         (error) => {
-          console.error("Error: ", error);
           this.userDetailsLoading = false;
           this.messageService.add({
-            key: "tst",
-            severity: "error",
-            summary: "Error",
-            detail:
-              "Sorry, our service is currently unavailable. Our team is working to fix the issue. Please try again later.",
+            key: "tst", severity: "error", summary: "Error",
+            detail: error.status === 400 && error.error?.message
+              ? error.error.message : "Sorry, our service is currently unavailable. Please try again later.",
           });
         }
       );
   }
 
   updateRoles() {
-
+    if (!this.canSaveRoles) return;
     this.userRolesLoading = true;
     let request = {
       userId: this.selectedUserId,
-      roleIds: this.targetRoles.map((role: any) => role.id)
+      roleIds: [...this.selectedRoleIds]
     };
 
     console.info("Update Roles Request: ", JSON.stringify(request));
@@ -246,34 +234,31 @@ export class UsersComponent {
             summary: "Success",
             detail: msg,
           });
-           this.loadAllRoles();
-           this.display =false;
+          this.loadAllUsers();
+          this.loadAllRoles();
+          this.display = false;
         },
         (error) => {
           console.error("Error: ", error);
           this.userRolesLoading = false;
-          this.display = false;
           this.messageService.add({
-            key: "tst",
-            severity: "error",
-            summary: "Error",
-            detail:
-              "Sorry, our service is currently unavailable. Our team is working to fix the issue. Please try again later.",
+            key: "tst", severity: "error", summary: "Error",
+            detail: error.status === 400 && error.error?.message
+              ? error.error.message : "Sorry, our service is currently unavailable. Please try again later.",
           });
         }
       );
   }
 
   deleteUser(event: Event, data: any) {
-    console.info("Delete Data: ", data);
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this user?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {
         this.tertiaryVerifyService
-          .tertiaryGenericDelete(
+          .userGenericDelete(
             this.sessionService.getLoginObject().token,
             "delete_user_by_id/" + data.id
           )
@@ -285,6 +270,7 @@ export class UsersComponent {
                 summary: "Deleted",
                 detail: "The user has been deleted.",
               });
+              if (this.editingUserId === data.id) this.clearUserData();
               this.loadAllUsers();
             },
             (error) => {
@@ -306,16 +292,17 @@ export class UsersComponent {
   }
 
   loadAllUsers() {
+    this.loading = true;
     this.tertiaryVerifyService
       .userGenericGet(this.token, "find_all_user_details")
       .subscribe(
         (response) => {
-          this.dataList = response;
+          this.dataList = response as any[];
           this.loading = false;
         },
         (error) => {
           console.error("Fetch user details error:", error);
-          if (error.status === 402) {
+          if (error.status === 402 || error.status === 403) {
             this.router.navigate(["/access"]);
           } else {
             this.router.navigate(["/error"]);
@@ -329,12 +316,16 @@ export class UsersComponent {
       .userGenericGet(this.token, "find_all_roles")
       .subscribe(
         (response) => {
-          this.roleList = response;
+          const labels = {USER: 'General user', INV: 'Investigator', SPVS: 'Supervisor', ADMIN: 'Administrator'};
+          this.roleOptions = (response as any[]).map(role => {
+            const name = String(role.name).replace(/^ROLE_/, '');
+            return {id: Number(role.id), name, label: labels[name] || name};
+          });
           this.cdr.markForCheck();
         },
         (error) => {
           console.error("Fetch user details error:", error);
-          if (error.status === 402) {
+          if (error.status === 402 || error.status === 403) {
             this.router.navigate(["/access"]);
           } else {
             this.router.navigate(["/error"]);
@@ -363,6 +354,8 @@ export class UsersComponent {
         return null; // If no value, don't validate
       }
 
+      if (this.editingUserId !== null && idNumber === this.originalIdNumber) return null;
+      if (!/^[0-9]{13}$/.test(idNumber)) return { southAfricanId: true };
       // Extracting components from the ID number
       const dobPart = idNumber.substring(0, 6);
       const genderPart = idNumber.substring(6, 10);
@@ -383,6 +376,12 @@ export class UsersComponent {
         dobDay > 31
       ) {
         return { southAfricanId: true }; // Invalid date of birth
+      }
+
+      const century = dobYear <= new Date().getFullYear() % 100 ? 2000 : 1900;
+      const dob = new Date(century + dobYear, dobMonth - 1, dobDay);
+      if (dob.getMonth() !== dobMonth - 1 || dob.getDate() !== dobDay || dob > new Date()) {
+        return { southAfricanId: true };
       }
 
       // Check the gender part

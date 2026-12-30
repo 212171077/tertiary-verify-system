@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -66,27 +67,34 @@ public class AuthService {
                             + "associated with your account containing the new login details. "
                             + "Please check your email inbox.";
             userService.notifyUserNewPasswordEmail(request.getEmail(), request.getIdNumber());
-            return ResponseEntity.ok(ResponseEntity.ok(new MessageResponse(true, mssg, null)));
+            return ResponseEntity.ok(new MessageResponse(true, mssg, null));
         } catch (UserNotException e) {
             LOGGER.error("Error: ", e);
             return ResponseEntity.badRequest().body(new MessageResponse(false, e.getMessage(), null));
         } catch (Exception e) {
             LOGGER.error("Error: ", e);
-            return ResponseEntity.ok(
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
                     new MessageResponse(false, ConstantUtil.SERVICE_UNAVAILABLE_MSSG, null));
         }
     }
 
 
-    public ResponseEntity<?> refreshExpiredToken(String email) {
+    public ResponseEntity<?> refreshExpiredToken(String email, UserDetailsImpl principal) {
+        // Never issue credentials for the account named by an untrusted path parameter.
+        if (principal == null || !email.equalsIgnoreCase(principal.getEmail())
+                || principal.isChangePassword()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new MessageResponse(false, "Session renewal is not permitted for this account", null));
+        }
         try {
 
             LOGGER.info("Refresh token expiry time, Email: {}", email);
 
-            User user = userService.findByEmailAndDeleted(email, false);
+            User user = userService.findByIdAndDeleted(principal.getId(), false);
 
-            if (user == null) {
-                throw new Exception("User not found");
+            if (user == null || !email.equalsIgnoreCase(user.getEmail()) || Boolean.TRUE.equals(user.getChangePassword())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new MessageResponse(false, "Session renewal is not permitted for this account", null));
             }
 
             Set<String> roles = new HashSet<>();
@@ -101,7 +109,7 @@ public class AuthService {
                             user.getUsername(),
                             user.getEmail(),
                             new ArrayList<>(roles),
-                            user.getChangePassword()));
+                            Boolean.TRUE.equals(user.getChangePassword())));
 
         } catch (Exception e) {
             LOGGER.error("Error: ", e);

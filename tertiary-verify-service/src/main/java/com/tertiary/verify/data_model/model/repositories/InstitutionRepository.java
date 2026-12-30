@@ -9,6 +9,8 @@ import java.util.Date;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import javax.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -45,6 +47,15 @@ public interface InstitutionRepository extends JpaRepository<Institution, Intege
   long countByDeleted(boolean deleted);
 
   Institution findByIdAndDeleted(Long id, boolean deleted);
+
+  // Serialize review/status changes with edits in the existing transaction.
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select i from Institution i where i.id = ?1 and i.deleted = false")
+  Institution lockById(Long id);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select i from Institution i where i.uuid = ?1 and i.deleted = false")
+  Institution lockByUuid(String uuid);
 
   Institution findByUuidAndDeleted(String uuid, boolean deleted);
 

@@ -1,11 +1,7 @@
 $gutter: 1rem; //for primeflex grid system
 
-@import "../node_modules/primeng/resources/primeng.min.css";
 @import "../node_modules/primeflex/primeflex.scss";
 @import "../node_modules/primeicons/primeicons.css";
-@import "../node_modules/prismjs/themes/prism-coy.css";
-@import "assets/demo/flags/flags.css";
-@import "assets/demo/documentation.scss";
 
 .error-message {
   color: red;
@@ -125,3 +121,6 @@ $gutter: 1rem; //for primeflex grid system
 .upload-button:hover {
   background-color: #306402;
 }
+
+// Brand and responsive application design system.
+@import "assets/sass/layout/tertiary-verify";

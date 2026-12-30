@@ -1,28 +1,22 @@
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
 <div class="grid">
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
             <h4>Add Institutions</h4>
-            <p-dialog header="Add Institution" [(visible)]="display" modal="modal" showEffect="fade"
+            <p-dialog header="Add Institution" [(visible)]="display" [modal]="true" [focusOnShow]="false" [closable]="false" [closeOnEscape]="false" showEffect="fade"
                 [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
-                <p class="line-height-3 m-0">
-                    <p-panel header="" [toggleable]="false">
-                        <ng-template pTemplate="header">
-                            <div class="flex align-items-center text-primary">
-                                <span class="pi pi-building mr-2"></span>
-                                <span class="font-bold text-lg">Enter Institution Details</span>
-                            </div>
-                        </ng-template>
+                <div class="line-height-3 m-0">
+                    <div class="tv-dialog-content">
 
                         <div class="p-fluid">
                             <div class="p-formgrid grid">
                                 <div class="field col">
                                     <label for="institutionType">Type of institution</label>
-                                    <p-dropdown id="institutionType" [options]="institutionTypeList"
+                                    <p-select id="institutionType" [options]="institutionTypeList"
                                         placeholder="Select the type of institution" optionLabel="description"
-                                        [filter]="true" filterBy="description" [showClear]="true"
-                                        [(ngModel)]="updateInstDetails.institutionType" optionValue="description"
-                                        required="true" [formControl]="institutionTypeControl"></p-dropdown>
+                                        [filter]="true" filterBy="description" [showClear]="true" optionValue="description"
+                                        required="true" [formControl]="institutionTypeControl"></p-select>
 
                                     <div *ngIf="institutionTypeControl.invalid && institutionTypeControl.touched"
                                         class="text-danger">
@@ -33,7 +27,7 @@
                                 </div>
                                 <div class="field col">
                                     <label htmlFor="email2">Institution name</label>
-                                    <input [(ngModel)]="updateInstDetails.institutionName"
+                                    <input
                                         [formControl]="institutionNameControl" pInputText id="institutionName"
                                         type="text" />
 
@@ -58,7 +52,7 @@
                             <div class="p-formgrid grid">
                                 <div class="field col">
                                     <label htmlFor="email2">Accreditation number</label>
-                                    <input [(ngModel)]="updateInstDetails.accreditationNumber"
+                                    <input
                                         [formControl]="accreditationNumberControl" pInputText id="accreditationNumber"
                                         type="text" />
 
@@ -73,7 +67,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Contact number</label>
-                                    <input [(ngModel)]="updateInstDetails.contactNumber"
+                                    <input
                                         [formControl]="contactNumberControl" pInputText id="contactNumber"
                                         type="text" />
 
@@ -89,7 +83,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Alternative contact number</label>
-                                    <input [(ngModel)]="updateInstDetails.alternativeContactNumber"
+                                    <input
                                         [formControl]="alternativeContactNumberControl" pInputText
                                         id="alternativeContactNumber" type="text" />
 
@@ -109,7 +103,7 @@
 
                                 <div class="field col">
                                     <label htmlFor="email2">Email address</label>
-                                    <input [(ngModel)]="updateInstDetails.email" [formControl]="emailControl" pInputText
+                                    <input [formControl]="emailControl" pInputText
                                         id="email" type="email" />
 
                                     <div *ngIf="emailControl.invalid && emailControl.touched" class="text-danger">
@@ -125,24 +119,23 @@
                                 </div>
                             </div>
                         </div>
-                    </p-panel>
-                </p>
+                    </div>
+                </div>
                 <ng-template pTemplate="footer">
                     <span class="button-container" style="margin: 10px;">
-                        <p-toast></p-toast>
+
                         <button pButton pRipple label="Save" [loading]="regLoading"  icon="pi pi-save" (click)="registerInstitution()"
                             class="p-button-success mr-2 mb-2"
-                            [disabled]="institutionTypeControl.invalid || institutionNameControl.invalid || accreditationNumberControl.invalid || contactNumberControl.invalid || alternativeContactNumberControl.invalid  || emailControl.invalid"></button>
-                        <p-confirmPopup key="confirm2"></p-confirmPopup>
+                            [disabled]="!formValid || regLoading"></button>
 
-                        <button pButton pRipple label="Close" icon="pi pi-times" (click)="closeDialog($event)"
+                        <button pButton pRipple label="Close" icon="pi pi-times" [disabled]="regLoading" (click)="closeDialog($event)"
                             class="p-button-danger mr-2 mb-2"></button>
                     </span>
                 </ng-template>
             </p-dialog>
             <div class="grid">
                 <div class="col-12">
-                    <button (click)="display=true" pButton icon="pi pi-plus" label="ADD INSTITUTION"
+                    <button (click)="prepareInstDetails();display=true" pButton icon="pi pi-plus" label="ADD INSTITUTION"
                         style="width:auto;"></button>
                 </div>
             </div>
@@ -155,7 +148,7 @@
         <div class="card">
             <h4>List of Institutions</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="10" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true"
                 [globalFilterFields]="['institutionName','accreditationNumber']" responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -232,50 +225,48 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 5rem;">
-                            <p-avatar image="{{data.image}}" size="large"
-                                ></p-avatar>
-                        </td>
+                        <td style="min-width: 5rem;" role="cell" data-tv-label="Image"><span class="tv-cell-label" aria-hidden="true">Image</span><div class="tv-cell-value">
+                            <img class="tv-institution-list-image" [src]="institutionImageSource(data.image)"
+                                (error)="$any($event.target).src='assets/images/institution-placeholder.svg'" [alt]="data.institutionName + ' image'" />
+                        </div></td>
 
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Name of institution"><span class="tv-cell-label" aria-hidden="true">Name of institution</span><div class="tv-cell-value">
                             {{data.institutionName}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation number"><span class="tv-cell-label" aria-hidden="true">Accreditation number</span><div class="tv-cell-value">
                             {{data.accreditationNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Institution Type"><span class="tv-cell-label" aria-hidden="true">Institution Type</span><div class="tv-cell-value">
                             {{data.type}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Contact Number"><span class="tv-cell-label" aria-hidden="true">Contact Number</span><div class="tv-cell-value">
                             {{data.contactNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Alternative contact number"><span class="tv-cell-label" aria-hidden="true">Alternative contact number</span><div class="tv-cell-value">
                             {{data.alternativeContactNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Email address"><span class="tv-cell-label" aria-hidden="true">Email address</span><div class="tv-cell-value">
                             {{data.email}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation start date"><span class="tv-cell-label" aria-hidden="true">Accreditation start date</span><div class="tv-cell-value">
                             {{data.accreditationStartDate}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation end date"><span class="tv-cell-label" aria-hidden="true">Accreditation end date</span><div class="tv-cell-value">
                             {{data.accreditationEndDate}}
-                        </td>
-                        <td style="min-width: 14rem;">
-                            <span class="p-column-title">Status</span>
+                        </div></td>
+                        <td style="min-width: 14rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
                             <span
                                 [class]="'inst-status-badge status-' + data.status.toLowerCase()">{{data.status}}</span>
-                        </td>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
-                            <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
+                        <td class="text-center" style="min-width: 10rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
+
+                            <button type="button" pButton pRipple icon="pi pi-database" aria-label="Edit record" title="Edit record" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
 
-                            <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteData($event, data)"
+                            <button type="button" pButton pRipple icon="pi pi-trash" aria-label="Delete record" title="Delete record" (click)="deleteData($event, data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

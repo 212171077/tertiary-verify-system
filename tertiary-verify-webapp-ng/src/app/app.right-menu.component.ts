@@ -2,6 +2,7 @@ import {Component} from '@angular/core';
 import {AppMainComponent} from './app.main.component';
 
 @Component({
+    standalone: false,
     selector: 'app-right-menu',
     templateUrl: './app.right-menu.component.html'
 })

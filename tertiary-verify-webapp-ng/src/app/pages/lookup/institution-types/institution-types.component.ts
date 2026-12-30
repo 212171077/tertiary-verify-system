@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -8,9 +9,10 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-institution-types",
   templateUrl: "./institution-types.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class InstitutionTypesComponent {
   descControl = new FormControl("", [Validators.required]);
@@ -79,7 +81,7 @@ export class InstitutionTypesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "Institution type saved successful",
+            detail: "Institution type saved successfully",
           });
 
           this.clearData();
@@ -126,7 +128,7 @@ export class InstitutionTypesComponent {
     console.info("Delete Data: ", data);
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this record?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

@@ -1,11 +1,13 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component } from "@angular/core";
-import { ConfirmationService, MessageService } from "primeng/api";
+import { ConfirmationService } from "primeng/api";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
+    standalone: false,
   selector: "app-all-reported-institutions",
   templateUrl: "./all-reported-institutions.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class AllReportedInstitutionsComponent {
   constructor(

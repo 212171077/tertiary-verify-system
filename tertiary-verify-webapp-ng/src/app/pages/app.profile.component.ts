@@ -1,4 +1,5 @@
-import { Component } from "@angular/core";
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
+import { Component, ElementRef, ViewChild } from "@angular/core";
 import { MessageService } from "primeng/api";
 import { UserDetails } from "../model/UserDetails";
 import { SessionService } from "../service/session.service";
@@ -7,14 +8,16 @@ import { DropDown } from "../model/DropDown";
 import { TertiaryVerifyService } from "../service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-profile",
   templateUrl: "./app.profile.component.html",
-  providers: [MessageService],
+  providers: [latestNotificationProvider],
 })
 export class ProfileComponent {
+  @ViewChild("profileNameInput") profileNameField?: ElementRef<HTMLInputElement>;
+  @ViewChild("oldPasswordInput") oldPasswordField?: ElementRef<HTMLInputElement>;
   userDetails: UserDetails;
   updatedUser: any;
-  profileDraft: any;
   loginDetails: any;
   displayProfileDetails = false;
   displayLoginDetails = false;
@@ -69,7 +72,6 @@ export class ProfileComponent {
       title: this.findSelectedOption(this.userDetails.titles),
       gender: this.findSelectedOption(this.userDetails.genders),
     };
-    this.profileDraft = { ...this.updatedUser };
   }
 
   findSelectedOption(options: DropDown[] | null | undefined) {
@@ -81,14 +83,14 @@ export class ProfileComponent {
   }
 
 
+  // One source of truth for editing, validation and submission; do not mix ngModel with reactive controls.
   openProfileDetails() {
-    this.profileDraft = { ...this.updatedUser };
-    this.nameControl.reset(this.profileDraft.name || "");
-    this.surnameControl.reset(this.profileDraft.surname || "");
-    this.emailControl.reset(this.profileDraft.email || "");
-    this.cellNumberControl.reset(this.profileDraft.cellNumber || "");
-    this.genderControl.reset(this.profileDraft.gender || null);
-    this.titleControl.reset(this.profileDraft.title || null);
+    this.nameControl.reset(this.updatedUser.name || "");
+    this.surnameControl.reset(this.updatedUser.surname || "");
+    this.emailControl.reset(this.updatedUser.email || "");
+    this.cellNumberControl.reset(this.updatedUser.cellNumber || "");
+    this.genderControl.reset(this.updatedUser.gender || null);
+    this.titleControl.reset(this.updatedUser.title || null);
     this.displayProfileDetails = true;
   }
 
@@ -101,6 +103,16 @@ export class ProfileComponent {
       this.genderControl.valid &&
       this.titleControl.valid
     );
+  }
+
+  // PrimeNG schedules its default autofocus after the entrance animation.
+  // If someone has already selected an input, never move their focus or type into another field.
+  focusDialogField(field?: ElementRef<HTMLInputElement>) {
+    const input = field?.nativeElement;
+    const dialog = input?.closest('[role="dialog"]');
+    if (dialog && !dialog.contains(input.ownerDocument.activeElement)) {
+      input.focus();
+    }
   }
 
   openLoginDetails() {
@@ -124,6 +136,8 @@ export class ProfileComponent {
   }
 
   updatePassword() {
+    // Ignore duplicate submit events while the previous request is in flight.
+    if (this.passwordLoading) return;
     if (!this.isPasswordFormValid()) {
       this.oldPasswordControl.markAsTouched();
       this.newPasswordControl.markAsTouched();
@@ -233,12 +247,12 @@ export class ProfileComponent {
 
     const request = {
       id: this.userDetails.id,
-      name: this.profileDraft.name,
-      surname: this.profileDraft.surname,
-      email: this.profileDraft.email,
-      cellNumber: this.profileDraft.cellNumber,
-      title: this.profileDraft.title,
-      gender: this.profileDraft.gender,
+      name: this.nameControl.value,
+      surname: this.surnameControl.value,
+      email: this.emailControl.value,
+      cellNumber: this.cellNumberControl.value,
+      title: this.titleControl.value,
+      gender: this.genderControl.value,
     };
 
     this.userDetailsLoading = true;
@@ -267,6 +281,11 @@ export class ProfileComponent {
             })),
           };
           this.sessionService.setUserDetailsObject(this.userDetails);
+          const login = this.sessionService.getLoginObject();
+          if (login && login.email !== request.email) {
+            // The signed account ID remains stable; use the updated email at renewal.
+            this.sessionService.setLoginObject({ ...login, email: request.email, username: request.email });
+          }
           this.displayProfileDetails = false;
           this.showSuccessViaToast(
             "Your user details have been successfully updated."
@@ -275,7 +294,7 @@ export class ProfileComponent {
         (error) => {
           console.error("Error: ", error);
           this.userDetailsLoading = false;
-          this.showErrorViaToast(this.serviceUnavailableMssg);
+          this.showErrorViaToast(error?.error?.message || this.serviceUnavailableMssg);
         }
       );
   }

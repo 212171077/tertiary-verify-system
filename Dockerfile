@@ -1,8 +1,8 @@
 # Stage 1: build the Angular webapp
-FROM node:20 AS webapp-build
+FROM node:22 AS webapp-build
 WORKDIR /usr/src/app
 COPY tertiary-verify-webapp-ng/package*.json ./
-RUN npm install
+RUN npm ci
 COPY tertiary-verify-webapp-ng/ ./
 RUN npm run build
 

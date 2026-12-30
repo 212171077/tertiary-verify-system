@@ -1,10 +1,11 @@
+<p-confirmpopup key="confirm2"></p-confirmpopup>
 <div class="grid">
-    <p-toast key="tst" [baseZIndex]="99999"></p-toast>
+    <p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
     <div class="col-12">
         <div class="card">
             <h4>Pending Approval Institutions</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="10" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['institutionName','accreditationNumber']"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['institutionName','accreditationNumber']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -73,41 +74,38 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Name of institution"><span class="tv-cell-label" aria-hidden="true">Name of institution</span><div class="tv-cell-value">
                             {{data.institutionName}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation number"><span class="tv-cell-label" aria-hidden="true">Accreditation number</span><div class="tv-cell-value">
                             {{data.accreditationNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Institution Type"><span class="tv-cell-label" aria-hidden="true">Institution Type</span><div class="tv-cell-value">
                             {{data.type}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Contact Number"><span class="tv-cell-label" aria-hidden="true">Contact Number</span><div class="tv-cell-value">
                             {{data.contactNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Alternative contact number"><span class="tv-cell-label" aria-hidden="true">Alternative contact number</span><div class="tv-cell-value">
                             {{data.alternativeContactNumber}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Email address"><span class="tv-cell-label" aria-hidden="true">Email address</span><div class="tv-cell-value">
                             {{data.email}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation start date"><span class="tv-cell-label" aria-hidden="true">Accreditation start date</span><div class="tv-cell-value">
                             {{data.accreditationStartDate}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Accreditation end date"><span class="tv-cell-label" aria-hidden="true">Accreditation end date</span><div class="tv-cell-value">
                             {{data.accreditationEndDate}}
-                        </td>
-                        <td style="min-width: 14rem;">
-                            <span class="p-column-title">Status</span>
+                        </div></td>
+                        <td style="min-width: 14rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
                                 <span [class]="'inst-status-badge status-' + data.status.toLowerCase()">{{data.status}}</span>
-                        </td>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 10rem;">
-                            <p-toast></p-toast>
-                            <button type="button" pButton pRipple icon="pi pi-database" (click)="updateData(data)"
+                        <td class="text-center" style="min-width: 10rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
+                            <button type="button" pButton pRipple icon="pi pi-database" aria-label="Edit record" title="Edit record" (click)="updateData(data)"
                                 style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                            <p-confirmPopup key="confirm2"></p-confirmPopup>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

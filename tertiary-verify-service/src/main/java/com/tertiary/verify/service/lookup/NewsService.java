@@ -77,16 +77,20 @@ public class NewsService extends AbstractService {
     }
   }
 
+  @CacheEvict(value = "news", allEntries = true)
   public ResponseEntity<? extends Serializable> saveNews(NewsRequest request) {
-    News news = findById(request.getId());
+    News news = request.getId() == null ? new News() : findById(request.getId());
     if (news == null) {
-      news = new News();
+      return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid news ID", null));
     }
     try {
+      if (Boolean.TRUE.equals(request.getActive()) && request.getImageUrl().trim().isEmpty()) {
+        return ResponseEntity.badRequest().body(new MessageResponse(false, "Active news requires an image", null));
+      }
       news.setCode(request.getCode());
       news.setTitle(request.getTitle());
       news.setSubTitle(request.getSubTitle());
-      news.setImageUrl(request.getImageUrl());
+      news.setImageUrl(request.getImageUrl().trim().isEmpty() ? null : request.getImageUrl());
       news.setDescription(request.getDescription());
       news.setActive(request.getActive());
       saveNews(news);
@@ -97,6 +101,7 @@ public class NewsService extends AbstractService {
     return ResponseEntity.ok(new MessageResponse(true, "News saved", null));
   }
 
+  @CacheEvict(value = "news", allEntries = true)
   public ResponseEntity<? extends Serializable> deleteNews(Long id) {
     News news = findById(id);
     if (news == null) {
@@ -114,7 +119,7 @@ public class NewsService extends AbstractService {
   public ResponseEntity<List<News>> findAll_News() {
     List<News> list = findAllNews();
     if (!list.isEmpty()) {
-      list.sort(Comparator.comparing(News::getDescription));
+      list.sort(Comparator.comparing(News::getDescription, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
     }
     return ResponseEntity.ok(list);
   }

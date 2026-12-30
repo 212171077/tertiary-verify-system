@@ -1,7 +1,8 @@
-<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<p-confirmDialog key="confirm2" header="Confirmation" [style]="{width: 'min(26rem, calc(100vw - 2rem))'}" [closable]="false"></p-confirmDialog>
+<p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 
 
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-map-marker mr-2"></span>
@@ -13,8 +14,7 @@
         <div class="p-formgrid grid">
             <div class="field col">
                 <label for="addLine1">Address Line 1</label>
-                <input type="text" id="addLine1" aria-describedby="addLine1" pInputText
-                    [(ngModel)]="residentialAddress.addressLine1" [formControl]="ressAddressLine1Control">
+                <input type="text" id="addLine1" aria-describedby="addLine1-help" pInputText [formControl]="ressAddressLine1Control">
 
                 <div *ngIf="ressAddressLine1Control.invalid && ressAddressLine1Control.touched" class="text-danger">
                     <small *ngIf="ressAddressLine1Control.errors?.required" class="error-message">
@@ -23,14 +23,13 @@
                     </small>
                 </div>
 
-                <small *ngIf="!ressAddressLine1Control.dirty || ressAddressLine1Control.valid" id="addLine1">For
+                <small *ngIf="!ressAddressLine1Control.dirty || ressAddressLine1Control.valid" id="addLine1-help">For
                     example street name and number, building name, or complex
                     name</small>
             </div>
             <div class="field col">
                 <label for="addLine2">Address Line 2</label>
-                <input type="text" id="addLine2" aria-describedby="addLine2" pInputText
-                    [(ngModel)]="residentialAddress.addressLine2" [formControl]="ressAddressLine2Control">
+                <input type="text" id="addLine2" aria-describedby="addLine2-help" pInputText [formControl]="ressAddressLine2Control">
 
                 <div *ngIf="ressAddressLine2Control.invalid && ressAddressLine2Control.touched" class="text-danger">
                     <small *ngIf="ressAddressLine2Control.errors?.required" class="error-message">
@@ -38,7 +37,7 @@
                     </small>
                 </div>
 
-                <small *ngIf="!ressAddressLine2Control.dirty || ressAddressLine2Control.valid" id="addLine2">Additional
+                <small *ngIf="!ressAddressLine2Control.dirty || ressAddressLine2Control.valid" id="addLine2-help">Additional
                     details about the address such as suburb or
                     neighborhood</small>
             </div>
@@ -46,17 +45,17 @@
         <div class="p-formgrid grid">
             <div class="field col">
                 <label for="addLine3">Address Line 3 (Optional)</label>
-                <input type="text" id="addLine3" aria-describedby="addLine3" pInputText
+                <input type="text" id="addLine3" aria-describedby="addLine3-help" pInputText
                     [(ngModel)]="residentialAddress.addressLine3">
 
-                <small id="addLine3">For example
+                <small id="addLine3-help">For example
                     township, city, or provincial information</small>
             </div>
             <div class="field col">
                 <label for="addLine4">Address Line 4 (Optional)</label>
-                <input type="text" id="addLine4" aria-describedby="addLine4" pInputText
+                <input type="text" id="addLine4" aria-describedby="addLine4-help" pInputText
                     [(ngModel)]="residentialAddress.addressLine4">
-                <small id="addLine4">Additional information, such as a specific area or section
+                <small id="addLine4-help">Additional information, such as a specific area or section
                     within a city or town</small>
             </div>
         </div>
@@ -65,10 +64,10 @@
 
             <div class="field col">
                 <label for="province">Province</label>
-                <p-dropdown id="province" [options]="provinceList"
+                <p-select id="province" [options]="provinceList"
                     placeholder="Select a province" optionLabel="description" [filter]="true" filterBy="description"
-                    [showClear]="true" optionValue="description" [(ngModel)]="residentialAddress.province"
-                    [formControl]="ressAddressProvinceControl"></p-dropdown>
+                    [showClear]="true" optionValue="description"
+                    [formControl]="ressAddressProvinceControl"></p-select>
 
                 <div *ngIf="ressAddressProvinceControl.invalid && ressAddressProvinceControl.touched"
                     class="text-danger">
@@ -80,10 +79,9 @@
 
             <div class="field col">
                 <label for="city">City</label>
-                <p-dropdown id="city" [options]="cityList" placeholder="Select a city"
-                    optionLabel="description" [filter]="true" filterBy="description" [showClear]="true"
-                    [(ngModel)]="residentialAddress.city" optionValue="description"
-                    [formControl]="ressAddressCityControl"></p-dropdown>
+                <p-select id="city" [options]="filteredCities" placeholder="Select a city"
+                    optionLabel="description" [filter]="true" filterBy="description" [showClear]="true" optionValue="description"
+                    [formControl]="ressAddressCityControl"></p-select>
 
                 <div *ngIf="ressAddressCityControl.invalid && ressAddressCityControl.touched" class="text-danger">
                     <small *ngIf="ressAddressCityControl.errors?.required" class="error-message">
@@ -92,14 +90,13 @@
                 </div>
             </div>
 
-         
+
         </div>
 
         <div class="p-formgrid grid">
             <div class="field col">
                 <label for="postalCode">Postal Code</label>
-                <input type="text" id="postalCode" aria-describedby="postalCode" pInputText
-                    [(ngModel)]="residentialAddress.code" [formControl]="ressAddressPostalCodeControl">
+                <input type="text" id="postalCode" aria-describedby="postalCode-help" pInputText [formControl]="ressAddressPostalCodeControl">
 
                 <div *ngIf="ressAddressPostalCodeControl.invalid && ressAddressPostalCodeControl.touched"
                     class="text-danger">
@@ -113,15 +110,15 @@
                 </div>
 
                 <small *ngIf="!ressAddressPostalCodeControl.dirty || ressAddressPostalCodeControl.valid"
-                    id="postalCode">4-digit code that is used to identify specific areas and
+                    id="postalCode-help">4-digit code that is used to identify specific areas and
                     facilitate the sorting and delivery of mail</small>
             </div>
 
             <div class="field col">
                 <label for="examCenterNum">Examination center number</label>
-                <input type="text" id="examCenterNum" aria-describedby="examCenterNum" pInputText
+                <input type="text" id="examCenterNum" aria-describedby="examCenterNum-help" pInputText
                     [(ngModel)]="residentialAddress.examinationNumber">
-                <small id="postalCode">Unique identifier assigned to an examination center where students take their
+                <small id="examCenterNum-help">Unique identifier assigned to an examination center where students take their
                     exams.</small>
             </div>
 
@@ -131,16 +128,15 @@
 
     <ng-template pTemplate="footer">
         <span class="button-container">
-            <p-toast></p-toast>
-            <button [disabled]="ressAddressLine1Control.invalid || ressAddressLine2Control.invalid || ressAddressCityControl.invalid ||  
+
+            <button [disabled]="updateLoading || ressAddressLine1Control.invalid || ressAddressLine2Control.invalid || ressAddressCityControl.invalid ||
             ressAddressProvinceControl.invalid ||  ressAddressPostalCodeControl.invalid"
             style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Save" icon="pi pi-save"
             [loading]="updateLoading" (click)="saveAddress()" class="p-button-success mr-2 mb-2"></button>
 
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Next Page" icon="pi pi-forward"
-                (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
+                [disabled]="updateLoading" (click)="nextPage()" class="p-button-info mr-2 mb-2"></button>
 
-            <p-confirmPopup key="confirm2"></p-confirmPopup>
             <button style="margin-left: 15px;margin-top: 10px;" pButton pRipple label="Discard" icon="pi pi-times"
                 (click)="discardData($event, 'Residential')" class="p-button-primary mr-2 mb-2"></button>
         </span>
@@ -149,7 +145,7 @@
 
 
 <br />
-<p-panel header="" [toggleable]="false">
+<p-panel *ngIf="institutionDetails" header="" [toggleable]="false">
     <ng-template pTemplate="header">
         <div class="flex align-items-center text-primary">
             <span class="pi pi-list mr-2"></span>
@@ -158,7 +154,7 @@
     </ng-template>
 
     <p-table #dt1 [value]="addressList" dataKey="id" [rows]="5" [loading]="loading" [rowHover]="true"
-        styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['addressLine1','addressLine2']"
+        styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['addressLine1','addressLine2']"
         responsiveLayout="scroll">
         <ng-template pTemplate="caption">
             <div class="flex justify-content-between flex-column sm:flex-row">
@@ -226,40 +222,39 @@
         </ng-template>
         <ng-template pTemplate="body" let-data>
             <tr>
-                <td style="min-width: 12rem;">
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 1"><span class="tv-cell-label" aria-hidden="true">Address Line 1</span><div class="tv-cell-value">
                     {{data.addressLine1}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 2"><span class="tv-cell-label" aria-hidden="true">Address Line 2</span><div class="tv-cell-value">
                     {{data.addressLine2}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 3"><span class="tv-cell-label" aria-hidden="true">Address Line 3</span><div class="tv-cell-value">
                     {{data.addressLine3}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Address Line 4"><span class="tv-cell-label" aria-hidden="true">Address Line 4</span><div class="tv-cell-value">
                     {{data.addressLine4}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Postal Code"><span class="tv-cell-label" aria-hidden="true">Postal Code</span><div class="tv-cell-value">
                     {{data.code}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Examination Number"><span class="tv-cell-label" aria-hidden="true">Examination Number</span><div class="tv-cell-value">
                     {{data.examinationNumber}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">
                     {{data.province}}
-                </td>
-                <td style="min-width: 12rem;">
+                </div></td>
+                <td style="min-width: 12rem;" role="cell" data-tv-label="City"><span class="tv-cell-label" aria-hidden="true">City</span><div class="tv-cell-value">
                     {{data.city}}
-                </td>
+                </div></td>
 
-                <td class="text-center" style="min-width: 10rem;">
-                    <p-toast></p-toast>
-                    <button type="button" pButton pRipple icon="pi pi-database" (click)="updateAddressData(data)"
+                <td class="text-center" style="min-width: 10rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
+
+                    <button type="button" pButton pRipple icon="pi pi-database" [disabled]="updateLoading" aria-label="Edit address" (click)="updateAddressData(data)"
                         style="margin-inline-end: 0.30rem;" class="p-button-success mr-2 mb-2"></button>
-                    <p-confirmPopup key="confirm2"></p-confirmPopup>
 
-                    <button type="button" pButton pRipple icon="pi pi-trash" (click)="deleteAddress($event, data)"
+                    <button type="button" pButton pRipple icon="pi pi-trash" [disabled]="updateLoading" aria-label="Delete address" (click)="deleteAddress($event, data)"
                         style="margin-inline-start: 0.30rem;" class="p-button-danger mr-2 mb-2"></button>
-                </td>
+                </div></td>
             </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">

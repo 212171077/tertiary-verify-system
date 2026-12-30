@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -7,10 +8,11 @@ import { SessionService } from 'src/app/service/session.service';
 import { TertiaryVerifyService } from 'src/app/service/tertiary-verify.service';
 
 @Component({
+    standalone: false,
   selector: 'app-institution-prioritisation',
   templateUrl: './institution-prioritisation.component.html',
-  styleUrls: ["../../../assets/demo/badges.scss"],
-  providers: [MessageService, ConfirmationService],
+  styleUrls: ["../../../assets/sass/institution-badges.scss"],
+  providers: [latestNotificationProvider, ConfirmationService],
 
 })
 export class InstitutionPrioritisationComponent {
@@ -76,7 +78,7 @@ export class InstitutionPrioritisationComponent {
   approveInstPrioritisation(event: Event) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure you want approve?",
       accept: () => {
         const request = {
@@ -95,6 +97,7 @@ export class InstitutionPrioritisationComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation approval successful",
@@ -122,7 +125,7 @@ export class InstitutionPrioritisationComponent {
   rejectInstPrioritisation(event: Event) {
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure you want reject?",
       accept: () => {
         const request = {
@@ -142,6 +145,7 @@ export class InstitutionPrioritisationComponent {
           .subscribe(
             (response) => {
               this.messageService.add({
+                key: "tst",
                 severity: "info",
                 summary: "Success",
                 detail: "Institution prioritisation rejecation successful",

@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -8,9 +9,10 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-cities",
   templateUrl: "./cities.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class CitiesComponent {
   provinceList: any;
@@ -107,7 +109,7 @@ export class CitiesComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "City saved successful",
+            detail: "City saved successfully",
           });
           this.clearData();
           this.loadData();
@@ -155,7 +157,7 @@ export class CitiesComponent {
     console.info("Delete Data: ", data);
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this record?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

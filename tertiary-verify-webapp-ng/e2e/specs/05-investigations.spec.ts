@@ -1,0 +1,101 @@
+import { test, expect, open, screenshot } from '../fixtures/test';
+
+test('administrator filters all reported institutions and views detail',async({page,signIn},info)=>{
+  await signIn();
+  await open(page,'pages/all-reported-institutions');
+  await expect(page.getByRole('heading',{name:'All Reported Institutions'})).toBeVisible();
+  const row=page.locator('p-table tbody tr').filter({hasText:'Reported Test College'});
+  await expect(row).toBeVisible();
+  await page.getByPlaceholder('Search Keyword').fill('no-match');
+  await expect(row).toHaveCount(0);
+  await page.getByPlaceholder('Search Keyword').clear();
+  await row.locator('button:has(.pi-eye)').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('#reportedProvince')).toHaveText('Test Province');
+  await screenshot(page,'reported-institution-details',info);
+  await page.getByRole('dialog').getByRole('button',{name:'Ok'}).click();
+});
+test('investigator validates and submits feedback',async({page,signIn,api},info)=>{
+  await signIn('INV');
+  await open(page,'pages/my-reported-institutions');
+  await expect(page.getByRole('heading',{name:'My Reported Institutions'})).toBeVisible();
+  await page.locator('p-table tbody tr').filter({hasText:'Reported Test College'}).locator('button:has(.pi-database)').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(page.getByText('Please enter feedback details')).toBeVisible();
+  await dialog.locator('.p-select').click();
+  await page.getByRole('option',{name:'Under Investigation'}).click();
+  await dialog.getByPlaceholder('Enter your feedback').fill('Test investigation complete');
+  await screenshot(page,'investigation-feedback',info);
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(page.getByText(/Investigation feedback submitted successfully/)).toBeVisible();
+  expect(api.calls.find(c=>c.endpoint==='save_investigation')?.body).toMatchObject({reportedInstitutionId:200, status:'UnderInvestigation', feedbackDetails:'Test investigation complete'});
+});
+
+test('investigator cancels edits, rejects whitespace and recovers from a failed save, then closes a report',async({page,signIn,api},info)=>{
+  await signIn('INV');await open(page,'pages/my-reported-institutions');
+  const row=page.locator('p-table tbody tr').filter({hasText:'Reported Test College'});
+  const dialog=page.getByRole('dialog',{name:'Investigator Feedback'});
+  await row.locator('button:has(.pi-database)').click();
+  await dialog.getByPlaceholder('Enter your feedback').fill('Discarded text');
+  await dialog.getByRole('button',{name:'Close'}).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls.filter(c=>c.endpoint==='save_investigation')).toHaveLength(0);
+  await row.locator('button:has(.pi-database)').click();
+  await expect(dialog.getByPlaceholder('Enter your feedback')).toHaveValue('');
+  await dialog.getByPlaceholder('Enter your feedback').fill('   ');
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(page.getByText('Please enter feedback details')).toBeVisible();
+  expect(api.calls.filter(c=>c.endpoint==='save_investigation')).toHaveLength(0);
+  await dialog.locator('.p-select').click();
+  await page.getByRole('option',{name:'Under Investigation',exact:true}).click();
+  await dialog.getByPlaceholder('Enter your feedback').fill('Report investigation started');
+  api.errors.set('save_investigation',{status:503,body:{message:'Unavailable'}});
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(page.getByText(/our service is currently unavailable/)).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByPlaceholder('Enter your feedback')).toHaveValue('Report investigation started');
+  expect(api.reported[0].status).toBe('Submitted');
+  api.errors.delete('save_investigation');
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText('Under Investigation',{exact:true})).toBeVisible();
+  await row.locator('button:has(.pi-database)').click();
+  await dialog.locator('.p-select').click();
+  await expect(page.getByRole('option',{name:'Submitted',exact:true})).toHaveCount(0);
+  await page.getByRole('option',{name:'Closed',exact:true}).click();
+  await dialog.getByPlaceholder('Enter your feedback').fill('Final feedback');
+  await screenshot(page,'close-investigation-'+info.project.name,info);
+  await dialog.getByRole('button',{name:'Submit'}).click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toHaveCount(0);
+  expect(api.reported[0].status).toBe('Closed');
+  expect(api.reported[0].investigationList.map((i:any)=>i.feedbackDetails)).toEqual(['Report investigation started','Final feedback']);
+});
+
+test('administrator opens investigator and reporter contact information and reads complete feedback history',async({page,signIn,api},info)=>{
+  Object.assign(api.reported[0],{reporterName:'Synthetic',reporterEmail:'reporter@example.invalid',reporterCell:'0710000000',
+    investigatorName:'Reviewer',investigatorEmail:'investigator@example.invalid',investigatorCell:'0720000000',
+    investigationList:[{feedbackDetails:'First update',createDate:'2025-01-01'},{feedbackDetails:'Second update',createDate:'2025-01-02'}]});
+  await signIn();await open(page,'pages/all-reported-institutions');
+  const row=page.locator('p-table tbody tr').filter({hasText:'Reported Test College'});
+  await expect(row.locator('button:has(.pi-database)')).toHaveCount(0);
+  await row.locator('button:has(.pi-user)').click();
+  const investigator=page.getByRole('dialog',{name:'Investigator Details'});
+  await expect(investigator.locator('#investigatorEmail')).toHaveText('investigator@example.invalid');
+  await screenshot(page,'investigator-contact',info);
+  await investigator.getByRole('button',{name:'Ok'}).click();
+  await expect(investigator).toBeHidden();
+  await row.locator('button:has(.pi-id-card)').click();
+  const reporter=page.getByRole('dialog',{name:"Reporter's Details"});
+  await expect(reporter.locator('#reporterEmail')).toHaveText('reporter@example.invalid');
+  await expect(reporter.locator('#reporterCell')).toHaveText('0710000000');
+  await screenshot(page,'reporter-contact',info);
+  await reporter.getByRole('button',{name:'Ok'}).click();
+  await expect(reporter).toBeHidden();
+  await row.locator('button:has(.pi-verified)').click();
+  const history=page.getByRole('dialog',{name:'Investigator Feedback History'});
+  await expect(history.getByText('First update',{exact:true})).toBeVisible();
+  await expect(history.getByText('Second update',{exact:true})).toBeVisible();
+  await screenshot(page,'full-investigation-history',info);
+});

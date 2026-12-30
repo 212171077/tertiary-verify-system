@@ -73,7 +73,7 @@
 
 
 <router-outlet></router-outlet>
-<p-dialog header="Your session has expired" [(visible)]="showPopup" modal="modal" showEffect="fade"
+<p-dialog header="Your session is expiring" [(visible)]="showPopup" modal="modal" showEffect="fade"
     [style]="{width: '30vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
 
     <div class="grid">
@@ -87,9 +87,7 @@
 
         <div class="col-12 lg:col-9">
             <p class="line-height-3 m-0">
-                Oops! It seems your session has expired. Please click
-                "Continue" if you still wish to use the app. By clicking "Continue,"
-                you will be able to resume your activities without any interruptions.
+                Your session will expire shortly. Select Continue before the timer reaches zero to renew it, or Exit to sign out.
             </p>
         </div>
     </div>
@@ -97,7 +95,7 @@
     <ng-template pTemplate="footer">
         <div class="grid">
             <div class="col-7 lg:col-7">
-                <button pButton icon="pi pi-check" type="button" (click)="sessionExpiredContinue()" label="CONTINUE"
+                <button pButton icon="pi pi-check" type="button" (click)="sessionExpiredContinue()" label="CONTINUE" [loading]="renewing" [disabled]="renewing"
                     class="p-button-rounded p-button-success mr-2 mb-2"></button>
             </div>
 

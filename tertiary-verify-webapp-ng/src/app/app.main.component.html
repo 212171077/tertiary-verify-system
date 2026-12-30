@@ -1,4 +1,4 @@
-<div class="layout-wrapper" [ngClass]="{'layout-horizontal': app.layoutMode === 'horizontal',
+<div class="layout-wrapper tv-shell" [ngClass]="{'layout-horizontal': app.layoutMode === 'horizontal',
     'layout-overlay': app.layoutMode === 'overlay',
     'layout-static': app.layoutMode === 'static',
     'layout-slim': app.layoutMode === 'slim',
@@ -16,9 +16,9 @@
     <app-right-menu></app-right-menu>
 
     <div class="layout-main">
-        <div class="layout-content">
+        <main class="layout-content" id="main-content">
             <router-outlet></router-outlet>
-        </div>
+        </main>
         <app-config></app-config>
         <app-footer></app-footer>
     </div>

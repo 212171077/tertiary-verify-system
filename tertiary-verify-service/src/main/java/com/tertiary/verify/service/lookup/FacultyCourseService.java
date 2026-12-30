@@ -64,6 +64,10 @@ public class FacultyCourseService extends AbstractService {
     repository.saveAll(list);
   }
 
+  public long countByFaculty(Faculty faculty) {
+    return repository.countByFacultyAndDeleted(faculty, false);
+  }
+
   public long countByCourse(Course course) {
     return repository.countByCourseAndDeleted(course, false);
   }

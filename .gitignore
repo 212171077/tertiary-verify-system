@@ -15,3 +15,8 @@ keystore/
 tertiary-verify-service/src/main/resources/database/*.sql
 tertiary-verify-service/src/main/resources/application.properties
 tertiary-verify-service/src/main/resources/notes/
+
+# Playwright generated artifacts
+test-results/
+playwright-report/
+playwright/.cache/

@@ -12,6 +12,7 @@ import com.tertiary.verify.framework.AbstractService;
 import com.tertiary.verify.service.TertiaryVerifyService;
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
+import java.text.ParsePosition;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -77,19 +78,26 @@ public class EventService extends AbstractService {
     }
   }
 
+  @CacheEvict(value = "events", allEntries = true)
   public ResponseEntity<? extends Serializable> saveEvent(EventRequest request) {
-    Event event = findById(request.getId());
+    Event event = request.getId() == null ? new Event() : findById(request.getId());
     if (event == null) {
-      event = new Event();
+      return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid event ID", null));
     }
     try {
+      SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+      sdf.setLenient(false);
+      ParsePosition position = new ParsePosition(0);
+      Date parsedDate = sdf.parse(request.getDateAndTime(), position);
+      if (parsedDate == null || position.getIndex() != request.getDateAndTime().length()) {
+        return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid event date and time", null));
+      }
       event.setCode(request.getCode());
       event.setTitle(request.getTitle());
       event.setSubTitle(request.getSubTitle());
-      event.setImageUrl(request.getImageUrl());
+      event.setImageUrl(request.getImageUrl().trim().isEmpty() ? null : request.getImageUrl());
       event.setDescription(request.getDescription());
-      SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-      event.setDateAndTime(sdf.parse(request.getDateAndTime()));
+      event.setDateAndTime(parsedDate);
       event.setActive(request.getActive());
       event.setLocation(request.getLocation());
       saveEvent(event);
@@ -100,6 +108,7 @@ public class EventService extends AbstractService {
     return ResponseEntity.ok(new MessageResponse(true, "Event saved", null));
   }
 
+  @CacheEvict(value = "events", allEntries = true)
   public ResponseEntity<? extends Serializable> deleteEvent(Long id) {
     Event event = findById(id);
     if (event == null) {
@@ -115,24 +124,27 @@ public class EventService extends AbstractService {
   }
 
   public ResponseEntity<List<EventResponse>> findAllEvents() {
-    AppConfig imageUrlAppConfig = tertiaryVerifyService.findAppConfigsByCode("IMAGES_URL").get(0);
-
-    List<Event> list = findAllEvent();
+    List<AppConfig> configs = tertiaryVerifyService.findAppConfigsByCode("IMAGES_URL");
+    String baseUrl = configs.isEmpty() ? "" : configs.get(0).getValue();
     List<EventResponse> returnList = new ArrayList<>();
-    if (!list.isEmpty()) {
-      for (Event event : list) {
-        EventResponse response = new EventResponse();
-        BeanUtils.copyProperties(event, response);
-        String image =
-            imageUrlAppConfig
-                .getValue()
-                .concat(
-                    (event.getImageUrl() == null ? "event-placeholder.png" : event.getImageUrl()));
-        response.setImageUrl(image);
-        returnList.add(response);
+    for (Event event : findAllEvent()) {
+      EventResponse response = new EventResponse();
+      BeanUtils.copyProperties(event, response);
+      String reference = event.getImageUrl();
+      response.setImagePath(reference);
+      if (event.getDateAndTime() != null) {
+        response.setDateAndTimeInput(new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss").format(event.getDateAndTime()));
       }
-      returnList.sort(Comparator.comparing(EventResponse::getDescription));
+      if (reference == null || reference.isEmpty()) reference = "event-placeholder.png";
+      // Older stored values can contain complete URLs. Never add the prefix a second time.
+      if (reference.startsWith("https://") || reference.startsWith("http://") || reference.startsWith("/")) {
+        response.setImageUrl(reference);
+      } else {
+        response.setImageUrl((baseUrl == null ? "" : baseUrl) + reference);
+      }
+      returnList.add(response);
     }
+    returnList.sort(Comparator.comparing(EventResponse::getDescription, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
     return ResponseEntity.ok(returnList);
   }
 }

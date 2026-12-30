@@ -3,6 +3,8 @@ package com.tertiary.verify.controllers;
 
 import com.tertiary.verify.data_model.model.beans.*;
 import com.tertiary.verify.service.AuthService;
+import com.tertiary.verify.security.services.impl.UserDetailsImpl;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -27,8 +29,9 @@ public class AuthController {
   
   @GetMapping("/refresh_token_expiry_time/{email}")
   @PreAuthorize("hasRole('USER')")
-  public ResponseEntity<?> refreshTokenExpiryTime(@PathVariable("email") String email) {
-    return authService.refreshExpiredToken(email);
+  public ResponseEntity<?> refreshTokenExpiryTime(@PathVariable("email") String email,
+      @AuthenticationPrincipal UserDetailsImpl principal) {
+    return authService.refreshExpiredToken(email, principal);
   }
   
 }

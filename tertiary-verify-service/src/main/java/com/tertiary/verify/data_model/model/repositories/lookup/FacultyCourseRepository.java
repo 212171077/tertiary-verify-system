@@ -16,5 +16,7 @@ public interface FacultyCourseRepository extends JpaRepository<FacultyCourse, In
 
   long countByCourseAndDeleted(Course course, boolean deleted);
 
+  long countByFacultyAndDeleted(Faculty faculty, boolean deleted);
+
   List<FacultyCourse> findByDeleted(boolean deleted);
 }

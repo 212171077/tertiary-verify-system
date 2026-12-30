@@ -2,6 +2,7 @@ import { Component } from "@angular/core";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
+    standalone: false,
   selector: "app-my-reported-institutions",
   templateUrl: "./my-reported-institutions.component.html",
 })

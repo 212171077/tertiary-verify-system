@@ -1,55 +1,26 @@
-<p-toast key="tst" [baseZIndex]="99999"></p-toast>
+<p-toast hideTransitionOptions="0ms" [preventOpenDuplicates]="true" key="tst" [baseZIndex]="99999"></p-toast>
 
 <p-dialog header="Reported Institution Details" [(visible)]="displayInstDetails" modal="modal" showEffect="fade"
-    [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
+    [style]="{width: 'min(760px, 96vw)'}">
     <div class="grid">
         <div class="col-12">
-            <div class="card">
-                <div class="p-fluid">
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Status</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.status}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label for="institutionType">Report Type</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reportType}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
+            <div class="tv-readonly-section">
+                <dl class="tv-detail-grid">
+                        <div class="tv-detail-item"><dt>Status</dt><dd><span [class]="'inst-status-badge status-' + (selectedInstitution?.status || '').toLowerCase().replaceAll(' ', '_')">{{ selectedInstitution?.status || 'Not provided' }}</span></dd></div>
+                        <div class="tv-detail-item"><dt>Report Type</dt><dd>{{ (selectedInstitution?.reportType) || "Not provided" }}</dd></div>
 
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Institution Name</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.institutionName}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label>Reference Number</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.refNumber}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
+                        <div class="tv-detail-item"><dt>Institution Name</dt><dd>{{ (selectedInstitution?.institutionName) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Reference Number</dt><dd>{{ (selectedInstitution?.refNumber) || "Not provided" }}</dd></div>
 
-
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label for="institutionType">Date Reported</label>
-                            <input class="read-out-input"
-                                value="{{selectedInstitution?.createDate | date: 'MM/dd/yyyy'}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
-
-                </div>
+                        <div class="tv-detail-item tv-detail-full"><dt>Date Reported</dt><dd>{{ (selectedInstitution?.createDate | date: 'MM/dd/yyyy') || "Not provided" }}</dd></div>
+                </dl>
             </div>
         </div>
 
-        <div class="col-12" *ngIf="selectedInstitution?.reportedCourseList.length >0">
+        <div class="col-12" *ngIf="selectedInstitution?.reportedCourseList?.length >0">
             <h5>Bogus Courses</h5>
-            <div class="card">
-                <p-table [value]="selectedInstitution?.reportedCourseList" [tableStyle]="{ 'min-width': '50rem' }">
+            <div class="tv-readonly-section">
+                <p-table styleClass="tv-record-table" [value]="selectedInstitution?.reportedCourseList" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template pTemplate="header">
                         <tr>
                             <th>Course Description</th>
@@ -59,9 +30,9 @@
                     </ng-template>
                     <ng-template pTemplate="body" let-course>
                         <tr>
-                            <td>{{ course?.description }}</td>
-                            <td>{{ course?.courseType }}</td>
-                            <td>{{ course?.courseLevel }}</td>
+                            <td role="cell" data-tv-label="Course Description"><span class="tv-cell-label" aria-hidden="true">Course Description</span><div class="tv-cell-value">{{ course?.description }}</div></td>
+                            <td role="cell" data-tv-label="Course Type"><span class="tv-cell-label" aria-hidden="true">Course Type</span><div class="tv-cell-value">{{ course?.courseType }}</div></td>
+                            <td role="cell" data-tv-label="Course Level"><span class="tv-cell-label" aria-hidden="true">Course Level</span><div class="tv-cell-value">{{ course?.courseLevel }}</div></td>
                         </tr>
                     </ng-template>
                 </p-table>
@@ -70,63 +41,25 @@
 
         <div class="col-12">
             <h5>Address Details</h5>
-            <div class="card">
-                <div class="p-fluid">
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Address Line 1</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.addressLine1}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label for="institutionType">Address Line 2</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.addressLine2}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
+            <div class="tv-readonly-section">
+                <dl class="tv-detail-grid">
+                        <div class="tv-detail-item"><dt>Address Line 1</dt><dd>{{ (selectedInstitution?.addressLine1) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Address Line 2</dt><dd>{{ (selectedInstitution?.addressLine2) || "Not provided" }}</dd></div>
 
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Address Line 3</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.addressLine3}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label for="institutionType">Address Line 4</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.addressLine4}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
+                        <div class="tv-detail-item"><dt>Address Line 3</dt><dd>{{ (selectedInstitution?.addressLine3) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Address Line 4</dt><dd>{{ (selectedInstitution?.addressLine4) || "Not provided" }}</dd></div>
 
+                        <div class="tv-detail-item"><dt>Postal Code</dt><dd>{{ (selectedInstitution?.code) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Province</dt><dd id="reportedProvince">{{ (selectedInstitution?.province ?? '') || "Not provided" }}</dd></div>
 
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Postal Code</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.code}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label for="institutionType">Province</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.province | date: 'MM/dd/yyyy'}}"
-                                pInputText disabled="true" type="text" />
-                        </div>
-                    </div>
-
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>City</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.city}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
-
-                </div>
+                        <div class="tv-detail-item tv-detail-full"><dt>City</dt><dd>{{ (selectedInstitution?.city) || "Not provided" }}</dd></div>
+                </dl>
             </div>
         </div>
 
         <div class="col-12" *ngIf="selectedInstitution?.additionalInfo !=null">
             <h5>Additional Details</h5>
-            <div class="card">
+            <div class="tv-readonly-section">
                 <p>{{selectedInstitution.additionalInfo}}</p>
             </div>
         </div>
@@ -138,39 +71,18 @@
 </p-dialog>
 
 <p-dialog header="Investigator Details" [(visible)]="displayInvestigatorDetails" modal="modal" showEffect="fade"
-    [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
+    [style]="{width: 'min(760px, 96vw)'}">
     <div class="grid">
 
         <div class="col-12">
-            <div class="card">
-                <div class="p-fluid">
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Name</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorName}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label>Surname</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorSurname}}"
-                                pInputText disabled="true" type="text" />
-                        </div>
-                    </div>
+            <div class="tv-readonly-section">
+                <dl class="tv-detail-grid">
+                        <div class="tv-detail-item"><dt>Name</dt><dd id="investigatorName">{{ (selectedInstitution?.investigatorName) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Surname</dt><dd id="investigatorSurname">{{ (selectedInstitution?.investigatorSurname) || "Not provided" }}</dd></div>
 
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Email</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorEmail}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label>Cell Number</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.investigatorCell}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
-
-                </div>
+                        <div class="tv-detail-item"><dt>Email</dt><dd id="investigatorEmail">{{ (selectedInstitution?.investigatorEmail) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Cell Number</dt><dd id="investigatorCell">{{ (selectedInstitution?.investigatorCell) || "Not provided" }}</dd></div>
+                </dl>
             </div>
         </div>
     </div>
@@ -181,37 +93,17 @@
 </p-dialog>
 
 <p-dialog header="Reporter's Details" [(visible)]="displayReporterDetails" modal="modal" showEffect="fade"
-    [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
+    [style]="{width: 'min(760px, 96vw)'}">
     <div class="grid">
         <div class="col-12">
-            <div class="card">
-                <div class="p-fluid">
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Name</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterName}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label>Surname</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterSurname}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
-                    <div class="p-formgrid grid">
-                        <div class="field col">
-                            <label>Email</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterEmail}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                        <div class="field col">
-                            <label>Cell Number</label>
-                            <input class="read-out-input" value="{{selectedInstitution?.reporterCell}}" pInputText
-                                disabled="true" type="text" />
-                        </div>
-                    </div>
+            <div class="tv-readonly-section">
+                <dl class="tv-detail-grid">
+                        <div class="tv-detail-item"><dt>Name</dt><dd id="reporterName">{{ (selectedInstitution?.reporterName) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Surname</dt><dd id="reporterSurname">{{ (selectedInstitution?.reporterSurname) || "Not provided" }}</dd></div>
 
-                </div>
+                        <div class="tv-detail-item"><dt>Email</dt><dd id="reporterEmail">{{ (selectedInstitution?.reporterEmail) || "Not provided" }}</dd></div>
+                        <div class="tv-detail-item"><dt>Cell Number</dt><dd id="reporterCell">{{ (selectedInstitution?.reporterCell) || "Not provided" }}</dd></div>
+                </dl>
             </div>
         </div>
     </div>
@@ -223,7 +115,7 @@
 </p-dialog>
 
 <p-dialog header="Investigator Feedback" [(visible)]="displayFeedbackDetails" modal="modal" showEffect="fade"
-    [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw'}">
+    [style]="{width: 'min(760px, 96vw)'}">
     <div class="grid">
 
         <div class="col-12">
@@ -232,18 +124,16 @@
                     <div class="p-formgrid grid">
                         <div class="field col">
                             <label>Select status</label>
-                            <p-dropdown [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select a City"
-                                [showClear]="true"></p-dropdown>
+                            <p-select [options]="statusList" [(ngModel)]="selectedStatus" placeholder="Select status"
+                                [showClear]="true"></p-select>
                         </div>
-                        <div class="field col">
 
-                        </div>
                     </div>
 
                     <div class="p-formgrid grid">
                         <div class="field col">
-                            <label>Investigation Feedback</label>
-                            <textarea [(ngModel)]="feedbackDetails" rows="8" pInputTextarea
+                            <label for="investigationFeedback">Investigation Feedback</label>
+                            <textarea id="investigationFeedback" [(ngModel)]="feedbackDetails" rows="5" pTextarea maxlength="5000"
                                 placeholder="Enter your feedback"></textarea>
                         </div>
                     </div>
@@ -253,9 +143,9 @@
         </div>
     </div>
     <ng-template pTemplate="footer">
-        <button pButton icon="pi pi-save" (click)="submitFeedback()" label="Submit" class="p-button-outlined"></button>
+        <button pButton icon="pi pi-save" (click)="submitFeedback()" [loading]="savingFeedback" label="Submit" class="p-button-outlined"></button>
 
-        <button pButton icon="pi pi-times" (click)="displayFeedbackDetails=false" label="Close"
+        <button pButton icon="pi pi-times" (click)="displayFeedbackDetails=false" [disabled]="savingFeedback" label="Close"
             class="p-button-outlined"></button>
     </ng-template>
 </p-dialog>
@@ -263,7 +153,7 @@
 <p-dialog header="Investigator Feedback History" [(visible)]="displayInvestigationHistory" modal="modal"
     showEffect="fade" [style]="{width: '50vw'}" [closable]="false" [breakpoints]="{'960px': '75vw'}">
 
-    <div class="reason-list"
+    <div class="reason-list tv-feedback-history"
         *ngIf="selectedInstitution?.investigationList && selectedInstitution?.investigationList.length > 0;">
         <div *ngFor="let feedback of selectedInstitution?.investigationList" class="reason-item">
             <p>{{ feedback.feedbackDetails}}</p>
@@ -288,7 +178,7 @@
         <div class="card">
             <h4>{{configs.title}}</h4>
             <p-table #dt1 [value]="dataList" dataKey="id" [rows]="10" [loading]="loading" [rowHover]="true"
-                styleClass="p-datatable-gridlines" [paginator]="true" [globalFilterFields]="['institutionName']"
+                styleClass="p-datatable-gridlines tv-record-table" [paginator]="true" [globalFilterFields]="['institutionName']"
                 responsiveLayout="scroll">
                 <ng-template pTemplate="caption">
                     <div class="flex justify-content-between flex-column sm:flex-row">
@@ -341,23 +231,23 @@
                 </ng-template>
                 <ng-template pTemplate="body" let-data>
                     <tr>
-                        <td style="min-width: 12rem;">
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Institution Name"><span class="tv-cell-label" aria-hidden="true">Institution Name</span><div class="tv-cell-value">
                             {{data.institutionName}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Report Type"><span class="tv-cell-label" aria-hidden="true">Report Type</span><div class="tv-cell-value">
                             {{data.reportType}}
-                        </td>
-                        <td style="min-width: 12rem;">
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Province"><span class="tv-cell-label" aria-hidden="true">Province</span><div class="tv-cell-value">
                             {{data.province}}
-                        </td>
-                        <td style="min-width: 10rem;">
+                        </div></td>
+                        <td style="min-width: 10rem;" role="cell" data-tv-label="Date Reported"><span class="tv-cell-label" aria-hidden="true">Date Reported</span><div class="tv-cell-value">
                             {{data.createDate | date: 'MM/dd/yyyy'}}
-                        </td>
-                        <td style="min-width: 12rem;">
-                            {{data.status}}
-                        </td>
+                        </div></td>
+                        <td style="min-width: 12rem;" role="cell" data-tv-label="Status"><span class="tv-cell-label" aria-hidden="true">Status</span><div class="tv-cell-value">
+                            <span [class]="'inst-status-badge status-' + (data.status || '').toLowerCase().replaceAll(' ', '_')">{{data.status}}</span>
+                        </div></td>
 
-                        <td class="text-center" style="min-width: 15rem;">
+                        <td class="text-center" style="min-width: 15rem;" role="cell" data-tv-label="Actions"><span class="tv-cell-label" aria-hidden="true">Actions</span><div class="tv-cell-value tv-cell-actions">
 
                             <button *ngIf="configs.updateEnabled" pTooltip="Provide investigation feedback"
                                 type="button" pButton pRipple icon="pi pi-database" (click)="showFeedbackDialog(data)"
@@ -378,7 +268,7 @@
                             <button pTooltip="View investigation history" type="button" pButton pRipple
                                 icon="pi pi-verified" (click)="showInvestigationFeedback(data)"
                                 style="margin-inline-start: 0.30rem;" class="p-button-info mr-2 mb-2"></button>
-                        </td>
+                        </div></td>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">

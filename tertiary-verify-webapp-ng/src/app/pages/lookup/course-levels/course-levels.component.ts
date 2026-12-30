@@ -1,3 +1,4 @@
+import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -8,9 +9,10 @@ import { SessionService } from "src/app/service/session.service";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-course-levels",
   templateUrl: "./course-levels.component.html",
-  providers: [MessageService, ConfirmationService],
+  providers: [latestNotificationProvider, ConfirmationService],
 })
 export class CourseLevelsComponent {
   updateRequest: any;
@@ -79,7 +81,7 @@ export class CourseLevelsComponent {
             key: "tst",
             severity: "info",
             summary: "Success",
-            detail: "course level saved successful",
+            detail: "Course level saved successfully",
           });
           this.clearData();
           this.loadData();
@@ -125,7 +127,7 @@ export class CourseLevelsComponent {
     console.info("Delete Data: ", data);
     this.confirmationService.confirm({
       key: "confirm2",
-      target: event.target,
+      target: event.currentTarget as EventTarget,
       message: "Are you sure that you want delete this record?",
       icon: "pi pi-exclamation-triangle",
       accept: () => {

@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { PrimeNGConfig } from "primeng/api";
+import { PrimeNG } from "primeng/config";
 import { MenuService } from "./app.menu.service";
 import { AppComponent } from "./app.component";
 import { SessionService } from "./service/session.service";
@@ -7,6 +7,7 @@ import { Router } from "@angular/router";
 import { TertiaryVerifyService } from "./service/tertiary-verify.service";
 
 @Component({
+    standalone: false,
   selector: "app-main",
   templateUrl: "./app.main.component.html",
 })
@@ -47,7 +48,7 @@ export class AppMainComponent {
 
   constructor(
     private menuService: MenuService,
-    private primengConfig: PrimeNGConfig,
+    private primengConfig: PrimeNG,
     public app: AppComponent,
     private sessionService: SessionService,
     private tertiaryVerifyService: TertiaryVerifyService,

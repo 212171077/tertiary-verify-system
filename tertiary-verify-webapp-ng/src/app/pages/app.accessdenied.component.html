@@ -1,10 +1,31 @@
-<div class="exception-body accessdenied">
-    <div class="exception-panel">
-            <div class="exception-content">
-            <img src="assets/layout/images/pages/icon-access.svg">
-                <h1>Access Denied</h1>
-                <p>You do not have the necessary permissons.</p>
-                <button [routerLink]="['/login']" type="button" pButton icon="pi pi-arrow-left" label="GO TO LOGIN"></button>
+<div class="tv-exception">
+    <header class="tv-exception-header">
+        <a routerLink="/login" class="tv-public-brand" aria-label="Tertiary Verify login">
+            <img class="tv-original-logo" src="assets/layout/images/pages/logo.png" alt="">
+            <span class="tv-public-brand-name">Tertiary Verify</span>
+        </a>
+        <span class="tv-exception-label">Education portal</span>
+    </header>
+    <main class="tv-exception-main">
+        <section class="tv-exception-panel" aria-labelledby="exception-title">
+            <div class="tv-exception-content">
+                <span class="tv-exception-status tv-exception-status-warning"><span aria-hidden="true"></span>403 · Access restricted</span>
+                <h1 id="exception-title">Access Denied</h1>
+                <p>Your account does not have permission to view this page. Sign in with an account that has the required access.</p>
+                <div class="tv-exception-actions">
+                    <button [routerLink]="['/login']" type="button" pButton icon="pi pi-arrow-left" label="Go to login"></button>
+                    <a routerLink="/login" [queryParams]="{'dispaly-form': 'support'}" class="tv-exception-support">
+                        <i class="pi pi-envelope" aria-hidden="true"></i> Contact support
+                    </a>
+                </div>
             </div>
-    </div>
+            <div class="tv-exception-art" aria-hidden="true">
+                <div class="tv-exception-art-orbit"></div>
+                <div class="tv-exception-art-icon"><i class="pi pi-lock"></i></div>
+                <span class="tv-exception-code">403</span>
+                <span class="tv-exception-caption">Permissions required</span>
+            </div>
+        </section>
+    </main>
+    <footer class="tv-exception-footer">Tertiary Verify <span aria-hidden="true">·</span> Secure education verification</footer>
 </div>

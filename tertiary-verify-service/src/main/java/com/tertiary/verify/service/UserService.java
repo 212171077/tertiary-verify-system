@@ -22,14 +22,6 @@ import com.tertiary.verify.service.lookup.ProvinceService;
 import com.tertiary.verify.service.lookup.TitleService;
 import com.tertiary.verify.utils.AppUtility;
 import com.tertiary.verify.utils.ConstantUtil;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReadParam;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,24 +34,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.validation.ValidationException;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.Serializable;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.DateTimeException;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class UserService extends AbstractService {
-    private static final SimpleDateFormat sdfIdDate = new SimpleDateFormat("yyMMdd", Locale.ENGLISH);
     private static final Logger LOGGER = LoggerFactory.getLogger(UserService.class);
     private static final String USER_DETAILS_UPDATED = "User details updated";
     private static final String PROFILE_IMAGE_PREFIX = "profile-image:";
-    private static final int MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
-    private static final int MAX_PROFILE_IMAGE_DIMENSION = 4096;
-    private static final int NORMALIZED_PROFILE_IMAGE_DIMENSION = 512;
-    private static final int MAX_STORED_PROFILE_IMAGE_BYTES = 512 * 1024;
     @Autowired
     private UserRepository repository;
     @Autowired
@@ -101,14 +88,6 @@ public class UserService extends AbstractService {
             }
             isNew = true;
             String plainPass = user.getPassword();
-            // Setting gender and date of birth
-            user.setDob(sdfIdDate.parse(user.getRsaId().substring(0, 6)));
-            if (Integer.parseInt(user.getRsaId().substring(6, 7)) > 4) {
-                user.setGender(genderService.findByGenderName("Male"));
-            } else {
-                user.setGender(genderService.findByGenderName("Female"));
-            }
-
             if (user.getPassword() != null) {
                 String encodedPassword = bCryptPasswordEncoder.encode(user.getPassword());
                 user.setPassword(encodedPassword);
@@ -218,186 +197,25 @@ public class UserService extends AbstractService {
             return ResponseEntity.badRequest().body(new MessageResponse(false, "User not found", null));
         }
 
-        byte[] imageBytes;
+        byte[] storedImageBytes;
         try {
-            imageBytes = Base64.getDecoder().decode(request.getImage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse(false, "The profile image is not valid base64 data", null));
-        }
-        if (imageBytes.length == 0 || imageBytes.length > MAX_PROFILE_IMAGE_BYTES) {
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse(false, "Profile images must be 5 MB or smaller", null));
-        }
-
-        String contentType;
-        try {
-            contentType = validateProfileImage(imageBytes, request.getContentType());
-        } catch (IOException e) {
-            LOGGER.warn("Unable to validate profile image for user {}", userId, e);
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse(false, "The selected file is not a valid image", null));
-        }
-        if (contentType == null) {
-            return ResponseEntity.badRequest()
-                    .body(
-                            new MessageResponse(
-                                    false,
-                                    "Only valid JPEG, PNG, or GIF images up to 4096 x 4096 pixels are supported",
-                                    null));
+            storedImageBytes = ImageUploadSupport.decodeAndNormalize(request.getImage(), request.getContentType());
+        } catch (ValidationException e) {
+            return ResponseEntity.badRequest().body(new MessageResponse(false, e.getMessage(), null));
         }
 
         ImageModel imageModel = findExistingProfileImage(user.getImage());
-        if (imageModel == null) {
+        if (imageModel == null || !("user-profile-" + userId).equals(imageModel.getName())) {
             imageModel = new ImageModel();
             imageModel.setName("user-profile-" + userId);
         }
-        byte[] storedImageBytes;
-        try {
-            storedImageBytes = normalizeProfileImage(imageBytes);
-        } catch (IOException e) {
-            LOGGER.warn("Unable to normalize profile image for user {}", userId, e);
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse(false, "The selected file could not be processed", null));
-        }
-        if (storedImageBytes == null) {
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse(false, "The selected image could not be compressed", null));
-        }
-
-        contentType = "image/jpeg";
-        imageModel.setType(contentType);
+        imageModel.setType("image/jpeg");
         imageModel.setPic(storedImageBytes);
         imageModel = imagesService.save(imageModel);
         user.setImage(PROFILE_IMAGE_PREFIX + imageModel.getId());
         repository.save(user);
-
-        return ResponseEntity.ok(
-                new MessageResponse(
-                        true,
-                        "Profile image updated successfully",
-                        "data:"
-                                + contentType
-                                + ";base64,"
-                                + Base64.getEncoder().encodeToString(storedImageBytes)));
-    }
-
-    private String validateProfileImage(byte[] imageBytes, String claimedContentType)
-            throws IOException {
-        ImageInputStream input =
-                ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes));
-        if (input == null) {
-            return null;
-        }
-
-        try {
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) {
-                return null;
-            }
-
-            ImageReader reader = readers.next();
-            try {
-                reader.setInput(input, true, true);
-                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                String detectedContentType;
-                if ("jpg".equals(format) || "jpeg".equals(format)) {
-                    detectedContentType = "image/jpeg";
-                } else if ("png".equals(format)) {
-                    detectedContentType = "image/png";
-                } else if ("gif".equals(format)) {
-                    detectedContentType = "image/gif";
-                } else {
-                    return null;
-                }
-
-                int width = reader.getWidth(0);
-                int height = reader.getHeight(0);
-                if (!detectedContentType.equals(claimedContentType)
-                        || width <= 0
-                        || height <= 0
-                        || width > MAX_PROFILE_IMAGE_DIMENSION
-                        || height > MAX_PROFILE_IMAGE_DIMENSION) {
-                    return null;
-                }
-                return detectedContentType;
-            } finally {
-                reader.dispose();
-            }
-        } finally {
-            input.close();
-        }
-    }
-
-    private byte[] normalizeProfileImage(byte[] imageBytes) throws IOException {
-        BufferedImage sourceImage = readProfileImage(imageBytes);
-        if (sourceImage == null) {
-            return null;
-        }
-
-        for (int maxDimension : new int[] {512, 384, 256}) {
-            double scale =
-                    Math.min(1.0, (double) maxDimension / Math.max(sourceImage.getWidth(), sourceImage.getHeight()));
-            int width = Math.max(1, (int) Math.round(sourceImage.getWidth() * scale));
-            int height = Math.max(1, (int) Math.round(sourceImage.getHeight() * scale));
-            BufferedImage resizedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            Graphics2D graphics = resizedImage.createGraphics();
-            try {
-                graphics.setColor(Color.WHITE);
-                graphics.fillRect(0, 0, width, height);
-                graphics.setRenderingHint(
-                        RenderingHints.KEY_INTERPOLATION,
-                        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                graphics.drawImage(sourceImage, 0, 0, width, height, null);
-            } finally {
-                graphics.dispose();
-            }
-
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            if (!ImageIO.write(resizedImage, "jpeg", output)) {
-                return null;
-            }
-            byte[] normalized = output.toByteArray();
-            if (normalized.length <= MAX_STORED_PROFILE_IMAGE_BYTES) {
-                return normalized;
-            }
-        }
-        return null;
-    }
-
-    private BufferedImage readProfileImage(byte[] imageBytes) throws IOException {
-        ImageInputStream input =
-                ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes));
-        if (input == null) {
-            return null;
-        }
-
-        try {
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) {
-                return null;
-            }
-
-            ImageReader reader = readers.next();
-            try {
-                reader.setInput(input, true, true);
-                int largestDimension = Math.max(reader.getWidth(0), reader.getHeight(0));
-                int subsampling =
-                        Math.max(
-                                1,
-                                (int)
-                                        Math.ceil(
-                                                (double) largestDimension
-                                                        / NORMALIZED_PROFILE_IMAGE_DIMENSION));
-                ImageReadParam readParam = reader.getDefaultReadParam();
-                readParam.setSourceSubsampling(subsampling, subsampling, 0, 0);
-                return reader.read(0, readParam);
-            } finally {
-                reader.dispose();
-            }
-        } finally {
-            input.close();
-        }
+        return ResponseEntity.ok(new MessageResponse(true, "Profile image updated successfully",
+                ImageUploadSupport.jpegDataUrl(storedImageBytes)));
     }
 
     private ImageModel findExistingProfileImage(String imageReference) {
@@ -525,7 +343,8 @@ public class UserService extends AbstractService {
     private String getImage(User user) {
         if (user.getImage() != null && user.getImage().startsWith(PROFILE_IMAGE_PREFIX)) {
             ImageModel imageModel = findExistingProfileImage(user.getImage());
-            if (imageModel != null && imageModel.getPic() != null && imageModel.getType() != null) {
+            if (imageModel != null && ("user-profile-" + user.getId()).equals(imageModel.getName())
+                    && imageModel.getPic() != null && imageModel.getType() != null) {
                 return "data:"
                         + imageModel.getType()
                         + ";base64,"
@@ -668,6 +487,12 @@ public class UserService extends AbstractService {
                                     .icon("pi pi-fw pi-sign-in")
                                     .routerLink(Collections.singletonList("/pages/lookup/institution-types"))
                                     .build());
+            education.getItems().add(
+                    MenuItem.builder()
+                            .label("Faculties")
+                            .icon("pi pi-fw pi-sign-in")
+                            .routerLink(Collections.singletonList("/pages/lookup/faculties"))
+                            .build());
             lookups.add(education);
 
             // News and Events
@@ -769,20 +594,23 @@ public class UserService extends AbstractService {
         LOGGER.info("Changing password, User ID: {}", changePassRequest.getUserId());
         if (changePassRequest
                 .getConfirmPassword()
-                .equalsIgnoreCase(changePassRequest.getNewPassword())) {
+                .equals(changePassRequest.getNewPassword())) {
             Optional<User> optionalUser =
                     Optional.ofNullable(repository.findByIdAndDeleted(changePassRequest.getUserId(), false));
 
             if (optionalUser.isPresent()) {
                 User user = optionalUser.get();
+                if (!Boolean.TRUE.equals(user.getChangePassword())) {
+                    return ResponseEntity.status(403).body(new MessageResponse(false, "Use your current password to change your password", null));
+                }
                 user.setChangePassword(false);
                 user.setPassword(encoder.encode(changePassRequest.getNewPassword()));
                 repository.save(user);
                 LOGGER.info("Password updated, User ID: {}", changePassRequest.getUserId());
 
-                notifyUserPasswordChange(user, changePassRequest.getNewPassword());
+                notifyUserPasswordChange(user);
 
-                return ResponseEntity.ok(new MessageResponse(false, "Password updated successful", null));
+                return ResponseEntity.ok(new MessageResponse(true, "Password updated successful", null));
 
             } else {
                 LOGGER.error("User not found, User ID: {}", changePassRequest.getUserId());
@@ -804,7 +632,7 @@ public class UserService extends AbstractService {
         LOGGER.info("Updating password, User ID: {}", changePassRequest.getUserId());
         if (changePassRequest
                 .getConfirmPassword()
-                .equalsIgnoreCase(changePassRequest.getNewPassword())) {
+                .equals(changePassRequest.getNewPassword())) {
             Optional<User> optionalUser =
                     Optional.ofNullable(repository.findByIdAndDeleted(changePassRequest.getUserId(), false));
             if (optionalUser.isPresent()) {
@@ -814,8 +642,8 @@ public class UserService extends AbstractService {
                     user.setPassword(encoder.encode(changePassRequest.getNewPassword()));
                     repository.save(user);
                     LOGGER.info("Password updated, User ID: {}", changePassRequest.getUserId());
-                    notifyUserPasswordChange(user, changePassRequest.getNewPassword());
-                    return ResponseEntity.ok(new MessageResponse(false, "Password updated successful", null));
+                    notifyUserPasswordChange(user);
+                    return ResponseEntity.ok(new MessageResponse(true, "Password updated successful", null));
                 } else {
                     LOGGER.error("Invalid old password, User ID: {}", changePassRequest.getUserId());
                     return ResponseEntity.badRequest()
@@ -869,12 +697,17 @@ public class UserService extends AbstractService {
         return repository.findByDeleted(false);
     }
 
+    @Transactional
+    @CacheEvict(value = "users", allEntries = true)
     public ResponseEntity<? extends Serializable> deleteUserById(Long id) {
-        Optional<User> optionalUser = Optional.ofNullable(findByIdAndDeleted(id, false));
-        if (!optionalUser.isPresent()) {
+        User user = repository.findByIdAndDeleted(id, false);
+        if (user == null) {
             return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid user ID", null));
         }
-        deleteUser(optionalUser.get());
+        if (hasRole(user, ERole.ROLE_ADMIN) && !hasOtherAdmin(id)) {
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "The last administrator cannot be deleted", null));
+        }
+        deleteUser(user);
         return ResponseEntity.ok(new MessageResponse(true, "User deleted", null));
     }
 
@@ -918,7 +751,7 @@ public class UserService extends AbstractService {
                     .orElse(null);
 
             if (user == null) {
-                logger.info(String.format("User is not registered. [Email : %s, ID Number: %s]", email, idNumber));
+                logger.info("Password reset requested for non-matching account details");
             }
 
             return user;
@@ -987,21 +820,12 @@ public class UserService extends AbstractService {
         mailSender.saveEmail(mail);
     }
 
-    public void notifyUserPasswordChange(User u, String password) {
+    public void notifyUserPasswordChange(User u) {
         String welcome =
                 "<p>Dear #NAME#,</p>We hope this email finds you well. "
                         + "We want to inform you that your password has been "
                         + "successfully updated for your Tertiary Verify account. "
-                        + "Your new login details are as follow:<p>"
-                        + "<ul>"
-                        + "<li><strong>Username: </strong> "
-                        + u.getUsername()
-                        + "</li>"
-                        + "<li><strong>New Password:</strong> "
-                        + password
-                        + "</li>"
-                        + "</ul>"
-                        + "</b></p>"
+                        + "For your security, we never include your chosen password in email."
                         + "<p>If you did not initiate this password change or "
                         + "suspect any unauthorized access to your account, please "
                         + "contact our support team immediately for further assistance.</p>"
@@ -1062,27 +886,24 @@ public class UserService extends AbstractService {
         mailSender.saveEmail(mail);
     }
 
-    public String generatePassword() {
+    private static final java.security.SecureRandom TEMP_PASSWORD_RANDOM = new java.security.SecureRandom();
 
-        int leftLimit = 97; // letter 'a'
-        int rightLimit = 122; // letter 'z'
-        int targetStringLength = 10;
-        Random random = new Random();
-        StringBuilder buffer = new StringBuilder(targetStringLength);
-        for (int i = 0; i < targetStringLength; i++) {
-            int randomLimitedInt = leftLimit + (int) (random.nextFloat() * (rightLimit - leftLimit + 1));
-            Random rand = new Random();
-            int n = rand.nextInt(15) + 1;
-            if (n > 10) {
-                buffer.append(Character.toUpperCase((char) randomLimitedInt));
-            } else {
-                buffer.append((char) randomLimitedInt);
-            }
+    public String generatePassword() {
+        String[] groups = {"abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789", "@#%+="};
+        String alphabet = String.join("", groups);
+        List<Character> chars = new ArrayList<>();
+        // Guarantee each category before adding cryptographically random characters.
+        for (String group : groups) {
+            chars.add(group.charAt(TEMP_PASSWORD_RANDOM.nextInt(group.length())));
         }
-        String generatedString = buffer.toString();
-        generatedString = generatedString.trim();
-        System.out.println(generatedString);
-        return generatedString;
+        while (chars.size() < 16) {
+            chars.add(alphabet.charAt(TEMP_PASSWORD_RANDOM.nextInt(alphabet.length())));
+        }
+        Collections.shuffle(chars, TEMP_PASSWORD_RANDOM);
+        StringBuilder password = new StringBuilder(chars.size());
+        for (Character ch : chars) password.append(ch);
+        // Never write credentials to application logs.
+        return password.toString();
     }
 
     public long countByTitle(Title title) {
@@ -1093,65 +914,128 @@ public class UserService extends AbstractService {
         return repository.countByGenderAndDeleted(gender, false);
     }
 
+    private boolean hasRole(User user, ERole role) {
+        return user.getRoles().stream().anyMatch(item -> item.getName() == role);
+    }
+
+    private boolean hasOtherAdmin(Long currentId) {
+        Optional<Role> adminRole = roleRepository.findByName(ERole.ROLE_ADMIN);
+        return adminRole.isPresent() && userRoleRepository.findByRole(adminRole.get()).stream()
+                .map(UserRole::getUser)
+                .anyMatch(user -> !Boolean.TRUE.equals(user.getDeleted()) && !Objects.equals(currentId, user.getId()));
+    }
+
+    @Transactional
+    @CacheEvict(value = "users", allEntries = true)
     public ResponseEntity<?> updateUserRoles(UserRoleRequest request) {
-        Optional<User> optionalUser =
-                Optional.ofNullable(findByIdAndDeleted(request.getUserId(), false));
-
-        if (optionalUser.isPresent()) {
-            List<UserRole> oldRoleList = userRoleRepository.findByUser(optionalUser.get());
-            userRoleRepository.deleteAll(oldRoleList);
-            List<UserRole> newRoleList = new ArrayList<>();
-            for (Long id : request.getRoleIds()) {
-                Optional<Role> role = roleRepository.findById(id);
-                if (role.isPresent()) {
-                    UserRole userRole = new UserRole();
-                    userRole.setRole(role.get());
-                    userRole.setUser(optionalUser.get());
-                    newRoleList.add(userRole);
-                }
-            }
-            userRoleRepository.saveAll(newRoleList);
-
-            return ResponseEntity.ok().body(new MessageResponse(true, "User roles updated", null));
-        } else {
+        User user = repository.findByIdAndDeleted(request.getUserId(), false);
+        if (user == null) {
             return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid user ID", null));
+        }
+        // Validate the entire desired role set before mutating any persisted role.
+        Set<Long> desiredIds = new LinkedHashSet<>(request.getRoleIds());
+        if (desiredIds.contains(null) || desiredIds.size() != request.getRoleIds().size()) {
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "Invalid or duplicate role IDs", null));
+        }
+        List<Role> desired = roleRepository.findAllById(desiredIds);
+        if (desired.size() != desiredIds.size()
+                || desired.stream().noneMatch(role -> role.getName() == ERole.ROLE_USER)) {
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "Valid roles including USER are required", null));
+        }
+        if (hasRole(user, ERole.ROLE_ADMIN) && desired.stream().noneMatch(role -> role.getName() == ERole.ROLE_ADMIN)
+                && !hasOtherAdmin(user.getId())) {
+            return ResponseEntity.badRequest().body(new MessageResponse(false, "The last administrator role cannot be removed", null));
+        }
+        // Keep unchanged rows, preserving role history, and remove only explicitly revoked roles.
+        List<UserRole> existing = userRoleRepository.findByUser(user);
+        Set<Long> retained = new HashSet<>();
+        for (UserRole role : existing) {
+            if (!desiredIds.contains(role.getRole().getId()) || !retained.add(role.getRole().getId())) {
+                userRoleRepository.delete(role);
+            }
+        }
+        userRoleRepository.flush();
+        for (Role role : desired) {
+            if (!retained.contains(role.getId())) {
+                userRoleRepository.save(UserRole.builder().role(role).user(user).createDate(new Date()).build());
+            }
+        }
+        return ResponseEntity.ok().body(new MessageResponse(true, "User roles updated", null));
+    }
+
+    // Validate dates and checksum here as well as in the web form; an API caller can bypass
+    // client-side validation. Existing unchanged legacy IDs need not be rewritten during edits.
+    private Date validatedBirthDate(String idNumber) {
+        if (idNumber == null || !idNumber.matches("[0-9]{13}") || idNumber.charAt(10) > '2') {
+            throw new ValidationException("Enter a valid South African ID number");
+        }
+        int sum = 0;
+        for (int index = idNumber.length() - 1; index >= 0; index--) {
+            int digit = idNumber.charAt(index) - '0';
+            if ((idNumber.length() - 1 - index) % 2 != 0) digit *= 2;
+            sum += digit > 9 ? digit - 9 : digit;
+        }
+        if (sum % 10 != 0) throw new ValidationException("Enter a valid South African ID number");
+        try {
+            int year = Integer.parseInt(idNumber.substring(0, 2));
+            int currentYear = LocalDate.now().getYear();
+            year += year <= currentYear % 100 ? 2000 : 1900;
+            LocalDate date = LocalDate.of(year, Integer.parseInt(idNumber.substring(2, 4)),
+                    Integer.parseInt(idNumber.substring(4, 6)));
+            if (date.isAfter(LocalDate.now())) throw new ValidationException("Enter a valid South African ID number");
+            return Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        } catch (DateTimeException ex) {
+            throw new ValidationException("Enter a valid South African ID number");
         }
     }
 
+    @Transactional
+    @CacheEvict(value = "users", allEntries = true)
     public ResponseEntity<?> registerUser(PersonalDetailsRequest userDetails) {
         try {
-            User user;
-            String mssg = USER_DETAILS_UPDATED;
-            Optional<User> optionalUser =
-                    Optional.ofNullable(findByIdAndDeleted(userDetails.getId(), false));
-
-            if (!optionalUser.isPresent()) {
-                mssg = "User registered successful";
-                Optional<User> optionalExistingUser =
-                        Optional.ofNullable(findByEmailAndDeleted(userDetails.getEmail(), false));
-                if (optionalExistingUser.isPresent()) {
-                    throw new ValidationException("This email address is already registered. Please use a different email or log in with this email address");
-                }
-                user = new User();
-            } else {
-                user = optionalUser.get();
+            User user = userDetails.getId() == null
+                    ? new User() : repository.findByIdAndDeleted(userDetails.getId(), false);
+            if (user == null) throw new ValidationException("Invalid user ID");
+            String email = userDetails.getEmail().trim();
+            String name = userDetails.getName().trim();
+            String surname = userDetails.getSurname().trim();
+            String idNumber = userDetails.getIdNumber();
+            if (name.length() < 2 || surname.length() < 2) throw new ValidationException("Enter valid names");
+            if (userDetails.getCellNumber() == null || !userDetails.getCellNumber().matches("^(\\+27|0)[6-8]\\d{8}$"))
+                throw new ValidationException("Please enter a valid South African cell number");
+            boolean newUser = user.getId() == null;
+            if (repository.findByDeleted(false).stream().anyMatch(other ->
+                    !Objects.equals(other.getId(), user.getId()) && email.equalsIgnoreCase(other.getEmail()))) {
+                throw new ValidationException("This email address is already registered");
             }
-
-
-            user.setName(userDetails.getName());
-            user.setSurname(userDetails.getSurname());
-            user.setEmail(userDetails.getEmail());
+            if (idNumber == null || idNumber.trim().isEmpty()) throw new ValidationException("Enter a valid South African ID number");
+            if (repository.findByDeleted(false).stream().anyMatch(other ->
+                    !Objects.equals(other.getId(), user.getId()) && idNumber.equals(other.getRsaId()))) {
+                throw new ValidationException("This ID number is already registered");
+            }
+            Title title = userDetails.getTitle().getId() == null ? null : titleService.findById(userDetails.getTitle().getId());
+            Gender gender = userDetails.getGender().getId() == null ? null : genderService.findById(userDetails.getGender().getId());
+            if (title == null || gender == null) throw new ValidationException("Select a valid title and gender");
+            Date dob = newUser || !Objects.equals(user.getRsaId(), idNumber) ? validatedBirthDate(idNumber) : user.getDob();
+            // Avoid changing any persisted state until the request has passed validation.
+            user.setName(name);
+            user.setSurname(surname);
+            user.setEmail(email);
             user.setCellNumber(userDetails.getCellNumber());
-            user.setTitle(titleService.findById(userDetails.getTitle().getId()));
-            user.setGender(genderService.findById(userDetails.getGender().getId()));
-            user.setRsaId(userDetails.getIdNumber());
+            user.setTitle(title);
+            user.setGender(gender);
+            user.setRsaId(idNumber);
+            user.setDob(dob);
             saveUser(user);
+            return ResponseEntity.ok().body(new MessageResponse(true, newUser ? "User registered successfully" : USER_DETAILS_UPDATED, null));
 
-            return ResponseEntity.ok().body(new MessageResponse(true, mssg, null));
-
-        } catch (Exception e) {
-            LOGGER.error("Error: ", e);
+        } catch (ValidationException e) {
             return ResponseEntity.badRequest().body(new MessageResponse(false, e.getMessage(), null));
+        } catch (Exception e) {
+            // In case a post-validation database write fails, roll back all account and role writes.
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            LOGGER.error("Unable to save user", e);
+            return ResponseEntity.badRequest().body(new MessageResponse(false, ConstantUtil.SERVICE_UNAVAILABLE_MSSG, null));
         }
     }
 
@@ -1162,10 +1046,15 @@ public class UserService extends AbstractService {
         if (optionalUser.isPresent()) {
 
             User user = optionalUser.get();
+            User existing = repository.findByEmailAndDeleted(userDetails.getEmail(), false);
+            if (existing != null && !existing.getId().equals(user.getId())) {
+                return ResponseEntity.badRequest().body(new MessageResponse(false, "Email address is already in use", null));
+            }
 
             user.setName(userDetails.getName());
             user.setSurname(userDetails.getSurname());
             user.setEmail(userDetails.getEmail());
+            user.setUsername(userDetails.getEmail());
             user.setCellNumber(userDetails.getCellNumber());
             user.setTitle(titleService.findById(userDetails.getTitle().getId()));
             user.setGender(genderService.findById(userDetails.getGender().getId()));

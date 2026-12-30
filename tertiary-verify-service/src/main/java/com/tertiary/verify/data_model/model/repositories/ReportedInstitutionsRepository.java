@@ -8,6 +8,8 @@ import com.tertiary.verify.data_model.model.entities.lookup.Province;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import javax.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -50,16 +52,27 @@ public interface ReportedInstitutionsRepository
           + "FROM ReportedInstitutions o WHERE o.address.province = ?1 GROUP BY o.institutionName")
   List<ReportedInstitutionBean> getReportedInstitutionBean(Province province);
 
-  ReportedInstitutions findByRefNumber(String refNumber);
+  ReportedInstitutions findByRefNumberIgnoreCaseAndDeleted(String refNumber, boolean deleted);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select r from ReportedInstitutions r where r.id = ?1")
+  ReportedInstitutions findByIdForUpdate(Long id);
 
   ReportedInstitutions findById(Long id);
 
   List<ReportedInstitutions> findByInvestigatorAndStatusNot(
       User investigator, ReportedInstitutionsStatus status);
 
+  List<ReportedInstitutions> findByInvestigatorAndStatusNotAndDeleted(
+      User investigator, ReportedInstitutionsStatus status, Boolean deleted);
+
   long count();
 
   long countByStatus(ReportedInstitutionsStatus status);
+
+  long countByDeleted(boolean deleted);
+
+  long countByStatusAndDeleted(ReportedInstitutionsStatus status, boolean deleted);
 
   long countByInvestigator(User investigator);
 

@@ -21,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 @Service
 public class ReportedInstitutionsService extends AbstractService {
@@ -33,7 +35,7 @@ public class ReportedInstitutionsService extends AbstractService {
   @Autowired private CourseService courseService;
   @Autowired private MailSender mailSender;
   @Autowired private ProvinceService provinceService;
-  Random random = new Random();
+
 
   @CacheEvict(value = "reported_institutions", allEntries = true)
   public void saveReportedInstitutions(ReportedInstitutions reportedInstitutions) {
@@ -66,13 +68,19 @@ public class ReportedInstitutionsService extends AbstractService {
   }
 
   @CacheEvict(value = "reported_institutions", allEntries = true)
-  public void reportBogusCourse(ReportCourseRequest request) throws Exception {
+  @Transactional(rollbackFor = Exception.class)
+  public String reportBogusCourse(ReportCourseRequest request) throws Exception {
     ReportedInstitutions reportedInstitutions = new ReportedInstitutions();
     reportedInstitutions.setReportType(ReportTypeEnum.BogusCourses);
     if (request.getInstId() != null) {
-      reportedInstitutions.setInstitution(institutionService.findById(request.getInstId()));
+      Institution institution = institutionService.findById(request.getInstId());
+      if (institution == null) throw new IllegalArgumentException("Invalid institution ID");
+      reportedInstitutions.setInstitution(institution);
+      // Snapshot the name for historic reports if an institution is later removed.
+      reportedInstitutions.setInstitutionName(institution.getInstitutionName());
     } else {
-      reportedInstitutions.setInstitutionName(request.getInstName());
+      if (request.getInstName() == null || request.getInstName().trim().isEmpty()) throw new IllegalArgumentException("Please enter an institution name");
+      reportedInstitutions.setInstitutionName(request.getInstName().trim());
       reportedInstitutions.setKnownAs(
           request.getInstKnownAs() == null || request.getInstKnownAs().equalsIgnoreCase("null")
               ? null
@@ -86,19 +94,23 @@ public class ReportedInstitutionsService extends AbstractService {
     ArrayList<ReportedInstitutionCourse> reportedInstitutionCourseList = new ArrayList<>();
     ReportedInstitutionCourse course = new ReportedInstitutionCourse();
     if (request.getCourseId() != null) {
-      course.setCourse(courseService.findById(request.getCourseId()));
+      Course selected = courseService.findById(request.getCourseId());
+      if (selected == null) throw new IllegalArgumentException("Invalid course ID");
+      course.setCourse(selected);
     } else {
+      if (request.getCourseDesc() == null || request.getCourseDesc().trim().isEmpty()) throw new IllegalArgumentException("Please enter a course description");
       course.setCourseType(request.getCourseType());
       course.setCourseLevel(request.getCourseLevel());
       course.setCourseDesc(request.getCourseDesc());
     }
     reportedInstitutionCourseList.add(course);
 
-    submitReportedInstitutions(reportedInstitutions, null, reportedInstitutionCourseList);
+    return submitReportedInstitutions(reportedInstitutions, null, reportedInstitutionCourseList);
   }
 
   @CacheEvict(value = "reported_institutions", allEntries = true)
-  public void reportBogusInstitution(ReportInstitutionRequest request) throws Exception {
+  @Transactional(rollbackFor = Exception.class)
+  public String reportBogusInstitution(ReportInstitutionRequest request) throws Exception {
     ReportedInstitutions reportedInstitutions = new ReportedInstitutions();
     reportedInstitutions.setReportType(ReportTypeEnum.BogusInstitute);
 
@@ -121,13 +133,15 @@ public class ReportedInstitutionsService extends AbstractService {
     address.setAddressLine3(request.getInstAddressLine3());
     address.setSuburb(request.getInstSuburb());
     address.setCode(request.getInstPostalCode());
-    address.setProvince(provinceService.findByName(request.getProvinceName()));
+    Province province = provinceService.findByName(request.getProvinceName());
+    if (province == null) throw new IllegalArgumentException("Invalid province");
+    address.setProvince(province);
 
-    submitReportedInstitutions(reportedInstitutions, address, null);
+    return submitReportedInstitutions(reportedInstitutions, address, null);
   }
 
   @CacheEvict(value = "reported_institutions", allEntries = true)
-  public void submitReportedInstitutions(
+  private String submitReportedInstitutions(
       ReportedInstitutions reportedInstitutions,
       Address address,
       ArrayList<ReportedInstitutionCourse> reportedInstitutionCourseList) {
@@ -137,16 +151,17 @@ public class ReportedInstitutionsService extends AbstractService {
       User investigator = getInvestigator();
       reportedInstitutions.setInvestigator(investigator);
       reportedInstitutions.setDeleted(false);
+      // References are bearer capabilities for a public tracking endpoint.
+      // Use a cryptographically random UUID instead of a short, guessable time/ID code.
+      reportedInstitutions.setRefNumber(UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT));
       if (investigator != null) {
-        sendEmailNotificationToInvestigator(investigator);
+        sendEmailNotificationToInvestigator(investigator, reportedInstitutions.getRefNumber());
       }
     }
     if (address != null) {
       addressService.saveAddress(address);
       reportedInstitutions.setAddress(address);
     }
-    repository.save(reportedInstitutions);
-    reportedInstitutions.setRefNumber(getRefNumber() + reportedInstitutions.getId());
     repository.save(reportedInstitutions);
     if (reportedInstitutionCourseList != null && !reportedInstitutionCourseList.isEmpty()) {
       for (ReportedInstitutionCourse c : reportedInstitutionCourseList) {
@@ -156,6 +171,7 @@ public class ReportedInstitutionsService extends AbstractService {
     }
 
     sendRefeNumberToReport(reportedInstitutions);
+    return reportedInstitutions.getRefNumber();
   }
 
   @CacheEvict(value = "reported_institutions", allEntries = true)
@@ -168,7 +184,6 @@ public class ReportedInstitutionsService extends AbstractService {
     repository.deleteById(arg0);
   }
 
-  @Cacheable("reported_institutions")
   public List<ReportedInstitutions> findAllReportedInstitutions() {
     return repository.findByDeleted(false);
   }
@@ -178,7 +193,7 @@ public class ReportedInstitutionsService extends AbstractService {
   }
 
   public ReportedInstitutions findByRefNumber(String refNumber) {
-    return repository.findByRefNumber(refNumber);
+    return repository.findByRefNumberIgnoreCaseAndDeleted(refNumber, false);
   }
 
   public List<ReportedInstitutions> findByInvestigatorAndStatusNot(
@@ -190,36 +205,31 @@ public class ReportedInstitutionsService extends AbstractService {
     return repository.findById(id);
   }
 
+  public ReportedInstitutions findByIdForUpdate(Long id) {
+    return repository.findByIdForUpdate(id);
+  }
+
   public long countAll() {
-    return repository.count();
+    return repository.countByDeleted(false);
   }
 
   public long countByStatus(ReportedInstitutionsStatus status) {
-    return repository.countByStatus(status);
+    return repository.countByStatusAndDeleted(status, false);
   }
 
   public User getInvestigator() {
-    User user = null;
-    Optional<Role> investigatoRole = roleRepository.findByName(ERole.ROLE_INV);
-    if (investigatoRole.isPresent()) {
-      List<UserRole> userRoleList = userRoleRepository.findByRole(investigatoRole.get());
-      if (userRoleList != null && !userRoleList.isEmpty()) {
-        long count = repository.countByInvestigator(userRoleList.get(0).getUser());
-        user = userRoleList.get(0).getUser();
-        userRoleList.remove(userRoleList.get(0));
-        for (UserRole ur : userRoleList) {
-          long tempCount = repository.countByInvestigator(ur.getUser());
-          if (tempCount < count) {
-            count = tempCount;
-            user = ur.getUser();
-          }
-        }
-      }
-    }
-    return user;
+    Optional<Role> role = roleRepository.findByName(ERole.ROLE_INV);
+    if (!role.isPresent()) return null;
+    List<UserRole> candidates = userRoleRepository.findByRole(role.get());
+    if (candidates == null) return null;
+    return candidates.stream().map(UserRole::getUser)
+        .filter(Objects::nonNull)
+        .filter(user -> !Boolean.TRUE.equals(user.getDeleted()) && Boolean.TRUE.equals(user.getEnabled()))
+        .min(Comparator.<User>comparingLong(repository::countByInvestigator).thenComparing(User::getId))
+        .orElse(null);
   }
 
-  private void sendEmailNotificationToInvestigator(User u) {
+  private void sendEmailNotificationToInvestigator(User u, String reference) {
 
     try {
       String welcome =
@@ -229,13 +239,13 @@ public class ReportedInstitutionsService extends AbstractService {
               + "team, We believe it is important to bring this to your attention so that "
               + "appropriate action can be taken.</p>"
               + "<p>We would like to request that you login to the "
-              + "website and review the report for more details. </p>"
+              + "website and review the report for more details. The reference number is " + HtmlUtils.htmlEscape(reference) + ".</p>"
               + "<p>We encourage you to take immediate action to investigate "
               + "the legitimacy of this institution and take necessary steps "
               + "to ensure that our institution's standards are maintained.</p>"
               + "<p>Thank you for your attention to this matter. "
               + "We look forward to your prompt action on this issue.</p>";
-      welcome = welcome.replaceAll("#NAME#", u.getName() + " " + u.getSurname());
+      welcome = welcome.replace("#NAME#", HtmlUtils.htmlEscape(u.getName() + " " + u.getSurname()));
       Mail mail = new Mail();
       mail.setContent(welcome);
       mail.setFrom("info@tertiaryverify.co.za");
@@ -274,11 +284,9 @@ public class ReportedInstitutionsService extends AbstractService {
               + "<p>Thank you for your cooperation and support in ensuring the "
               + "standards and legitimacy of institutions in our system.</p>";
       welcome =
-          welcome.replaceAll(
+          welcome.replace(
               "#NAME#",
-              reportedInstitution.getReporterName()
-                  + " "
-                  + reportedInstitution.getReporterSurname());
+              HtmlUtils.htmlEscape(reportedInstitution.getReporterName() + " " + reportedInstitution.getReporterSurname()));
       Mail mail = new Mail();
       mail.setContent(welcome);
       mail.setFrom("info@tertiaryverify.co.za");
@@ -292,17 +300,4 @@ public class ReportedInstitutionsService extends AbstractService {
     }
   }
 
-  private String getRefNumber() {
-    StringBuilder buffer = new StringBuilder();
-    // Generate random alphabetic characters
-    for (int i = 0; i < 3; i++) {
-      char randomChar = (char) (random.nextInt(26) + 'a');
-      buffer.append(randomChar);
-    }
-    // Append a portion of the current system time
-    long currentTime = System.currentTimeMillis();
-    buffer.append(currentTime % 100);
-
-    return buffer.toString().toUpperCase();
-  }
 }
