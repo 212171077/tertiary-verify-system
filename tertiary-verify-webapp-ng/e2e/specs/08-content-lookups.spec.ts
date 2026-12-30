@@ -1,13 +1,20 @@
+import { lookupRow } from '../fixtures/lookup-row';
 import { test, expect, open, confirm } from '../fixtures/test';
 
 const cases = [
-  {route:'faculties', kind:'faculty', heading:'Faculties', key:'Description', code:'FAC002'},
+  {route:'faculties', kind:'faculty', heading:'Faculties', key:'Description', code:'E2EFACD'},
   {route:'events', kind:'event', heading:'Events', key:'Title', code:'EV002'},
   {route:'news', kind:'news', heading:'News', key:'Title', code:'NEWS02'},
 ] as const;
 
 for (const item of cases) {
   test(item.heading+' can create, edit, cancel and delete with persisted API payload',async({page,signIn,api})=>{
+    // Include a genuine prefix and a longer code so whole-row substring
+    // matching is ambiguous even after PrimeNG's delayed global filter runs.
+    const records=api.lookup[item.route];
+    const seed=records[0];
+    seed.code=item.kind==='faculty'?'E2EFAC':item.code.slice(0,-1);
+    records.push({...seed,id:2,code:item.code+'X',description:'Similar code',title:'Similar code'});
     await signIn();
     await open(page,'pages/lookup/'+item.route);
     const form=page.locator('#mainForm');
@@ -20,7 +27,8 @@ for (const item of cases) {
     expect(Math.abs(boxes[0].top-boxes[1].top)).toBeLessThanOrEqual(2);
     expect(boxes[0].right).toBeLessThan(boxes[1].left);
     const submit=form.getByRole('button',{name:'Submit'});
-    const row=page.locator('tbody tr').filter({hasText:item.code});
+    const row=lookupRow(page,'Code',item.code);
+    const similar=lookupRow(page,'Code',item.code+'X');
     await expect(submit).toBeDisabled();
     await form.getByLabel('Code',{exact:true}).fill('   ');
     await form.getByLabel('Description',{exact:true}).fill('Synthetic description');
@@ -41,6 +49,7 @@ for (const item of cases) {
     await submit.click();
     await page.getByPlaceholder('Search Keyword').fill(item.code);
     await expect(row).toBeVisible();
+    await expect(similar).toBeVisible();
     const create=api.calls.find(c=>c.endpoint==='lookups/save_'+item.kind)?.body;
     expect(create).toMatchObject({id:null,code:item.code,description:'Synthetic description'});
     if(item.kind!=='faculty') expect(create).toMatchObject({title:'Synthetic title',active:false,imageUrl:'profile.png'});
@@ -78,6 +87,10 @@ for (const item of cases) {
     await expect(toasts).not.toContainText('saved successfully');
     await expect(row).toHaveCount(0);
     expect(api.calls.filter(c=>c.endpoint.startsWith('lookups/delete_'+item.kind+'/'))).toHaveLength(1);
+    await expect(similar).toBeVisible();
+    await page.getByPlaceholder('Search Keyword').clear();
+    await expect(lookupRow(page,'Code',seed.code)).toBeVisible();
+    expect(api.lookup[item.route].map(record=>record.code).sort()).toEqual([seed.code,item.code+'X'].sort());
   });
 }
 
@@ -101,7 +114,7 @@ test('faculty table supports sorting, paging, empty results and recovery from AP
   await page.getByRole('button',{name:'Clear',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(5);
   await page.getByPlaceholder('Search Keyword').fill('F12');
-  const row=page.locator('tbody tr').filter({hasText:'F12'});
+  const row=lookupRow(page,'Code','F12');
   await row.getByRole('button',{name:'Edit'}).click();
   const form=page.locator('#mainForm');
   await form.getByLabel('Description',{exact:true}).fill('Retained draft');

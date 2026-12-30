@@ -1,3 +1,4 @@
+import { lookupRow } from '../../e2e/fixtures/lookup-row';
 import { test, expect, open, confirm, db, sql, screenshot } from '../fixtures/test';
 
 const editors = [
@@ -19,6 +20,7 @@ for(const spec of editors) {
     // Fixed per-project test keys, in an entirely new schema on every run.
     const name=spec.key==='code'?'E2ECFG'+tag:spec.key==='gender_name'?'E2EG'+tag:'E2E '+spec.heading+' '+tag;
     const revised=name+'X';
+    const column=spec.key==='code'?'Code':spec.key==='gender_name'?'Gender Name':'Description';
     const values=spec.fields.map((field,i)=>i===0?name:field==='code'?'E2E'+tag:'Synthetic value');
     await signIn('admin');
     await open(page,'pages/lookup/'+spec.route);
@@ -40,14 +42,14 @@ for(const spec of editors) {
     if(spec.route==='titles') await expect(success).toContainText('Title saved successfully');
     const search=page.getByPlaceholder('Search Keyword');
     await search.fill(name);
-    let row=page.locator('p-table tbody tr').filter({hasText:name});
+    let row=lookupRow(page,column,name);
     await expect(row).toBeVisible();
     await expect.poll(()=>db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(name)+" AND deleted=0")).toBe('1');
     await row.locator('button:has(.pi-database)').click();
     await inputs.first().fill(revised);
     await submit.click();
     await search.fill(revised);
-    row=page.locator('p-table tbody tr').filter({hasText:revised});
+    row=lookupRow(page,column,revised);
     await expect(row).toBeVisible();
     expect(await success.count()).toBeLessThanOrEqual(1);
     await expect.poll(()=>db("SELECT COUNT(*) FROM "+spec.table+" WHERE "+spec.key+"="+sql(revised)+" AND deleted=0")).toBe('1');
@@ -68,6 +70,6 @@ for(const spec of editors) {
 for(const entry of [{route:'events',name:'E2E Open Day'},{route:'faculties',name:'E2E Faculty'}]){
   test(entry.route+' loads seeded records from real service',async({page,signIn})=>{
     await signIn('admin');await open(page,'pages/lookup/'+entry.route);
-    await expect(page.locator('tbody tr').filter({hasText:entry.name})).toBeVisible();
+    await expect(lookupRow(page,'Description / Title',entry.name)).toBeVisible();
   });
 }

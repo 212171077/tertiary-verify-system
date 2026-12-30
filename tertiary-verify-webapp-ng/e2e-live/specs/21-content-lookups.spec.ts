@@ -1,3 +1,4 @@
+import { lookupRow } from '../../e2e/fixtures/lookup-row';
 import { test, expect, open, confirm, db, sql, screenshot, loginApi, postApi } from '../fixtures/test';
 
 const cases = [
@@ -31,8 +32,10 @@ for(const item of cases){
     await submit.click();
     const search=page.getByPlaceholder('Search Keyword');
     await search.fill(code);
-    const row=page.locator('tbody tr').filter({hasText:code});
+    const row=lookupRow(page,'Code',code);
     await expect(row).toBeVisible();
+    const primaryCell=row.locator('td[data-tv-label="Description / Title"] .tv-cell-value');
+    await expect(primaryCell).toHaveText(label);
     const count=(where:string)=>db('SELECT COUNT(*) FROM '+item.table+' WHERE code='+sql(code)+' AND '+where);
     await expect.poll(()=>count('deleted=0 AND '+primary+'='+sql(label))).toBe('1');
     const id=db('SELECT id FROM '+item.table+' WHERE code='+sql(code)+' AND deleted=0');
@@ -52,7 +55,7 @@ for(const item of cases){
     await form.getByLabel(item.key,{exact:true}).fill(revised);
     if(item.kind!=='faculty') await form.getByLabel('Active (visible in the app)').check();
     await submit.click();
-    await expect(row).toContainText(revised);
+    await expect(primaryCell).toHaveText(revised);
     await expect.poll(()=>count('deleted=0 AND '+primary+'='+sql(revised))).toBe('1');
     expect(count('deleted=0 AND id='+Number(id))).toBe('1');
     if(item.kind!=='faculty') expect(count('deleted=0 AND active=1 AND image_url='+sql('profile.png'))).toBe('1');
@@ -80,6 +83,13 @@ for(const item of cases){
     await page.reload();
     await search.fill(code);
     await expect(row).toHaveCount(0);
+    if(item.kind==='faculty'){
+      // The original E2EFAC faculty must remain untouched by the E2EFACD/M flow.
+      await search.clear();
+      const seeded=lookupRow(page,'Code','E2EFAC');
+      await expect(seeded.getByRole('cell',{name:'E2E Faculty',exact:true})).toBeVisible();
+      expect(db("SELECT COUNT(*) FROM faculty WHERE code='E2EFAC' AND description='E2E Faculty' AND deleted=0")).toBe('1');
+    }
   });
 }
 

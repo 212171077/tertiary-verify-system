@@ -1,9 +1,12 @@
+import { lookupRow } from '../fixtures/lookup-row';
 import { lookupSpec } from '../fixtures/data';
 import { test, expect, open, confirm, screenshot } from '../fixtures/test';
 
 const editorName = (route:string) => ({'app-config':'application configuration','cities':'city','courses':'course','course-levels':'course level','course-types':'course type','events':'event','faculties':'faculty','genders':'gender','institution-types':'institution type','news':'news item','provinces':'province','reject-reasons':'reject reason','titles':'title'}[route]);
 
 for (const spec of lookupSpec) {
+  const column=spec.route==='app-config'?'Code':spec.route==='genders'?'Gender Name':
+    ['faculties','events','news'].includes(spec.route)?'Description / Title':'Description';
   test(spec.heading + ' list and filter', async ({ page, signIn }) => {
     await signIn();
     await open(page, 'pages/lookup/' + spec.route);
@@ -16,7 +19,7 @@ for (const spec of lookupSpec) {
     await expect(card.locator('.p-panel-header')).toHaveCount(0);
     await expect(listHeading.locator('..').getByRole('heading')).toHaveCount(1);
     await expect(page.locator('p-toast')).toHaveCount(1);
-    const row = page.locator('p-table tbody tr').filter({ hasText: Object.values(spec.fields)[0] });
+    const row = lookupRow(page,column,Object.values(spec.fields)[0]);
     await expect(row).toBeVisible();
     const search = page.getByPlaceholder('Search Keyword');
     await search.fill('no-match-test');
@@ -40,8 +43,7 @@ for (const spec of lookupSpec) {
       }
     }
     await submit.click();
-    const rows = page.locator('p-table tbody tr');
-    let row = rows.filter({ hasText: values[0] });
+    let row = lookupRow(page,column,values[0]);
     await expect(row).toBeVisible();
     expect(api.calls.some(c => c.endpoint === 'lookups/save_' + spec.save && c.method === 'POST')).toBe(true);
     await row.locator('button:has(.pi-database)').click();
@@ -50,7 +52,7 @@ for (const spec of lookupSpec) {
     await fields.first().fill(updated);
     await submit.click();
     if (spec.route === 'titles') await screenshot(page, 'lookup-title', info);
-    row = rows.filter({ hasText: updated });
+    row = lookupRow(page,column,updated);
     await expect(row).toBeVisible();
     await expect(form.getByRole('heading',{name:'Add '+editorName(spec.route),exact:true})).toBeVisible();
     await row.locator('button:has(.pi-trash)').click();
@@ -76,17 +78,16 @@ test('Titles save and edit show one notification, with later feedback still avai
   const fields = form.locator('input[pinputtext]');
   const submit = form.getByRole('button', {name:'Submit'});
   const toasts = page.locator('.p-toast-message');
-  const rows = page.locator('p-table tbody tr');
   await fields.nth(0).fill('Notification title');
   await fields.nth(1).fill('NOT');
   await submit.click();
-  let row = rows.filter({hasText:'Notification title'});
+  let row = lookupRow(page,'Description','Notification title');
   await expect(row).toBeVisible();
   await expect(toasts).toHaveCount(1);
   await row.locator('button:has(.pi-database)').click();
   await fields.first().fill('Notification title updated');
   await submit.click();
-  row = rows.filter({hasText:'Notification title updated'});
+  row = lookupRow(page,'Description','Notification title updated');
   await expect(row).toBeVisible();
   expect(api.calls.filter(c=>c.endpoint==='lookups/save_title')).toHaveLength(2);
   await expect(toasts).toHaveCount(1, {timeout: 500});
@@ -99,7 +100,7 @@ test('Titles save and edit show one notification, with later feedback still avai
   await row.locator('button:has(.pi-database)').click();
   await fields.first().fill('Notification title final');
   await submit.click();
-  await expect(rows.filter({hasText:'Notification title final'})).toBeVisible();
+  await expect(lookupRow(page,'Description','Notification title final')).toBeVisible();
   await expect(toasts).toHaveCount(1);
   await expect(toasts).toContainText('Title saved successfully');
 });
@@ -135,7 +136,7 @@ test('Application configurations delete replaces the still-visible save notifica
   await fields.nth(0).fill('TOAST');
   await fields.nth(1).fill('Notification check');
   await form.getByRole('button', {name:'Submit'}).click();
-  const row = page.locator('p-table tbody tr').filter({hasText:'TOAST'});
+  const row = lookupRow(page,'Code','TOAST');
   await expect(row).toBeVisible();
   await expect(toasts).toHaveCount(1);
   await expect(toasts).toContainText('App config saved successfully');
