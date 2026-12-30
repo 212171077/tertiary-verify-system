@@ -33,6 +33,14 @@ test('public feedback and support display accessible messages and consistent con
   for(const label of ['Full name','Email address','Phone number','Message']) await expect(page.getByLabel(label,{exact:true})).toBeVisible();
   await expect(page.locator('.tv-contact-list a')).toHaveCount(2);
   await expect(page.locator('.tv-contact-list a').first()).toHaveCSS('color','rgb(255, 255, 255)');
+  const iconLayout=await page.locator('.tv-support-info').evaluate(el=>{
+    const card=el.getBoundingClientRect(), icon=el.querySelector('.tv-support-message-icon')!.getBoundingClientRect(), glyph=el.querySelector('.tv-support-message-icon svg')!.getBoundingClientRect();
+    return {centerDifference:Math.abs((card.left+card.right-icon.left-icon.right)/2),iconWidth:icon.width,glyphWidth:glyph.width,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth};
+  });
+  expect(iconLayout.centerDifference).toBeLessThanOrEqual(1);
+  expect(iconLayout.iconWidth).toBeGreaterThanOrEqual(iconLayout.viewport<=640?84:112);
+  expect(iconLayout.glyphWidth).toBeGreaterThanOrEqual(52);
+  expect(iconLayout.scrollWidth).toBeLessThanOrEqual(iconLayout.viewport+1);
   await screenshot(page,'support-contact-layout',info);
   await open(page,'login?dispaly-form=data-privacy');
   await expect(page.locator('.tv-privacy-section')).toHaveCount(5);

@@ -484,14 +484,103 @@ body :is(.inst-status-badge,.product-badge):is(.status-pending_approval,.status-
     .tv-public .tv-footer img { width:100px; }
 }
 @media(max-width:640px) { .tv-public .tv-public-header nav { width:100%; } }
-/* The legacy support/error routes used fixed widths and wallpapers, which clipped
- * the error message. These routes now use the same branded workspace surface. */
-.tv-exception { min-height:100dvh; background:radial-gradient(ellipse at top,#e8f3ec,#f7f9f7 70%); display:grid; place-items:center; padding:20px; }
-.tv-exception-panel { width:min(480px,100%); background:#fff; border:1px solid var(--tv-border); border-radius:18px; box-shadow:var(--tv-overlay-shadow); padding:36px 24px; }
-.tv-exception-content { display:flex; flex-direction:column; align-items:center; text-align:center; }
-.tv-exception-content img { display:block; width:80px; height:80px; object-fit:contain; }
-.tv-exception-content h1 { color:var(--tv-text); font-size:1.7rem; font-weight:750; margin:18px 0 8px; }
-.tv-exception-content p { color:var(--tv-muted); margin:0 0 22px; }
+/* A shared responsive exception layout, matching the public login branding. */
+.tv-exception {
+    min-height:100vh; min-height:100dvh; background:var(--tv-bg);
+    display:flex; flex-direction:column;
+}
+.tv-exception-header {
+    min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    background:#fff; border-bottom:1px solid var(--tv-border);
+    padding:14px max(24px,calc((100vw - 1280px)/2));
+}
+.tv-exception-label { color:var(--tv-muted); font-size:.88rem; font-weight:600; text-align:right; }
+.tv-exception-main { flex:1; display:grid; place-items:center; padding:48px 28px; }
+.tv-exception-panel {
+    width:min(1050px,100%); display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);
+    background:var(--tv-surface); border:1px solid var(--tv-border);
+    border-radius:20px; overflow:hidden; box-shadow:0 12px 36px #18352a0d;
+}
+.tv-exception-content {
+    min-width:0; padding:clamp(32px,4.5vw,70px); display:flex; flex-direction:column;
+    align-items:flex-start; justify-content:center;
+}
+.tv-exception-status {
+    display:inline-flex; align-items:center; gap:8px; background:var(--tv-primary-soft);
+    color:var(--tv-primary-hover); padding:6px 12px; border-radius:999px;
+    font-size:.8rem; font-weight:650; margin-bottom:24px;
+}
+.tv-exception-status span { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.tv-exception-status-warning { background:var(--tv-warning-soft); color:var(--tv-warning); }
+.tv-exception-status-neutral { background:var(--tv-neutral-soft); color:var(--tv-neutral); }
+.tv-exception-status-error { background:var(--tv-danger-soft); color:var(--tv-danger); }
+.tv-exception-content h1 {
+    color:var(--tv-text); font-size:clamp(2.1rem,3.4vw,3.2rem); font-weight:750;
+    letter-spacing:-.041em; line-height:1.12; margin:0 0 18px;
+}
+.tv-exception-content p {
+    color:var(--tv-muted); font-size:1.05rem; line-height:1.75;
+    margin:0 0 30px; max-width:430px;
+}
+.tv-exception-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%; }
+.tv-exception-actions .p-button,.tv-exception-support {
+    min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    padding:11px 16px; border-radius:10px; font-size:.93rem; font-weight:650; white-space:nowrap;
+}
+body .tv-exception-support { color:var(--tv-primary); border:1px solid var(--tv-input-border); background:#fff; }
+body .tv-exception-support:hover { background:var(--tv-primary-soft); border-color:var(--tv-primary); }
+.tv-exception-art {
+    min-width:0; min-height:410px; display:flex; flex-direction:column; justify-content:center;
+    align-items:center; position:relative; isolation:isolate; overflow:hidden;
+    background:linear-gradient(145deg,#123f2e,#24684c); color:#fff; padding:36px;
+}
+.tv-exception-art::before {
+    content:''; position:absolute; inset:0; z-index:-2;
+    background-image:radial-gradient(circle,#ffffff24 1px,transparent 1px); background-size:22px 22px;
+    mask-image:radial-gradient(ellipse,#000 8%,transparent 75%);
+}
+.tv-exception-art-orbit {
+    position:absolute; z-index:-1; width:360px; aspect-ratio:1; border-radius:50%;
+    border:1px solid #ffffff24; box-shadow:0 0 0 27px #ffffff08,0 0 0 54px #ffffff07; pointer-events:none;
+}
+.tv-exception-art-icon {
+    width:76px; height:76px; border:1px solid #ffffff55; border-radius:22px;
+    display:grid; place-items:center; background:#ffffff18; color:#d7f3e3; font-size:2.25rem;
+}
+.tv-exception-art-icon .pi { font-size:inherit; }
+.tv-exception-code { font-size:clamp(5.6rem,9vw,8rem); font-weight:750; letter-spacing:-.085em; line-height:1.08; margin:15px 0 4px; }
+.tv-exception-caption { color:#d7efdf; font-size:.92rem; font-weight:500; letter-spacing:.025em; text-align:center; }
+.tv-exception-footer { color:var(--tv-muted); text-align:center; padding:18px 14px; font-size:.79rem; }
+.tv-exception-footer span { padding:0 5px; }
+@media(max-width:850px) {
+    .tv-exception-panel { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+    .tv-exception-content { padding:32px; }
+    .tv-exception-art { padding:20px; min-height:360px; }
+}
+@media(max-width:640px) {
+    .tv-exception-header { min-height:60px; padding:12px 14px; }
+    .tv-exception-header .tv-original-logo { width:100px; }
+    .tv-exception-header .tv-public-brand-name { font-size:.95rem; }
+    .tv-exception-header .tv-public-brand { gap:7px; min-width:0; }
+    .tv-exception-main { padding:22px 14px; align-items:center; }
+    .tv-exception-panel { grid-template-columns:minmax(0,1fr); border-radius:16px; }
+    .tv-exception-art { order:-1; min-height:166px; padding:22px 16px; flex-direction:row; flex-wrap:wrap; align-content:center; gap:12px; }
+    .tv-exception-art-orbit { width:235px; }
+    .tv-exception-art-icon { width:57px; height:57px; border-radius:16px; font-size:1.7rem; }
+    .tv-exception-code { font-size:4.1rem; margin:0; letter-spacing:-.07em; }
+    .tv-exception-caption { flex:0 0 100%; }
+    .tv-exception-content { padding:28px 22px; }
+    .tv-exception-status { margin-bottom:16px; }
+    .tv-exception-content h1 { font-size:2rem; margin-bottom:12px; }
+    .tv-exception-content p { font-size:.98rem; margin-bottom:22px; }
+    .tv-exception-actions { flex-direction:column; align-items:stretch; }
+    .tv-exception-actions > * { width:100%; }
+}
+@media(max-width:360px) {
+    .tv-exception-header .tv-original-logo { width:75px; }
+    .tv-exception-header .tv-public-brand-name { font-size:.85rem; }
+    .tv-exception-label { font-size:.77rem; }
+}
 .tv-public #login-menu { list-style:none; }
 .tv-public .contact-info .icon { margin-right:8px; color:var(--tv-primary); }
 .tv-public.login-body .login-panel .button-link { display:block; width:100%; }
@@ -627,10 +716,16 @@ body .p-toast .p-toast-message .p-toast-detail { color:var(--tv-text); font-size
 .tv-public-section-heading h1 { color:var(--tv-text); font-size:clamp(1.9rem,3vw,2.6rem); letter-spacing:-.035em; margin:0 0 8px; }
 .tv-public-section-heading p { color:var(--tv-muted); margin:0; font-size:1.02rem; }
 .tv-public .tv-support-layout { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:24px; align-items:stretch; }
-.tv-support-info { min-width:0; background:linear-gradient(150deg,#103c29,#24684c); color:#fff; padding:30px; border-radius:18px; }
-.tv-support-info h2 { font-size:1.45rem; color:#fff; margin:17px 0 8px; }
-.tv-support-info > p { color:#dbece2; margin:0 0 24px; }
+.tv-support-info { min-width:0; background:linear-gradient(150deg,#103c29,#24684c); color:#fff; padding:36px 30px; border-radius:18px; display:flex; flex-direction:column; justify-content:center; }
+.tv-support-info h2 { font-size:1.55rem; color:#fff; margin:24px 0 8px; text-align:center; }
+.tv-support-info > p { color:#dbece2; margin:0 auto 26px; max-width:340px; text-align:center; }
 .tv-support-icon { display:grid; place-items:center; width:48px; height:48px; background:var(--tv-primary-soft); color:var(--tv-primary); border-radius:12px; font-size:1.35rem; flex:0 0 auto; }
+.tv-support-info .tv-support-message-icon {
+    width:112px; height:112px; margin:8px auto 0; border-radius:50%;
+    background:var(--tv-primary-soft); color:var(--tv-primary-hover);
+    box-shadow:0 0 0 10px #ffffff12,0 0 0 11px #ffffff26;
+}
+.tv-support-message-icon svg { width:66px; height:66px; display:block; }
 .tv-contact-list { display:grid; gap:12px; margin:0; }
 .tv-contact-list > div { border:1px solid #ffffff44; background:#ffffff0c; border-radius:12px; padding:14px 16px; min-width:0; }
 .tv-contact-list dt { font-size:.78rem; font-weight:650; color:#c5e5d0; margin-bottom:6px; }
@@ -647,14 +742,6 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 .tv-public .tv-privacy-section h5 { margin:0 0 10px; font-size:1.12rem; }
 .tv-privacy-section p,.tv-privacy-section ul { margin:0 0 8px; line-height:1.75; }
 .tv-privacy-section li { margin:8px 0; }
-.tv-exception-brand { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--tv-text); margin:0 auto 24px; text-transform:uppercase; font-size:.9rem; }
-.tv-exception-brand img { width:100px; height:auto; border-radius:5px; }
-.tv-exception-content .tv-eyebrow { margin:15px 0 0; }
-.tv-exception-content h1 { margin:6px 0 8px; }
-.tv-exception-content .p-button { min-height:44px; width:100%; justify-content:center; }
-.tv-exception-support { font-size:.88rem; font-weight:650; margin-top:17px; }
-.tv-exception-support i { font-size:.75rem; margin-left:4px; }
-
 .tv-shell :is(.p-formgrid,.formgrid,.grid):has(> .field) { margin:0 -7px; padding:0; row-gap:0; }
 .tv-shell :is(.p-formgrid,.formgrid,.grid) > .field { min-width:0; margin:0; padding:0 7px var(--tv-field-gap); }
 .tv-shell :is(.p-formgrid,.formgrid,.grid) > .field:empty { display:none; }
@@ -719,7 +806,10 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 @media(max-width:640px) {
     :root { --tv-field-gap:12px; }
     .tv-public .tv-public-section-heading { margin:0 0 14px; }
-    .tv-public .tv-support-info { padding:20px; }
+    .tv-public .tv-support-info { padding:26px 20px; }
+    .tv-support-info .tv-support-message-icon { width:84px; height:84px; margin-top:8px; box-shadow:0 0 0 7px #ffffff12,0 0 0 8px #ffffff26; }
+    .tv-support-message-icon svg { width:52px; height:52px; }
+    .tv-support-info h2 { margin-top:20px; font-size:1.4rem; }
     .tv-public .tv-privacy-heading { align-items:flex-start; }
     .tv-public .tv-privacy-section { padding:15px 0; }
     .tv-public .tv-alert { padding:11px 12px; gap:9px; }
