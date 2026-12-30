@@ -17,39 +17,34 @@
             <div class="tv-alert" [class.tv-alert-info]="isPrioritise" [class.tv-alert-warning]="!isPrioritise"><i class="pi pi-info-circle" aria-hidden="true"></i><div><strong>Review priority change</strong><p>{{message}}</p></div></div>
 
             <div class="tv-priority-details">
-
-                <div class="grid">
-                    <div class="col-12">
-                        <div class="card">
-                            <h5>Institution Details</h5>
-                            <div class="tv-detail-summary">
-                                <div class="tv-detail-status"><span>Current status</span><span
-                                [class]="'inst-status-badge status-' + (institutionDetails?.status?.toLowerCase() || '')">{{institutionDetails?.status}}</span></div>
-                                <dl class="tv-detail-grid tv-detail-grid-wide">
-                                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Name of Institution</dt><dd>{{ institutionDetails?.institutionName || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Institution Type</dt><dd>{{ findInstitutionType(institutionDetails?.institutionTypeList) || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Accreditation Number</dt><dd>{{ institutionDetails?.accreditationNumber || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Accreditation Start Date</dt><dd>{{ institutionDetails?.accreditationStartDate || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Accreditation End Date</dt><dd>{{ institutionDetails?.accreditationEndDate || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Registration Date</dt><dd>{{ institutionDetails?.createDate || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Contact Number</dt><dd>{{ institutionDetails?.contactNumber || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item"><dt>Alternative Contact Number</dt><dd>{{ institutionDetails?.alternativeContactNumber || "Not provided" }}</dd></div>
-                                    <div class="tv-detail-item tv-detail-mobile-wide"><dt>Email Address</dt><dd>{{ institutionDetails?.email || "Not provided" }}</dd></div>
-                                </dl>
-                            </div>
-                        </div>
+                <section class="card tv-priority-card" aria-labelledby="priorityInstitutionHeading">
+                    <h5 id="priorityInstitutionHeading">Institution Details</h5>
+                    <div class="tv-detail-summary">
+                        <div class="tv-detail-status"><span>Current status</span><span
+                        [class]="'inst-status-badge status-' + (institutionDetails?.status?.toLowerCase() || '')">{{institutionDetails?.status}}</span></div>
+                        <dl class="tv-detail-grid tv-detail-grid-wide">
+                            <div class="tv-detail-item tv-detail-mobile-wide"><dt>Name of Institution</dt><dd>{{ institutionDetails?.institutionName || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Institution Type</dt><dd>{{ findInstitutionType(institutionDetails?.institutionTypeList) || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Accreditation Number</dt><dd>{{ institutionDetails?.accreditationNumber || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Accreditation Start Date</dt><dd>{{ institutionDetails?.accreditationStartDate || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Accreditation End Date</dt><dd>{{ institutionDetails?.accreditationEndDate || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item tv-detail-mobile-wide"><dt>Registration Date</dt><dd>{{ institutionDetails?.createDate || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Contact Number</dt><dd>{{ institutionDetails?.contactNumber || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item"><dt>Alternative Contact Number</dt><dd>{{ institutionDetails?.alternativeContactNumber || "Not provided" }}</dd></div>
+                            <div class="tv-detail-item tv-detail-mobile-wide"><dt>Email Address</dt><dd>{{ institutionDetails?.email || "Not provided" }}</dd></div>
+                        </dl>
                     </div>
-                </div>
+                </section>
 
                 <div class="tv-editor-actions">
                     <span class="button-container">
-                        <p-button styleClass="p-button-lg p-button-success p-button-raised" label="APPROVE" ariaLabel="APPROVE"
-                            icon="pi pi-save" (click)="approveInstPrioritisation($event)"
-                            class="p-button-success mr-2 mb-2"></p-button>
+                        <button type="button" pButton label="APPROVE" aria-label="APPROVE"
+                            icon="pi pi-check" (click)="approveInstPrioritisation($event)"
+                            class="p-button-success"></button>
 
-                        <p-button styleClass="p-button-lg p-button-danger p-button-raised" label="REJECT" ariaLabel="REJECT"
-                            icon="pi pi-save" (click)="rejectInstPrioritisation($event)"
-                            class="p-button-success mr-2 mb-2"></p-button>
+                        <button type="button" pButton label="REJECT" aria-label="REJECT"
+                            icon="pi pi-times" (click)="rejectInstPrioritisation($event)"
+                            class="p-button-danger"></button>
                     </span>
                 </div>
 

@@ -909,3 +909,8 @@ body .tv-role-dialog .tv-role-editor { padding: 0; color: var(--tv-text); }
     object-fit: contain;
 }
 @media (max-width: 640px) { .tv-record-table .tv-institution-list-image { margin-left: auto; } }
+
+/* Separate the priority notice from the institution summary and its actions. */
+.tv-priority-details { display: grid; gap: 16px; margin-top: 16px; min-width: 0; }
+.tv-priority-details > .tv-priority-card { margin: 0; min-width: 0; }
+.tv-priority-details > .tv-editor-actions { margin-top: 0; }

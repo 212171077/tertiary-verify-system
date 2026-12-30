@@ -82,3 +82,6 @@ building placeholder for missing/generic-person images. Desktop and mobile
 tests verify both uploaded images and fallback shapes. The role selector has
 a Done action so its overlay remains easy to dismiss on narrow screens,
 including after invalid-role feedback changes.
+
+Both priority review variants verify a consistent 16px gap between the
+information banner and institution details, with actual approval controls.

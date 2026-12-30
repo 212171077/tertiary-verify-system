@@ -80,6 +80,11 @@ for (const action of ['prioritise', 'deprioritise']) {
     const title = action === 'prioritise' ? 'Prioritise Institution' : 'De-prioritise Institution';
     await expect(page.getByRole('heading',{name:title})).toBeVisible();
     await expect(page.getByText('Institution Details',{exact:true})).toHaveCount(1);
+    const notice=await page.locator('.tv-alert').boundingBox();
+    const summary=await page.locator('.tv-priority-card').boundingBox();
+    expect(summary!.y-(notice!.y+notice!.height)).toBeGreaterThanOrEqual(14);
+    expect(summary!.y-(notice!.y+notice!.height)).toBeLessThanOrEqual(24);
+    await screenshot(page,'priority-spacing-'+action,test.info());
     await page.getByRole('button',{name: 'APPROVE', exact:true}).click();
     await confirm(page);
     await expect(page.getByText('REPORTED INSTITUTIONS', { exact: true })).toBeVisible();
