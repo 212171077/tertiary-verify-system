@@ -24,7 +24,7 @@ test('modern public layout keeps brand navigation and forms inside the viewport'
   await fitViewport(page);
   await expect(page.locator('#input')).toBeVisible();
   expect((await page.locator('#input').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const icon=await page.locator('link[rel="icon"]').getAttribute('href');
+  const icon=await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
   expect(icon).toContain('tertiary-verify-icon.svg');
   await expect(page.locator('#login-menu a[aria-current="page"]')).toHaveText('LOGIN');
   await page.getByRole('link',{name:'DATA PRIVACY'}).click();
@@ -79,4 +79,41 @@ test('workspace cards, task menu and lookup fields use the responsive design', a
   expect(Math.max(...boxes)-Math.min(...boxes)).toBeLessThanOrEqual(2);
   await fitViewport(page);
   await screenshot(page,'modern-report-actions',info);
+});
+
+test('original-logo favicon is served as SVG and multi-size ICO fallback', async ({page}) => {
+  await open(page,'login');
+  await expect(page.getByRole('button',{name:'SIGN IN'})).toBeVisible();
+  const svg = page.locator('link[rel="icon"][type="image/svg+xml"]');
+  const ico = page.locator('link[rel="icon"][type="image/x-icon"]');
+  await expect(svg).toHaveAttribute('href','assets/layout/images/tertiary-verify-icon.svg?v=4');
+  await expect(ico).toHaveAttribute('href','favicon.ico?v=4');
+  const result = await page.evaluate(async()=>{
+    const urls = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')).map(link=>link.href);
+    return Promise.all(urls.map(async url=>{
+      const res=await fetch(url);
+      const img=new Image();
+      img.src=url;
+      await img.decode();
+      return {ok:res.ok, type:res.headers.get('content-type'),width:img.naturalWidth,height:img.naturalHeight};
+    }));
+  });
+  expect(result).toHaveLength(2);
+  for (const icon of result) {
+    expect(icon.ok).toBe(true);
+    expect(icon.type).toMatch(/^image\//);
+    expect(icon.width).toBeGreaterThanOrEqual(16);
+    expect(icon.width).toBe(icon.height);
+  }
+  const fallback = await page.request.get('/favicon.ico');
+  const advertised = await page.request.get('/favicon.ico?v=4');
+  expect(fallback.ok()).toBe(true);
+  const bytes=await fallback.body();
+  expect(bytes.equals(await advertised.body())).toBe(true);
+  expect(bytes.readUInt16LE(0)).toBe(0);
+  expect(bytes.readUInt16LE(2)).toBe(1);
+  const count=bytes.readUInt16LE(4);
+  expect(count).toBe(5);
+  const sizes=Array.from({length:count},(_,i)=>[bytes[6+i*16],bytes[7+i*16]]);
+  expect(sizes.sort((a,b)=>a[0]-b[0])).toEqual([[16,16],[24,24],[32,32],[48,48],[64,64]]);
 });
