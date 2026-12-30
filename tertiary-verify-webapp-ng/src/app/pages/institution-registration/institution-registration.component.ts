@@ -1,3 +1,4 @@
+import { institutionImageSource } from 'src/app/utilities/institution-image';
 import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormControl, Validators } from "@angular/forms";
@@ -16,6 +17,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
   providers: [latestNotificationProvider, ConfirmationService],
 })
 export class InstitutionRegistrationComponent {
+  readonly institutionImageSource = institutionImageSource;
   loading: boolean = true;
   regLoading: boolean = false;
   dataList: any;

@@ -1,3 +1,4 @@
+import { setRole } from '../fixtures/role-select';
 import { test, expect, open } from '../fixtures/test';
 import { person } from '../fixtures/data';
 
@@ -44,23 +45,21 @@ test('role editor cancel preserves saved selection and revocation posts only rem
   await signIn();await open(page,'pages/users');
   const row=page.locator('p-table tbody tr').filter({hasText:'Sample'});
   const dialog=page.getByRole('dialog',{name:'Update User Roles'});
-  const target=dialog.locator('.p-picklist-target-list-container .p-listbox-option');
+  const target=dialog.locator('p-multiselect');
   await row.getByRole('button',{name:'Update roles'}).click();
-  await target.filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await setRole(page,dialog,'Investigator',false);
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await expect(dialog).toBeHidden();
   expect(api.calls.some(c=>c.endpoint==='user/update_user_roles')).toBe(false);
   await row.getByRole('button',{name:'Update roles'}).click();
-  await expect(target.filter({hasText:'INV'})).toBeVisible();
-  await target.filter({hasText:'USER'}).click();
-  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await expect(target.getByText('Investigator',{exact:true})).toBeVisible();
+  await setRole(page,dialog,'General user',false);
+  await expect(dialog.getByRole('alert')).toHaveText('Please select the General user role.');
   await expect(dialog.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await expect(dialog).toBeHidden();
   await row.getByRole('button',{name:'Update roles'}).click();
-  await target.filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await setRole(page,dialog,'Investigator',false);
   await dialog.getByRole('button',{name:'Save',exact:true}).click();
   await expect(dialog).toBeHidden();
   expect(api.calls.filter(c=>c.endpoint==='user/update_user_roles').map(c=>c.body)).toEqual([{userId:2,roleIds:[2]}]);

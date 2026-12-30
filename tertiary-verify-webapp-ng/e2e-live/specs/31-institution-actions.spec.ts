@@ -179,4 +179,14 @@ test('institution image upload persists actual normalized bytes after reload',as
   const imageResponse=await request.get(publicImage);
   expect(imageResponse.status()).toBe(200);
   expect(imageResponse.headers()['content-type']).toContain('image/jpeg');
+  await open(page,'pages/institution-registration');
+  await page.getByPlaceholder('Search Keyword').fill(inst.name);
+  const thumbnail=page.getByAltText(inst.name+' image',{exact:true});
+  await expect(thumbnail).toBeVisible();
+  const directoryShape=await thumbnail.evaluate(el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);return {width:r.width,height:r.height,radius:parseFloat(style.borderRadius),fit:style.objectFit};});
+  expect(Math.abs(directoryShape.width-directoryShape.height)).toBeLessThanOrEqual(1);
+  expect(directoryShape.radius).toBeGreaterThanOrEqual(6);
+  expect(directoryShape.radius).toBeLessThan(directoryShape.width/2);
+  expect(directoryShape.fit).toBe('contain');
+  await screenshot(page,'live-rounded-institution-directory-image',info);
 });

@@ -1,3 +1,4 @@
+import { institutionImageSource } from 'src/app/utilities/institution-image';
 import { latestNotificationProvider } from 'src/app/service/latest-notification.service';
 import { Component, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -30,6 +31,7 @@ function validLinkOrEmpty(control: FormControl) {
   providers: [latestNotificationProvider, ConfirmationService],
 })
 export class InstitutionDetailsComponent {
+  readonly institutionImageSource = institutionImageSource;
   optionItems: MenuItem[];
   showRejectReasonsPopup = false;
   showUpdateStartDatePopup = false;

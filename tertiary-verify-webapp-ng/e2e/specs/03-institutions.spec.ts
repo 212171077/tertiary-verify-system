@@ -206,3 +206,24 @@ test('directory reload ignores a superseded request and waits for deletion rende
   await verifyInstitutionRemoved(page, record.accreditationNumber);
   await expect(row).toHaveCount(0);
 });
+
+test('institution directory displays rounded-square logos and institution placeholders',async({page,signIn,api},info)=>{
+  const base=structuredClone(api.institutions[0]);
+  const uploaded='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkj2piYGBgYmBgYGBgAAAKuwDvDaX+TAAAAABJRU5ErkJggg==';
+  api.institutions[0].image='assets/images/profile.png';
+  api.institutions.push({...base,id:101,uuid:'logo-college',institutionName:'Logo college',image:uploaded});
+  await signIn();await open(page,'pages/institution-registration');
+  const placeholder=page.getByAltText(base.institutionName+' image');
+  const actual=page.getByAltText('Logo college image');
+  await expect(placeholder).toHaveAttribute('src','assets/images/institution-placeholder.svg');
+  await expect(actual).toHaveAttribute('src',uploaded);
+  for(const img of [placeholder,actual]){
+    await expect(img).toBeVisible();
+    const shape=await img.evaluate(el=>{const rect=el.getBoundingClientRect(),css=getComputedStyle(el);return {width:rect.width,height:rect.height,radius:parseFloat(css.borderRadius),fit:css.objectFit};});
+    expect(Math.abs(shape.width-shape.height)).toBeLessThanOrEqual(1);
+    expect(shape.radius).toBeGreaterThanOrEqual(6);
+    expect(shape.radius).toBeLessThan(shape.width/2);
+    expect(shape.fit).toBe('contain');
+  }
+  await screenshot(page,'rounded-institution-directory-images',info);
+});

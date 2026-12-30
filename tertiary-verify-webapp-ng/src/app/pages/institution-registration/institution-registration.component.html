@@ -226,8 +226,8 @@
                 <ng-template pTemplate="body" let-data>
                     <tr>
                         <td style="min-width: 5rem;" role="cell" data-tv-label="Image"><span class="tv-cell-label" aria-hidden="true">Image</span><div class="tv-cell-value">
-                            <p-avatar image="{{data.image}}" size="large"
-                                ></p-avatar>
+                            <img class="tv-institution-list-image" [src]="institutionImageSource(data.image)"
+                                (error)="$any($event.target).src='assets/images/institution-placeholder.svg'" [alt]="data.institutionName + ' image'" />
                         </div></td>
 
                         <td style="min-width: 12rem;" role="cell" data-tv-label="Name of institution"><span class="tv-cell-label" aria-hidden="true">Name of institution</span><div class="tv-cell-value">

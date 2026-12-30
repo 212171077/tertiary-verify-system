@@ -33,9 +33,8 @@ export class UsersComponent {
   titleList: any;
   genderList: any;
   dataList: any[] = [];
-  sourceRoles: any;
-  roleList: any;
-  targetRoles: any;
+  roleOptions: Array<{id: number; name: string; label: string}> | null = null;
+  selectedRoleIds: number[] = [];
   selectedUserId: number;
   display: boolean;
   @ViewChild("filter") filter: ElementRef;
@@ -105,11 +104,8 @@ export class UsersComponent {
   }
 
   showRolesDialog(data: any) {
-    if (!this.roleList || this.userRolesLoading) return;
-    this.targetRoles = data.roles.map(role => ({...role}));
-    this.sourceRoles = this.roleList.filter(
-      role => !this.targetRoles.some(targetRole => targetRole.id === role.id)
-    ).map(role => ({...role}));
+    if (!this.roleOptions || this.userRolesLoading) return;
+    this.selectedRoleIds = [...new Set<number>((data.roles ?? []).map(role => Number(role.id)))];
     this.selectedUserId = data.id;
     this.display = true;
   }
@@ -146,7 +142,13 @@ export class UsersComponent {
   }
 
   get canSaveRoles(): boolean {
-    return !this.userRolesLoading && !!this.targetRoles?.some(role => role.name === 'USER');
+    return !this.userRolesLoading && !!this.roleOptions &&
+      this.selectedRoleIds.every(id => this.roleOptions.some(role => role.id === id)) &&
+      this.hasGeneralUserRole;
+  }
+
+  get hasGeneralUserRole(): boolean {
+    return !!this.roleOptions?.some(role => role.name === 'USER' && this.selectedRoleIds.includes(role.id));
   }
 
   findSelectedOption(options: DropDown[] | null | undefined) {
@@ -210,7 +212,7 @@ export class UsersComponent {
     this.userRolesLoading = true;
     let request = {
       userId: this.selectedUserId,
-      roleIds: this.targetRoles.map((role: any) => role.id)
+      roleIds: [...this.selectedRoleIds]
     };
 
     console.info("Update Roles Request: ", JSON.stringify(request));
@@ -314,7 +316,11 @@ export class UsersComponent {
       .userGenericGet(this.token, "find_all_roles")
       .subscribe(
         (response) => {
-          this.roleList = response;
+          const labels = {USER: 'General user', INV: 'Investigator', SPVS: 'Supervisor', ADMIN: 'Administrator'};
+          this.roleOptions = (response as any[]).map(role => {
+            const name = String(role.name).replace(/^ROLE_/, '');
+            return {id: Number(role.id), name, label: labels[name] || name};
+          });
           this.cdr.markForCheck();
         },
         (error) => {

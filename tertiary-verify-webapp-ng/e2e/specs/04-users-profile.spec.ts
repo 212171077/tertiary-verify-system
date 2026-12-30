@@ -1,3 +1,4 @@
+import { setRole } from '../fixtures/role-select';
 import { test, expect, open, screenshot } from '../fixtures/test';
 import { Role } from '../fixtures/data';
 
@@ -17,9 +18,8 @@ test('user list, filtering, and role editor', async ({page, signIn, api}, info) 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.p-panel-header')).toHaveCount(0);
-  await dialog.locator('.p-picklist-source-list-container .p-listbox-option').filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Target',exact:true}).click();
-  await expect(dialog.locator('.p-picklist-target-list-container .p-listbox-option').filter({hasText:'INV'})).toBeVisible();
+  await expect(dialog.locator('p-multiselect').getByText('General user',{exact:true})).toBeVisible();
+  await setRole(page,dialog,'Investigator',true);
   await screenshot(page,'user-roles',info);
   await dialog.getByRole('button',{name:'Save'}).click();
   await expect.poll(() => api.calls.find(c=>c.endpoint==='user/update_user_roles')?.body.roleIds).toEqual([2,3]);
@@ -60,7 +60,7 @@ test('profile edit validation and persisted name', async ({page,signIn,api},info
   expect(api.calls.filter(c=>c.endpoint==='user/update_user_details').map(c=>c.body)).toEqual([expect.objectContaining({name:'Updated',surname:'USER',email:'test-update@example.invalid',cellNumber:'0710000000',title:expect.objectContaining({id:1,option:'Test Title'}),gender:expect.objectContaining({id:1,option:'Test Gender'})})]);
   await screenshot(page,'profile-updated',info);
 });
-test('password change checks confirmation after saving personal details', async ({page,signIn,api}) => {
+test('password change checks confirmation and replaces the personal details notification', async ({page,signIn,api},info) => {
   await signIn('USER');
   await open(page,'pages/profile');
   await page.locator('button[ptooltip="Edit profile details"]').click();
@@ -85,7 +85,10 @@ test('password change checks confirmation after saving personal details', async 
   await expect(dialog.locator('#confirmPassword')).toHaveValue('UpdatedPassword123@');
   await save.click();
   await expect(page.getByText(/Your password has been successfully updated/)).toBeVisible();
+  await expect(page.locator('.p-toast-message')).toHaveCount(1,{timeout:500});
+  await expect(profileToast).toHaveCount(0);
   await expect(dialog).toBeHidden();
+  await screenshot(page,'single-profile-password-notification',info);
   expect(api.calls.filter(c=>c.endpoint==='user/update_password').map(c=>c.body)).toEqual([{userId:1,oldPassword:'TestPassword123!',newPassword:'UpdatedPassword123@',confirmPassword:'UpdatedPassword123@'}]);
 });
 for (const role of ['USER','INV','SPVS','ADMIN'] as Role[]) {
@@ -115,6 +118,13 @@ test('profile image rejects unsupported types and accepts a PNG',async({page,sig
   await input.setInputFiles({name:'pixel.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+RzEAAAAAASUVORK5CYII=','base64')});
   await expect(page.getByText('Your profile image has been updated.')).toBeVisible();
   expect(api.calls.find(c=>c.endpoint==='user/update_profile_image')?.body.contentType).toBe('image/png');
+  const avatar=page.getByAltText('Profile image');
+  await expect(avatar).toHaveCSS('border-radius','50%');
+  const box=await avatar.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(75);
+  expect(Math.abs(box!.width-box!.height)).toBeLessThanOrEqual(1);
+  const camera=await page.locator('.profile-image-upload').boundingBox();
+  expect(camera!.width).toBeGreaterThanOrEqual(36);
 });
 
 test('administrator creates a user and confirms removal',async({page,signIn,api})=>{

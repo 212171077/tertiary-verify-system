@@ -1,3 +1,4 @@
+import { setRole } from '../../e2e/fixtures/role-select';
 import { test, expect, open, db, sql, mailCount, email, password, loginApi, postApi, getApi, screenshot } from '../fixtures/test';
 
 test('administrator creates user, verifies role and welcome email, cancels and confirms UI deletion',async({page,request,signIn},info)=>{
@@ -49,9 +50,8 @@ test('admin grants and revokes investigator role and fresh JWTs reflect both dec
   await expect(row).toBeVisible();
   await row.locator('button:has(.pi-search-plus)').click();
   const dialog=page.getByRole('dialog');
-  await dialog.locator('.p-picklist-source-list-container .p-listbox-option').filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Target',exact:true}).click();
-  await expect(dialog.locator('.p-picklist-target-list-container .p-listbox-option').filter({hasText:'INV'})).toBeVisible();
+  await expect(dialog.locator('p-multiselect').getByText('General user',{exact:true})).toBeVisible();
+  await setRole(page,dialog,'Investigator',true);
   await screenshot(page,'live-role-editor',info);
   await dialog.getByRole('button',{name:'Save'}).click();
   const id=Number(db('SELECT id FROM users WHERE email='+sql(email(alias))));
@@ -79,18 +79,16 @@ test('admin grants and revokes investigator role and fresh JWTs reflect both dec
 
   await expect(dialog).toBeHidden();
   await row.locator('button:has(.pi-search-plus)').click();
-  const target=dialog.locator('.p-picklist-target-list-container .p-listbox-option');
-  await expect(target.filter({hasText:'INV'})).toBeVisible();
-  await target.filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  const target=dialog.locator('p-multiselect');
+  await expect(target.getByText('Investigator',{exact:true})).toBeVisible();
+  await setRole(page,dialog,'Investigator',false);
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await expect(dialog).toBeHidden();
   expect(db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_INV'")).toBe('1');
   // Cancel must not leak the draft into a reopened role editor.
   await row.locator('button:has(.pi-search-plus)').click();
-  await expect(target.filter({hasText:'INV'})).toBeVisible();
-  await target.filter({hasText:'INV'}).click();
-  await dialog.getByRole('button',{name:'Move to Source',exact:true}).click();
+  await expect(target.getByText('Investigator',{exact:true})).toBeVisible();
+  await setRole(page,dialog,'Investigator',false);
   await dialog.getByRole('button',{name:'Save'}).click();
   await expect.poll(()=>db('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id='+id+" AND r.name='ROLE_INV'")).toBe('0');
   await expect(dialog).toBeHidden();
@@ -142,7 +140,10 @@ test('profile updates persist and actual password changes invalidate old credent
   await save.click();
   expect((await updated).status()).toBe(200);
   await expect(page.getByText(/Your password has been successfully updated/)).toBeVisible();
+  await expect(page.locator('.p-toast-message')).toHaveCount(1,{timeout:500});
+  await expect(profileToast).toHaveCount(0);
   await expect(dialog).toBeHidden();
+  await screenshot(page,'single-live-profile-password-notification',info);
   expect((await request.post('/api/tertiary_verify/auth/login',{data:{username:email(alias),password}})).status()).toBe(401);
   const session=await loginApi(request,alias,'UpdatedPassword123@');
   const user=await getApi(request,'user/find_user_details_by_id/'+session.id,session.token);

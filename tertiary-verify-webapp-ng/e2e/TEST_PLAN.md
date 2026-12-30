@@ -65,3 +65,20 @@ desktop label suppression, mobile labels, sorting and accessible close.
 Institution thumbnails remain square with rounded corners and contain the whole
 image; resizing and image selection do not change the circular user avatar.
 The live suite retains multi-campus persistence and image normalization checks.
+
+### Role selector and profile photo
+
+The user-role dialog uses the School Verify-style multi-select with named role
+chips and numeric role IDs. Browser and live tests use the real dropdown to
+grant/revoke privileges, cancel a draft, restore the saved selection on reopen,
+and reject removing the General user role. The server's authorization and
+last-administrator safeguards remain unchanged. The larger circular profile
+photo keeps its existing upload validation and persisted image.
+Profile and password updates must show only the latest success toast, checked in
+both mocked and integrated browser scenarios.
+
+The directory now uses matching rounded-square institution thumbnails and a
+building placeholder for missing/generic-person images. Desktop and mobile
+tests verify both uploaded images and fallback shapes. The role selector has
+a Done action so its overlay remains easy to dismiss on narrow screens,
+including after invalid-role feedback changes.
