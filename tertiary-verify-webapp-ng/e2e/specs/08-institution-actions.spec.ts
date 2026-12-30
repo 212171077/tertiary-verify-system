@@ -1,3 +1,4 @@
+import { largeUploadPng } from '../fixtures/large-upload';
 import { test, expect, open, dropdown, confirm, screenshot } from '../fixtures/test';
 import { address } from '../fixtures/data';
 
@@ -126,6 +127,19 @@ test('institution image validates file type and persists new image after reload'
   expect(api.calls.find(c=>c.endpoint==='update_institution_image')?.body).toMatchObject({institutionId:100,contentType:'image/png',image:png.toString('base64')});
   await page.reload();
   await expect(page.getByAltText('Institution image')).toHaveAttribute('src',/^data:image\/png;base64,/);
+});
+
+test('large institution image is compressed before transport',async({page,signIn,api})=>{
+  await signIn();await open(page,instRoute+'/institution-details?uuid=test-institution');
+  const large=await largeUploadPng(page);
+  expect(large.length).toBeGreaterThan(1024*1024);
+  await page.locator('#fileInput').setInputFiles({name:'campus-large.png',mimeType:'image/png',buffer:large});
+  const avatar=page.getByAltText('Institution image');
+  await expect(avatar).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
+  const upload=api.calls.find(c=>c.endpoint==='update_institution_image')!;
+  expect(upload.body.contentType).toBe('image/jpeg');
+  expect(Buffer.byteLength(JSON.stringify(upload.body))).toBeLessThan(300*1024);
+  await expect.poll(()=>avatar.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([512,384]);
 });
 
 test('registration discard requires confirmation and opens a clean form',async({page,signIn,api})=>{
