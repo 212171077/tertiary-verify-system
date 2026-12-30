@@ -1,41 +1,14 @@
 import { Component, OnInit, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { MenuItem } from "primeng/api";
-import { EventService } from "../service/eventservice";
-import { ProductService } from "../service/productservice";
-// @fullcalendar plugins
-import dayGridPlugin from "@fullcalendar/daygrid";
-import interactionPlugin from "@fullcalendar/interaction";
-import timeGridPlugin from "@fullcalendar/timegrid";
 import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
 import { SessionService } from "src/app/service/session.service";
 
 @Component({
     standalone: false,
   templateUrl: "./dashboard.component.html",
-  styleUrls: ["../../../assets/demo/badges.scss"],
-  styles: [
-    `
-      @media screen and (max-width: 960px) {
-        :host ::ng-deep .fc-header-toolbar {
-          display: flex;
-          flex-wrap: wrap;
-
-          .fc-dayGridMonth-button {
-            margin-top: 1rem;
-          }
-          .fc-timeGridWeek-button {
-            margin-top: 1rem;
-          }
-          .fc-timeGridDay-button {
-            margin-top: 1rem;
-          }
-        }
-      }
-    `,
-  ],
+  styleUrls: ["../../../assets/sass/institution-badges.scss"],
 })
-export class DashboardDemoComponent implements OnInit {
+export class DashboardComponent implements OnInit {
   cardsReport: any;
   mailLogList: any;
   pendingEmailList: any;

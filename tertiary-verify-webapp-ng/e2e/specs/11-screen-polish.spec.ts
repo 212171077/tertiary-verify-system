@@ -65,13 +65,3 @@ test('report details show labelled text rather than disabled inputs',async({page
   await expect(dialog.locator('dd').filter({hasText:'Not provided'}).first()).toBeVisible();
   await screenshot(page,'report-readonly-details',info);
 });
-
-test('legacy DataView template renders products and switches between grid and list',async({page,signIn},info)=>{
-  await signIn();await open(page,'uikit/list');
-  await expect(page.locator('.tv-demo-product').first()).toBeVisible();
-  await expect(page.getByRole('button',{name:'Grid layout'})).toHaveAttribute('aria-pressed','true');
-  await screenshot(page,'dataview-populated-grid',info);
-  await page.getByRole('button',{name:'List layout'}).click();
-  await expect(page.getByRole('button',{name:'List layout'})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('button',{name:'Add to Cart'}).first()).toBeVisible();
-});

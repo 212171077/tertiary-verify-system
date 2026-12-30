@@ -583,7 +583,7 @@ body .p-toast .p-toast-message .p-toast-detail { color:var(--tv-text); font-size
     }
     .tv-shell .tv-record-table .p-datatable-thead > tr { position:relative; }
 }
-/* PrimeNG v20 controls on the legacy component demo pages. */
+/* PrimeNG controls used by workspace forms. */
 .tv-shell p-autocomplete:not([multiple]), .tv-shell p-datepicker:not(:has(.p-datepicker-inline)) { width:100%; }
 .tv-shell p-floatlabel { display:block; width:100%; min-width:0; }
 .tv-shell p-floatlabel > :is(input,textarea,p-autocomplete,p-datepicker,p-inputmask,p-inputnumber,p-select,p-multiselect) { width:100%; }
@@ -592,22 +592,6 @@ body .p-toast .p-toast-message .p-toast-detail { color:var(--tv-text); font-size
 .tv-shell p-floatlabel.p-input-icon-right > i { position:absolute; top:50%; right:12px; transform:translateY(-50%); }
 .tv-shell p-floatlabel.p-input-icon-right > input { padding-right:36px; }
 .tv-shell .tv-feedback-history .reason-item { background:var(--tv-primary-soft); border:1px solid #cfe3d5; color:var(--tv-text); }
-/* Keep the retained invoice and calendar sample routes legible on a phone. */
-.tv-shell .invoice-company .logo-image { width:min(160px,100%); height:auto; }
-@media(max-width:640px) {
-    .tv-shell .invoice { padding:12px; }
-    .tv-shell .invoice-header,.tv-shell .invoice-summary { flex-direction:column; gap:15px; }
-    .tv-shell .invoice-title { text-align:left; font-size:1.5rem; margin:0 0 10px; }
-    .tv-shell .invoice-details { width:100%; gap:0; }
-    .tv-shell .invoice-company .company-name { font-size:1.1rem; }
-    .tv-shell .invoice-items { overflow-x:auto; padding-top:10px; margin-top:14px; }
-    .tv-shell .invoice-items table th,.tv-shell .invoice-items table td { padding:8px 5px; font-size:.75rem; }
-    .tv-shell .invoice-summary,.tv-shell .invoice-to { margin-top:15px; padding-top:15px; }
-    .tv-shell .fc .fc-toolbar { flex-wrap:wrap; gap:8px; }
-    .tv-shell .fc .fc-toolbar-title { font-size:1rem; }
-    .tv-shell .fc .fc-view-harness { overflow-x:auto; }
-    .tv-shell .fc .fc-daygrid-event { white-space:normal; }
-}
 @media(max-width:640px) {
     .tv-shell .tv-record-table td[data-tv-label="Actions"] .tv-cell-label { flex:0 0 auto; }
     .tv-shell .tv-record-table td[data-tv-label="Actions"] .tv-cell-actions { flex:1 1 auto; }
@@ -767,24 +751,11 @@ body .tv-public .tv-contact-list a { color:#fff; text-decoration:underline; text
 @media(max-width:640px) {
     .tv-shell .tv-record-table:has(td[data-tv-label="Actions"]) td[data-tv-label="Actions"] > .tv-cell-value { flex:1 1 auto; }
 }
-/* Review of legacy template routes: make populated content and responsive widgets readable. */
-.tv-shell .tv-dataview-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; }
-.tv-shell .tv-view-switch { display:flex; gap:6px; }
-.tv-shell .tv-demo-product { margin:6px!important; height:calc(100% - 12px); padding:18px; }
-.tv-shell .tv-demo-product img { width:min(130px,80%); height:130px; object-fit:contain; box-shadow:none!important; }
 .tv-shell .p-input-icon-right { display:inline-flex; position:relative; align-items:center; min-width:0; }
 .tv-shell .p-input-icon-right > i:last-child { position:absolute; z-index:1; right:12px; left:auto; top:auto; color:var(--tv-muted); pointer-events:none; margin:0; }
 .tv-shell .p-input-icon-right > input { padding-right:35px; min-height:42px; max-width:100%; }
-.tv-shell .help-page .help-search { background:linear-gradient(145deg,#103c29,#24684c); padding:35px 20px; }
-.tv-shell .help-page .help-search .help-search-content h1 { color:white; }
-.tv-shell .help-page .help-search .tv-eyebrow { color:#d2e9d9; }
-.tv-shell .help-page .help-search .search-container { width:min(520px,100%); margin:0 auto; }
 @media(max-width:640px) {
     .tv-detail-item.tv-detail-mobile-wide { grid-column:1/-1; }
-    .tv-shell .tv-dataview-toolbar > :is(p-select,.p-input-icon-left) { width:100%; }
-    .tv-shell .tv-dataview-toolbar .p-input-icon-left > input { width:100%; }
-    .tv-shell .tv-demo-product { padding:16px; margin:4px 0!important; }
-    .tv-shell .help-page .help-search { padding:22px 14px; }
 }
 
 .tv-shell .tv-wizard-header,.tv-shell .tv-wizard-content { min-width:0; width:100%; }

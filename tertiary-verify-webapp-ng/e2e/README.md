@@ -32,4 +32,4 @@ The server-side permission model and real backend are **not** proved by a mock; 
 
 All output is ignored by Git. CI runs on pull requests and pushes to `master`, plus manual dispatch.
 
-The page gallery traverses public, role-specific business, lookup, institution workflow and legacy template routes. Automatic final-page screenshots and named workflow screenshots are included for browser tests; API-only tests have no page. Screenshots mask password controls and use synthetic fixtures only. Partial test runs naturally contain only pages exercised in that run. Large template pages use viewport captures to avoid enormous files.
+The page gallery traverses public, role-specific business, lookup and institution workflow routes. Automatic final-page screenshots and named workflow screenshots are included for browser tests; API-only tests have no page. Screenshots mask password controls and use synthetic fixtures only. Partial test runs naturally contain only pages exercised in that run. Retired template URLs are checked for the branded not-found screen.

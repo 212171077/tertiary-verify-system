@@ -4,9 +4,9 @@ import { test, expect, type Page, type Locator, type TestInfo } from '@playwrigh
 export async function capturePage(page: Page, name: string, info: TestInfo = test.info()) {
   const modal = await page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').count() > 0;
   const height = await page.evaluate(() => document.scrollingElement?.scrollHeight ?? innerHeight);
-  // Large legacy demo tables and open dialogs are captured at viewport size to avoid enormous images.
+  // Large pages and open dialogs are captured at viewport size to avoid enormous images.
   const drawerOpen = await page.locator('.layout-wrapper.layout-mobile-active').count() > 0;
-  const fullPage = !modal && !drawerOpen && !name.startsWith('template-') && height <= 6000;
+  const fullPage = !modal && !drawerOpen && height <= 6000;
   // Full-page screenshots must show sticky navigation at the top rather than
   // halfway down the captured document when a preceding test scrolled.
   const scroll = fullPage ? await page.evaluate(() => ({x:scrollX,y:scrollY})) : null;
@@ -28,7 +28,7 @@ export async function capturePage(page: Page, name: string, info: TestInfo = tes
   await info.attach(name, { body: image, contentType: 'image/png' });
   // Review captures are evidence, not only snapshots. Production pages must fit the
   // viewport horizontally; intentional scrolling stays inside the table or modal.
-  if (info.title.includes('gallery:') && !name.startsWith('template-') && name !== 'final-page') {
+  if (info.title.includes('gallery:') && name !== 'final-page') {
     const bounds = await page.evaluate(() => ({width: innerWidth, content: document.documentElement.scrollWidth,
       dialogs: Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).flatMap(el => {
         const r = el.getBoundingClientRect();

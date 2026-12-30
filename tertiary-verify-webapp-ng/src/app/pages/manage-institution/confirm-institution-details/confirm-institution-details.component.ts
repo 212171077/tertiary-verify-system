@@ -12,7 +12,7 @@ import { TertiaryVerifyService } from "src/app/service/tertiary-verify.service";
     standalone: false,
   selector: "app-confirm-institution-details",
   templateUrl: "./confirm-institution-details.component.html",
-  styleUrls: ["../../../../assets/demo/badges.scss"],
+  styleUrls: ["../../../../assets/sass/institution-badges.scss"],
   providers: [latestNotificationProvider, ConfirmationService],
 })
 export class ConfirmInstitutionDetailsComponent {

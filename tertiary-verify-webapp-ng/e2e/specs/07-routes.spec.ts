@@ -1,4 +1,4 @@
-import { templateRouteGroups,reviewTemplateScreens } from '../fixtures/gallery-routes';
+import { retiredTemplateGroups, verifyRetiredRoutes } from '../fixtures/retired-routes';
 import { test, expect, open } from '../fixtures/test';
 
 test('unauthenticated browser redirects to login',async({page,api})=>{
@@ -14,11 +14,10 @@ for (const [route, heading] of [['error','Error Occurred'],['access','Access Den
     await expect(page.getByRole('button',{name:'SIGN IN'})).toBeVisible();
   });
 }
-// Legacy template examples are routed pages as well; retain visual coverage.
-for (const [group,routes] of Object.entries(templateRouteGroups)) {
-  test('legacy template routes: '+group,async({page,signIn})=>{
-    test.setTimeout(120000);
+// Removed Roma demo URLs must not expose placeholder or sample data.
+for (const [group,routes] of Object.entries(retiredTemplateGroups)) {
+  test('retired template routes are unavailable: '+group,async({page,signIn})=>{
     await signIn();
-    await reviewTemplateScreens(page,routes);
+    await verifyRetiredRoutes(page,routes);
   });
 }

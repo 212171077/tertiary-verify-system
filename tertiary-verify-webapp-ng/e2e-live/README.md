@@ -45,7 +45,7 @@ If a desktop display is present, omit `--headless` to watch the browser. Use `E2
 | 11-account-security | Signed-account restrictions for password change, profile, token renewal, temporary password flow and invalid recovery |
 | 55-public-reporting | Public accredited directory and course visibility, public report creation, reference tracking, assigned investigation and captured mail |
 | 60-dashboard | Real statistics, own task scope and admin-only mail logs, date validation |
-| 90-page-gallery | Read-only visual review of public, admin, supervisor, investigator, wizard, lookup and legacy template pages |
+| 90-page-gallery | Read-only visual review of public, admin, supervisor, investigator, wizard, and lookup pages |
 
 **Investigator access regression (TV-LIVE-001):** signed investigator tokens can list only their own open, non-deleted assignments. The suite checks cross-investigator and ordinary-user denials, rejects feedback on another investigator's report, submits assigned feedback through the real UI, and verifies persistence and administrator history.
 

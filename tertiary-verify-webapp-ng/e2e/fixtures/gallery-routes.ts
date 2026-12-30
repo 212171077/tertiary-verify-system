@@ -97,20 +97,3 @@ export async function reviewSupervisorScreens(page:Page,uuid:string, institution
 export async function reviewInvestigatorScreens(page:Page) {
   await visit(page,'pages/my-reported-institutions','my-reported-institutions',page.getByRole('heading',{name:'My Reported Institutions'}));
 }
-export const templateRouteGroups={
-  forms: ['uikit/formlayout','uikit/floatlabel','uikit/invalidstate','uikit/input','uikit/button'],
-  data: ['uikit/table','uikit/list','uikit/tree','uikit/panel','uikit/overlay'],
-  widgets: ['uikit/media','uikit/message','uikit/misc','uikit/charts','uikit/file','utilities/icons'],
-  templates: ['pages/crud','pages/calendar','pages/timeline','pages/invoice','pages/help','pages/empty','documentation','blocks'],
-  menus: ['uikit/menu/personal','uikit/menu/confirmation','uikit/menu/seat','uikit/menu/payment'],
-};
-export async function reviewTemplateScreens(page:Page,routes:string[]){
-  for(const route of routes) await test.step(route,async()=>{
-    await open(page,route);
-    await expect(page).toHaveURL(new RegExp(route+'$'));
-    await expect(page.locator('.layout-main > .layout-content,.layout-main .layout-content').first()).toBeVisible();
-    if(route==='blocks') await expect(page.getByText('Card Title',{exact:true}).first()).toBeVisible();
-    else await expect(page.locator('.layout-main .card').first()).toBeVisible();
-    await capturePage(page,'template-'+route.replaceAll('/','-'));
-  });
-}

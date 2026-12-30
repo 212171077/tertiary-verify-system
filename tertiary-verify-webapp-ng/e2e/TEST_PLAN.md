@@ -10,7 +10,7 @@ Scope: actual Angular builds, deterministic isolated API fixtures for browser te
 | Institution workflow | Register, edit through actual UI, multiple campus/course associations, add/edit/delete campus, course removal, confirmation/cancel, real pointer actions desktop/mobile, incomplete/invalid requests, correct supervisor and identity, approve/reject with reasons, atomic rejection validation, reapproval after changes, accreditation date renewals/scheduled expiry, all four priority decisions and task replay/mismatch denial |
 | Users/profile | Create/edit/delete with actual UI, preserve existing values, role grant and removal with new token, invalid and duplicate roles, last-admin protection, duplicate validation, own profile/password and local profile/institution image upload restrictions and persistence |
 | Public APIs and reports | Public accredited/active directory and course visibility; report bogus institutions or courses, valid/invalid reference tracking, authorized assigned investigator workflow, repeated feedback, close and block reopening/cross-assignment changes, admin reporter/investigator/history dialogs and mail capture |
-| Visual review | Public/login/recovery/privacy/support/exception screens, all lookup and business routes by role, four wizard steps, prioritisations, legacy template routes, named step/dialog images plus final-page screenshot on browser tests |
+| Visual review | Public/login/recovery/privacy/support/exception screens, all lookup and business routes by role, four wizard steps, prioritisations, retired template route denials, named step/dialog images plus final-page screenshot on browser tests |
 
 The old TV-001 recovery feedback, TV-002 duplicate completion popup, TV-003 Events/Faculties false deletion and TV-004 obstructed mobile sign-in are now real regression tests; no expected failure markers remain. The mobile confirmation candidate is exercised using normal pointer actions and centered modal confirmations.
 
@@ -26,16 +26,15 @@ workspace, cards, fields, actions, and status badges. Mobile directories and loo
 with the actual sorting, filtering and action controls retained. Each named gallery screenshot also checks
 horizontal viewport boundaries (including modal edges), so screenshots remain useful for visual review.
 Review both projects' gallery after a UI change: login/recovery, dashboard, sidebar and task menu, user/profile
-dialogs, all lookups, institution wizard, approval and priority pages, reporting, exception routes and legacy
-template demonstrations. The screenshot mask is deliberately neutral and still hides entered passwords.
+dialogs, all lookups, institution wizard, approval and priority pages, reporting, exception routes. The screenshot mask is deliberately neutral and still hides entered passwords.
 
 ### Professional screen review
 
 - Public account screens use descriptive feedback headings, error/success/status roles, a consistent field rhythm and uncropped original branding. Support form contacts are labelled, accessible and readable against the dark brand surface; privacy sections retain the existing policy text.
 - Profile, supervisor institution confirmation/approval/priority and reporting dialogs use labelled definition grids instead of disabled editing controls. Missing values are explicit and status badges remain distinguishable.
 - Registration and campus/course workflows use a compact wizard, consistent field spacing, responsive data cards and retained sorting and pointer actions; lookup forms have the same control dimensions and outlined secondary actions.
-- The additional screen-polish spec checks error/recovery messages, support-link contrast, form geometry after dialog entry transitions, read-only data semantics and the previously blank legacy DataView grid/list.
-- Review the named desktop and mobile screenshots for each production route and reachable template demo; sample demo content is not live system status. Verify the user/role, institution and reporting workflows against the isolated backend as well.
+- The additional screen-polish spec checks error/recovery messages, support-link contrast, form geometry after dialog entry transitions, and read-only data semantics.
+- Review the named desktop and mobile screenshots for each production route. Removed Roma demo routes must show the branded not-found page. Verify the user/role, institution and reporting workflows against the isolated backend as well.
 
 ### Latest-action notification policy
 
@@ -85,3 +84,13 @@ including after invalid-role feedback changes.
 
 Both priority review variants verify a consistent 16px gap between the
 information banner and institution details, with actual approval controls.
+
+### Template cleanup
+
+The real dashboard remains at the home route and uses exactly the same live API calls.
+All 13 lookups, users, profile, institution registration, four wizard steps,
+approval/priority/investigator pages, login, recovery, support, privacy and
+exception screens remain covered. Removed UI-kit, template utilities, mock CRUD,
+calendar, timeline, invoice, help, empty, documentation, blocks, and nested demo
+menu routes are individually verified to resolve to the branded not-found screen.
+Sample data and assets are no longer shipped.
