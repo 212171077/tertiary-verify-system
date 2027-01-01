@@ -69,12 +69,24 @@ fi
 # A marker represents a completed successful widget run, not an attempt.
 rm -f "$sdk_marker"
 flutter pub "${pub_args[@]}" 2>&1 | tee "$logdir/pub-get.log"
-flutter test --no-pub --machine test > "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" 2> "$logdir/widget.log" || {
-  node "$root/e2e-mobile/widget-summary.mjs" "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2 || true
-  if [[ -s "$logdir/widget.log" ]]; then tail -80 "$logdir/widget.log" >&2; fi
-  echo "Widget/unit tests failed: $TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2; exit 1;
-}
-node "$root/e2e-mobile/widget-summary.mjs" "$TV_MOBILE_REPORT_DIR/widget-results.jsonl"
+# Keep Flutter attached directly to the terminal. The test package writes
+# its additional JSON reporter itself, avoiding Flutter/Dart stdout
+# redirection issues that can prevent tests from starting on some systems.
+widget_report="$TV_MOBILE_REPORT_DIR/widget-results.jsonl"
+widget_status=0
+flutter test --no-pub --reporter expanded --file-reporter "json:$widget_report" test || widget_status=$?
+if [[ -s "$widget_report" ]]; then
+  if ! node "$root/e2e-mobile/widget-summary.mjs" "$widget_report" --require-success 2>&1 | tee "$logdir/widget.log"; then
+    if (( widget_status == 0 )); then widget_status=1; fi
+  fi
+else
+  echo "Flutter did not produce a test report. Exit status: $widget_status. See the Flutter output above." | tee "$logdir/widget.log" >&2
+  if (( widget_status == 0 )); then widget_status=1; fi
+fi
+if (( widget_status != 0 )); then
+  echo "Widget/unit tests failed (exit $widget_status): $widget_report" >&2
+  exit "$widget_status"
+fi
 # Record only after successful compilation/tests; interrupted or failed
 # builds will be cleaned and retried on the next invocation.
 mkdir -p .dart_tool

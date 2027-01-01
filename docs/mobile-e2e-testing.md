@@ -35,8 +35,9 @@ point. Flutter itself pins some transitive test packages (e.g. `matcher` and
 Review any generated lockfile changes before committing them.
 The runner also cleans generated Flutter build caches on its first run and when
 the SDK changes, preventing stale shader/runtime artifacts across Flutter
-releases. It prints actual failing test names and errors while retaining JSONL
-and stderr logs. For reproducible CI runs with exactly Flutter 3.35.7 and the
+releases. Widget tests run directly in your terminal with expanded output, and
+Flutter itself writes a JSONL report. A run with no completed tests is treated
+as a failure. The report and summary log are retained. For reproducible CI runs with exactly Flutter 3.35.7 and the
 committed lockfile, opt in to strict resolution:
 
 ```bash

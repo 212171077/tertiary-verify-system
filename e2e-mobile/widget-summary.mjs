@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 
 const path = process.argv[2];
-if (!path) throw new Error('Usage: widget-summary.mjs <widget-results.jsonl>');
+if (!path) throw new Error('Usage: widget-summary.mjs <widget-results.jsonl> [--require-success]');
+const requireSuccess = process.argv.includes('--require-success');
+let completed = false;
 const tests = new Map();
 const failures = [];
 const printed = new Map();
@@ -15,7 +17,9 @@ for (const line of readFileSync(path, 'utf8').split('\n')) {
     raw.push(line);
     continue;
   }
-  if (event.type === 'testStart') {
+  if (event.type === 'done') {
+    completed = event.success === true;
+  } else if (event.type === 'testStart') {
     tests.set(event.test.id, { name: event.test.name });
   } else if (event.type === 'testDone' && !event.hidden) {
     const test = tests.get(event.testID);
@@ -42,3 +46,8 @@ for (const failure of failures) {
   if (failure.stackTrace) console.error(failure.stackTrace.split('\n').slice(0, 12).join('\n'));
 }
 if (raw.length && (failures.length || failed || visible.length === 0)) console.error(raw.slice(-30).join('\n'));
+
+if (requireSuccess && (!completed || passed === 0 || failed > 0 || skipped > 0 || failures.length > 0)) {
+  console.error('Widget run did not complete successfully with at least one passing test.');
+  process.exitCode = 1;
+}
