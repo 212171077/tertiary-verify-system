@@ -24,8 +24,16 @@ logdir="$TV_MOBILE_REPORT_DIR/logs"
 mkdir -p "$logdir"
 echo "Reports: $TV_MOBILE_REPORT_DIR"
 cd "$root/tertiary_verify_mobile_app"
-flutter pub get --enforce-lockfile 2>&1 | tee "$logdir/pub-get.log"
-flutter test --machine test > "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" 2> "$logdir/widget.log" || {
+# Flutter pins SDK packages (flutter_test, matcher, test_api, etc.) to
+# versions that can differ between compatible Flutter releases. Keep the
+# committed lockfile as a baseline, but let pub resolve those SDK pins.
+pub_args=(get)
+if [[ "${TV_MOBILE_STRICT_LOCKFILE:-0}" == "1" ]]; then
+  pub_args+=(--enforce-lockfile)
+fi
+flutter --version 2>&1 | tee "$logdir/flutter-version.log"
+flutter pub "${pub_args[@]}" 2>&1 | tee "$logdir/pub-get.log"
+flutter test --no-pub --machine test > "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" 2> "$logdir/widget.log" || {
   echo "Widget/unit tests failed: $TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2; exit 1;
 }
 echo "Widget/unit tests passed."
@@ -107,7 +115,7 @@ adb -s "$device" reverse --no-rebind "tcp:$E2E_MAIL_PORT" "tcp:$E2E_MAIL_PORT"
 mail_forward=1
 cd "$root/tertiary_verify_mobile_app"
 install_attempted=1
-flutter drive --debug --device-id="$device" \
+flutter drive --no-pub --debug --device-id="$device" \
   --driver=test_driver/mobile_driver.dart --target=integration_test/live_mobile_test.dart \
   --dart-define="TV_E2E_RUN_ID=$TV_E2E_RUN_ID" \
   --dart-define="TV_E2E_WEB_PORT=$E2E_WEB_PORT" \

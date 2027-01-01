@@ -8,7 +8,7 @@ database, SMTP server, credentials or signing keys.
 
 Prerequisites:
 
-- Flutter **3.35.7** (Dart 3.9.2), or a compatible SDK meeting the committed lockfile.
+- Flutter **3.35.7** (Dart 3.9.2), or a compatible newer Flutter SDK (Dart 3.9+).
   Run `flutter doctor -v`. Use an Android-compatible JDK 17 and Android SDK,
   platform-tools and build-tools installed through Android Studio.
 - Node.js 22+; Docker Engine with Docker Compose, and sufficient space to build
@@ -26,6 +26,18 @@ bash run-mobile-e2e-tests.sh --unit-only
 # Start the Android emulator and check adb devices.
 adb devices
 bash run-mobile-e2e-tests.sh --device emulator-5554
+```
+
+The runner uses `flutter pub get` with the committed lockfile as its starting
+point. Flutter itself pins some transitive test packages (e.g. `matcher` and
+`test_api`), so a newer SDK can legitimately update those entries in
+`tertiary_verify_mobile_app/pubspec.lock`. This does not mean the tests failed.
+Review any generated lockfile changes before committing them. For reproducible
+CI runs with exactly Flutter 3.35.7 and the committed lockfile, opt in to strict
+resolution:
+
+```bash
+TV_MOBILE_STRICT_LOCKFILE=1 bash run-mobile-e2e-tests.sh --unit-only
 ```
 
 If exactly one emulator is connected, omit `--device`. The full command
