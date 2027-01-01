@@ -32,28 +32,34 @@ if [[ "${TV_MOBILE_STRICT_LOCKFILE:-0}" == "1" ]]; then
   pub_args+=(--enforce-lockfile)
 fi
 flutter --version 2>&1 | tee "$logdir/flutter-version.log"
-flutter --version --machine > "$logdir/flutter-version.json"
-# Compiled shaders and snapshots are not compatible between all Flutter
-# engine versions. Clean old generated output once on a first test run
-# or when the installed SDK changes, not on every test invocation.
+# Parse the version output we already captured. Some Flutter installations
+# throw a Dart stdio error when --version --machine is redirected to a file.
+# An unrecognized version format simply forces a clean on this run.
+# Compiled shaders and snapshots are not compatible between all engine versions.
 sdk_marker=".dart_tool/tv-mobile-test-sdk"
-sdk_identity=$(node - "$logdir/flutter-version.json" <<'JS'
-const sdk = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
-if (!sdk.frameworkRevision || !sdk.engineRevision || !sdk.dartSdkVersion) {
-  throw Error('Unable to identify the Flutter SDK');
-}
-process.stdout.write([sdk.frameworkRevision, sdk.engineRevision, sdk.dartSdkVersion].join(':'));
+sdk_identity=$(node - "$logdir/flutter-version.log" "$logdir/flutter-version.json" <<'JS'
+const fs = require('fs');
+const output = fs.readFileSync(process.argv[2], 'utf8').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
+const sdk = {
+  frameworkVersion: output.match(/^Flutter\s+(\S+)/m)?.[1],
+  frameworkRevision: output.match(/^Framework\b.*?\brevision\s+([a-f0-9]+)/mi)?.[1],
+  engineRevision: output.match(/^Engine\b.*?\brevision\s+([a-f0-9]+)/mi)?.[1]
+    ?? output.match(/^Engine\b.*?\bhash\s+([a-f0-9]+)/mi)?.[1],
+  dartSdkVersion: output.match(/^Tools\b.*?\bDart\s+(\S+)/m)?.[1],
+};
+fs.writeFileSync(process.argv[3], JSON.stringify(sdk, null, 2) + '\n');
+const fields = [sdk.frameworkVersion, sdk.frameworkRevision, sdk.engineRevision, sdk.dartSdkVersion];
+process.stdout.write(fields.every(Boolean) ? fields.join(':') : 'unverified');
 JS
 )
-if [[ ! -f "$sdk_marker" || "$(cat "$sdk_marker")" != "$sdk_identity" ]] ||
+if [[ "$sdk_identity" == unverified || ! -f "$sdk_marker" || "$(cat "$sdk_marker")" != "$sdk_identity" ]] ||
    ! node - "$logdir/flutter-version.json" <<'JS'
 const fs = require('fs');
 const sdk = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 try {
   const config = JSON.parse(fs.readFileSync('.dart_tool/package_config.json', 'utf8'));
   if (config.flutterVersion !== sdk.frameworkVersion ||
-      config.generatorVersion !== sdk.dartSdkVersion ||
-      config.flutterRoot !== require('url').pathToFileURL(sdk.flutterRoot).href) process.exit(1);
+      config.generatorVersion !== sdk.dartSdkVersion) process.exit(1);
 } catch { process.exit(1); }
 JS
 then
