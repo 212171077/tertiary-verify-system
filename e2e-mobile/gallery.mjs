@@ -67,6 +67,11 @@ const expected = [
   '58-course-search-help.png',
   '59-under-investigation-status.png',
   '60-investigation-pending-status.png',
+  '61-fifty-provider-course-preview.png',
+  '62-fifty-providers-full-directory.png',
+  '63-fifty-providers-directory-bottom.png',
+  '64-fifty-providers-filtered.png',
+  '65-fifty-provider-selected-profile.png',
 ];
 const missing = expected.filter(name=>!pngs.includes(name));
 const passed = status === '0' && missing.length === 0;
@@ -77,5 +82,6 @@ await writeFile(join(dir,'index.html'), `<!doctype html><html lang="en"><meta ch
 <h1>Tertiary Verify mobile test report</h1><p><strong>${passed?'Passed':'Failed / incomplete'}</strong> · ${pngs.length} screenshots · exit code ${status}${missing.length?' · missing screenshot steps '+missing.join(', '):''}</p>
 <p><a href="widget-results.jsonl">Widget/unit results</a> · ${logs.map(n=>'<a href="logs/'+n+'">'+n+'</a>').join(' · ')}</p><main>${cards||'<p>No device screens captured. Review logs.</p>'}</main></html>`);
 if(status==='0' && missing.length) throw Error('Missing expected device screenshot steps: '+missing.join(', '));
+
 
 

@@ -100,6 +100,14 @@ final class MobileDirectoryFixtures {
       }
     }
 
+    // Dedicated high-volume qualification: exactly 50 eligible institutions
+    // across all nine provinces, without changing existing six-course fixtures.
+    Course popularCourse = Course.builder().code("MD-073")
+        .description("Diploma in Business Administration (Demo)")
+        .courseType(courseTypes.get(1)).courseLevel(courseLevels.get(1))
+        .deleted(false).createDate(now).build();
+    em.persist(popularCourse);
+
     long day = TimeUnit.DAYS.toMillis(1);
     for (int r = 0; r < REGIONS.length; r++) {
       String[] region = REGIONS[r];
@@ -147,7 +155,17 @@ final class MobileDirectoryFixtures {
           em.persist(annex);
         }
 
-        // A rotating six-course offering ensures every one of the 72 titles is
+        // Six providers in the first five regions, five in the other four:
+        // 50 distinct current institutions including provisional approvals.
+        if (j < (r < 5 ? 5 : 4) || j == 8) {
+          InstitutionCourse longListOffering = InstitutionCourse.builder()
+              .institution(institution).course(popularCourse).createDate(now).build();
+          em.persist(longListOffering);
+          em.persist(InstCourseAddress.builder().institutionCourse(longListOffering)
+              .address(main).createDate(now).build());
+        }
+
+        // A rotating six-course offering ensures every one of the original 72 titles is
         // linked to multiple currently accredited providers.
         int courseOffset = ((r * 10 + j) * 6) % courses.size();
         for (int k = 0; k < 6; k++) {
@@ -163,3 +181,4 @@ final class MobileDirectoryFixtures {
     }
   }
 }
+

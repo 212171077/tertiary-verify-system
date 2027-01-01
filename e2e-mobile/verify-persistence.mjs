@@ -24,12 +24,14 @@ function query(sql) {
 // The mobile overlay seeds a realistic, synthetic directory without altering
 // the deterministic web/functional fixture rows.
 assert.equal(query("SELECT COUNT(*) FROM institution WHERE accreditation_number LIKE 'DEMO-%'"), '108');
-assert.equal(query("SELECT COUNT(*) FROM course WHERE code LIKE 'MD-%'"), '72');
-assert.equal(query("SELECT COUNT(*) FROM institution_course ic JOIN institution i ON i.id=ic.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '648');
+assert.equal(query("SELECT COUNT(*) FROM course WHERE code LIKE 'MD-%'"), '73');
+assert.equal(query("SELECT COUNT(*) FROM institution_course ic JOIN institution i ON i.id=ic.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '698');
 assert.equal(query("SELECT COUNT(*) FROM address a JOIN institution i ON i.id=a.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '135');
 assert.equal(query("SELECT COUNT(DISTINCT a.province_id) FROM address a JOIN institution i ON i.id=a.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '9');
-assert.equal(query("SELECT COUNT(*) FROM inst_course_address a JOIN institution_course c ON c.id=a.institution_course_id JOIN institution i ON i.id=c.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '702');
-console.log('108 synthetic institutions, 72 courses, 648 offerings and 135 campuses verified.');
+assert.equal(query("SELECT COUNT(*) FROM inst_course_address a JOIN institution_course c ON c.id=a.institution_course_id JOIN institution i ON i.id=c.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '752');
+assert.equal(query("SELECT COUNT(DISTINCT ic.institution_id) FROM institution_course ic JOIN course c ON c.id=ic.course_id WHERE c.code='MD-073'"), '50');
+assert.equal(query("SELECT COUNT(DISTINCT a.province_id) FROM inst_course_address ca JOIN institution_course ic ON ca.institution_course_id=ic.id JOIN course c ON c.id=ic.course_id JOIN address a ON ca.address_id=a.id WHERE c.code='MD-073'"), '9');
+console.log('108 synthetic institutions, 73 courses, 698 offerings and 135 campuses verified; long-list course has 50 providers across nine provinces.');
 const filters = {
   institution: "r.reporter_email='mobile-institution@example.invalid'",
   linked: "r.reporter_email='mobile-linked@example.invalid'",
@@ -53,4 +55,5 @@ assert.equal(query("SELECT COUNT(*) FROM contact_us WHERE email='mobile-failure@
 assert.ok(Number(query("SELECT COUNT(*) FROM statistic WHERE channel='MOBILE APP'")) > 0);
 console.log('Contact persistence, rejected request and mobile usage statistics verified.');
 console.log('All independent MySQL persistence checks passed.');
+
 

@@ -348,7 +348,7 @@ void main() {
             ),
           )
           .toList();
-      expect(demoCourses, hasLength(72));
+      expect(demoCourses, hasLength(73));
       final links = <String>{};
       for (final course in demoCourses) {
         for (final inst in course['institutionList'] as List<dynamic>) {
@@ -358,7 +358,7 @@ void main() {
           expect(links.add('${course['id']}:$code'), isTrue);
         }
       }
-      expect(links, hasLength(540));
+      expect(links, hasLength(590));
 
       final screen = ui(tester);
       await screen.openHome();
@@ -458,6 +458,96 @@ void main() {
     await screen.wait(screen.field('Enter course name...'));
     await screen.shot('39-course-provider-details');
   });
+
+  testWidgets(
+    'popular course with fifty providers supports scrolling and search',
+    (tester) async {
+      const title = 'Diploma in Business Administration (Demo)';
+      final directory =
+          (await getJson(
+                '$base/api/tertiary_verify/find_accredited_courses',
+                timeout: const Duration(seconds: 20),
+              ))
+              as List<dynamic>;
+      final qualification = directory.singleWhere(
+        (row) => row['name'] == title,
+      );
+      final providers = qualification['institutionList'] as List<dynamic>;
+      expect(providers, hasLength(50));
+      final codes = providers
+          .map((row) => row['accreditedNumber'] as String)
+          .toSet();
+      expect(codes, hasLength(50));
+      expect(codes.every((code) => code.startsWith('DEMO-')), isTrue);
+      expect(codes.map((code) => code.split('-')[1]).toSet(), hasLength(9));
+      expect(
+        codes.any((code) => code.endsWith('-11') || code.endsWith('-12')),
+        isFalse,
+      );
+      final last = providers.last;
+      final lastName = last['name'] as String;
+      final lastCode = last['accreditedNumber'] as String;
+
+      final screen = ui(tester);
+      await screen.openHome();
+      await screen.go('Search Course');
+      await screen.wait(screen.field('Enter course name...'));
+      await screen.enter('Enter course name...', title);
+      final card = find
+          .descendant(
+            of: find.byType(ExpansionTile),
+            matching: screen.text(title),
+          )
+          .first;
+      await screen.tap(card);
+      await screen.wait(screen.text('Showing 3 of 50 institutions'));
+      expect(screen.text(providers[3]['name'] as String), findsNothing);
+      final viewAll = screen.text('View all 50 institutions');
+      await tester.ensureVisible(viewAll);
+      await screen.shot('61-fifty-provider-course-preview');
+
+      await screen.tap(viewAll);
+      await screen.wait(screen.field('Search institutions...'));
+      await screen.wait(screen.text('50 of 50 institutions'));
+      final list = find.byKey(const ValueKey('all-course-institutions-list'));
+      final lastRow = find.descendant(
+        of: list,
+        matching: screen.text(lastName),
+      );
+      expect(
+        lastRow,
+        findsNothing,
+        reason: 'The long list must require scrolling',
+      );
+      await screen.shot('62-fifty-providers-full-directory');
+
+      await tester.scrollUntilVisible(
+        lastRow,
+        420,
+        scrollable: find.descendant(
+          of: list,
+          matching: find.byType(Scrollable),
+        ),
+        maxScrolls: 60,
+      );
+      await tester.ensureVisible(lastRow);
+      await screen.shot('63-fifty-providers-directory-bottom');
+
+      await screen.enter('Search institutions...', lastCode);
+      await screen.wait(screen.text('1 of 50 institutions'));
+      await screen.wait(lastRow);
+      await screen.shot('64-fifty-providers-filtered');
+      await screen.tap(lastRow);
+      await screen.wait(screen.text('Institution Details'));
+      await screen.settle();
+      expect(
+        find.byKey(const ValueKey('course-institutions-sheet')),
+        findsNothing,
+      );
+      expect(screen.text(lastName), findsOneWidget);
+      await screen.shot('65-fifty-provider-selected-profile');
+    },
+  );
 
   testWidgets('large institution and course lookup options on report form', (
     tester,

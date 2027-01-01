@@ -82,16 +82,16 @@ signing is changed here. Re-run on another clean emulator to compare devices.
 ## Realistic synthetic directory
 
 The mobile Compose overlay enables an additional deterministic fixture with 108
-fictional institutions across all nine South African provinces, 72 qualification
-names, 648 linked course offerings and 135 campuses. The 18 pending or expired
+fictional institutions across all nine South African provinces, 73 qualification
+names, 698 linked course offerings and 135 campuses. The 18 pending or expired
 institutions are intentionally excluded from the public directory, leaving 90
-eligible institutions and 540 public course-provider links. Demo records carry
+eligible institutions and 590 public course-provider links. A separate demo qualification is offered by exactly 50 eligible institutions across all nine provinces. Its dedicated workflow checks the three-provider preview, opens the full list, scrolls to the last provider, searches by reference, and opens the selected institution. Demo records carry
 the "(Demo)" label, use non-routable contact details and are never seeded into
 production or web-only E2E runs.
 
 One fictional institution also has a working test-only Apply link to the local proxy’s `/demo-apply` page; the page explicitly accepts no actual applications.
 
-The full mobile suite now includes 14 integration scenarios and 60 named screen
+The full mobile suite now includes 15 integration scenarios and 65 named screen
 captures: the existing workflow and validation screenshots plus populated
 directory results, regional filters, multi-campus institutions, course-provider
 choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and field-width-aligned institution, course and province dropdowns, failure/retry states, linked/manual course tracking, all four investigation statuses and directory-help dialogs. The standalone persistence check verifies
@@ -114,7 +114,7 @@ the exact seeded counts in the disposable database.
 
 All nine named routes, wizard steps, expanded results, empty states, help
 dialogs, validation, success and recoverable failure sheets are exercised.
-The exact 60 named screenshots are required by the live gallery; a
+The exact 65 named screenshots are required by the live gallery; a
 mistitled capture with the same number does not satisfy the check.
 
 Remaining platform verification: run on a smaller and newer/older supported
@@ -172,6 +172,7 @@ The native Android/MySQL execution must be verified on a computer with Docker
 and an Android emulator. The Flutter widget suite uses the same UI helper
 flows with deterministic HTTP payloads; it is not evidence of native device or
 MySQL success on its own.
+
 
 
 
