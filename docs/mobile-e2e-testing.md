@@ -10,7 +10,11 @@ Prerequisites:
 
 - Flutter **3.35.7** (Dart 3.9.2), or a compatible newer Flutter SDK (Dart 3.9+).
   Run `flutter doctor -v`. Use an Android-compatible JDK 17 and Android SDK,
-  platform-tools and build-tools installed through Android Studio.
+  platform-tools and build-tools installed through Android Studio. The runner
+  discovers `adb` from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties`
+  or the standard Linux SDK directories, including `$HOME/Android/Sdk`. If it
+  cannot find it, install Android SDK Platform-Tools in SDK Manager > SDK Tools.
+  For a custom installation, export `ANDROID_HOME=/path/to/sdk` before running.
 - Node.js 22+; Docker Engine with Docker Compose, and sufficient space to build
   the backend test image.
 - A dedicated booted Android emulator (Android Studio Device Manager; recommended

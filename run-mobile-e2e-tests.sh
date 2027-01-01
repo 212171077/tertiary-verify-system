@@ -93,7 +93,30 @@ mkdir -p .dart_tool
 printf '%s\n' "$sdk_identity" > "$sdk_marker"
 if (( unit_only )); then exit 0; fi
 cd "$root"
-command -v adb >/dev/null || { echo "Android SDK platform-tools (adb) is required." >&2; exit 1; }
+# Locate platform-tools even when Android Studio has not added them to PATH.
+# Respect environment configuration first, then the local project setting,
+# then standard Linux SDK locations. Do not install packages or change shell profiles.
+local_sdk=""
+local_properties="$root/tertiary_verify_mobile_app/android/local.properties"
+if [[ -r "$local_properties" ]]; then
+  local_sdk=$(sed -n 's/^[[:space:]]*sdk\.dir[[:space:]]*=[[:space:]]*//p' "$local_properties" | head -n 1 | tr -d '\r')
+fi
+for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$local_sdk" "${HOME:-}/Android/Sdk" "${HOME:-}/Android/sdk" /opt/android-sdk /usr/lib/android-sdk; do
+  if [[ -n "$sdk" && -x "$sdk/platform-tools/adb" ]]; then
+    sdk=$(cd "$sdk" && pwd -P)
+    export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+    export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
+    echo "Android SDK: $sdk"
+    break
+  fi
+done
+if ! command -v adb >/dev/null; then
+  echo "Android SDK platform-tools (adb) not found." >&2
+  echo "In Android Studio > SDK Manager > SDK Tools, install Android SDK Platform-Tools." >&2
+  echo "For a custom location, set ANDROID_HOME to the Android SDK directory and rerun." >&2
+  exit 1
+fi
+echo "ADB: $(command -v adb)"
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null || ! docker info >/dev/null; then
   echo "Docker Engine and Docker Compose with a running daemon are required." >&2
   exit 1
