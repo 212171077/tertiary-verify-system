@@ -402,6 +402,7 @@ void main() {
       ),
     );
     await screen.wait(institution);
+    await screen.assertAutocompleteWidth('Institution');
     expect(tester.takeException(), isNull);
     // Keep the option overlay open during capture.
     await screen.capture('40-populated-institution-picker');
@@ -414,6 +415,7 @@ void main() {
       matching: screen.text('Advanced Diploma in Accounting'),
     );
     await screen.wait(course);
+    await screen.assertAutocompleteWidth('Course');
     expect(tester.takeException(), isNull);
     await screen.capture('41-populated-course-picker');
     // A screenshot-only visit must never submit a report or send email.

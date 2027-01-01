@@ -279,6 +279,8 @@ class MobileUi {
     await enter('Suburb/Area', 'Test Suburb');
     await enter('Postal code', '12345');
     await enter('Province', 'Gauteng', unfocus: false);
+    await assertAutocompleteWidth('Province');
+    await capture('47-province-suggestions');
     await tap(
       find.byWidgetPredicate(
         (widget) => widget is Text && widget.data == 'Gauteng',
@@ -295,6 +297,16 @@ class MobileUi {
     await tap(text('SUBMIT'));
     await wait(text('Institution reported'));
     await shot('19-institution-report-success');
+  }
+
+  Future<void> assertAutocompleteWidth(String label) async {
+    final popup = find.byKey(ValueKey('autocomplete-options-$label'));
+    await wait(popup);
+    final fieldRect = tester.getRect(field(label));
+    final popupRect = tester.getRect(popup);
+    expect(popupRect.left, closeTo(fieldRect.left, 1));
+    expect(popupRect.right, closeTo(fieldRect.right, 1));
+    expect(popupRect.height, lessThanOrEqualTo(241));
   }
 
   Future<void> reportCourse(String email, {required bool manual}) async {
@@ -314,6 +326,7 @@ class MobileUi {
     }
     // Lookup responses arrive asynchronously; wait for selectable menu entries.
     await enter('Institution', 'E2E Public Approved', unfocus: false);
+    await assertAutocompleteWidth('Institution');
     await wait(
       find.descendant(
         of: find.byType(ListTile),
@@ -331,6 +344,7 @@ class MobileUi {
       await enter('Bogus course details', 'Mobile manual course');
     } else {
       await enter('Course', 'E2E Public Course', unfocus: false);
+      await assertAutocompleteWidth('Course');
       await tap(
         find.descendant(
           of: find.byType(ListTile),

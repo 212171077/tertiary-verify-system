@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:tertiary_verify/main.dart';
+import 'package:tertiary_verify/pages/common.dart';
 import 'package:tertiary_verify/service/session_provider.dart';
 import 'package:tertiary_verify/service/tertiary_verify_service.dart';
 import 'mobile_ui.dart';
@@ -353,6 +354,61 @@ void main() {
       expect(calls.single.$2['instId'], 1);
     });
   }
+  testWidgets('information dialog stays centred and fits compact screens', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    var closed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Common.theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Common.infoDialog(
+                context,
+                title: 'Reference number',
+                message:
+                    'Your reference number is in the acknowledgement email. Enter it here to track the progress of your report.',
+                onClose: () => closed++,
+              ),
+              child: const Text('Help'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Help'));
+    await tester.pumpAndSettle();
+    final icon = find.byKey(const ValueKey('information-dialog-icon'));
+    final dialog = find.byType(AlertDialog);
+    final button = find.widgetWithText(OutlinedButton, 'OK');
+    expect(tester.getSize(icon), const Size(60, 60));
+    expect(tester.getCenter(icon).dx, closeTo(tester.getCenter(dialog).dx, 1));
+    expect(
+      tester.getCenter(button).dx,
+      closeTo(tester.getCenter(dialog).dx, 1),
+    );
+    expect(tester.getSize(button).width, greaterThan(200));
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(closed, 1);
+  });
+
   scenario('reference help, invalid/deleted references and valid status', (
     ui,
     server,

@@ -74,7 +74,7 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                     context,
                                     title: 'Reference number',
                                     message:
-                                        'A reference number is a unique identifier assigned to every bogus institution or course report. You receive this number by email after submitting a report. Use it here to check your progress.',
+                                        'Your reference number is in the acknowledgement email you received after reporting an institution or course. Enter it here to track the progress of your report.',
                                     onClose: () => track(
                                       'Reference number dialog, Ok Button Clicked',
                                     ),

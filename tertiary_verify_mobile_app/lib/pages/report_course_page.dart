@@ -311,9 +311,29 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                               AutocompleteOnSelected<Institution> onSelected,
                               Iterable<Institution> options,
                             ) {
-                              return buildInstitutionAutoCompletePadding(
-                                options,
-                                onSelected,
+                              return Common.autocompleteOptions<Institution>(
+                                field: 'Institution',
+                                options: options,
+                                onSelected: onSelected,
+                                title: (item) => item.name,
+                                leading: (item) =>
+                                    Common.thumbnail(item.image, size: 36),
+                                subtitle: (item) => Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Ref: ${item.accreditedNumber}',
+                                      style: Common.label,
+                                    ),
+                                    if (item.cellNumber.trim().isNotEmpty)
+                                      Text(
+                                        item.cellNumber,
+                                        style: Common.body.copyWith(
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               );
                             },
                       ),
@@ -368,9 +388,26 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                               AutocompleteOnSelected<Course> onSelected,
                               Iterable<Course> options,
                             ) {
-                              return buildCourseAutoCompletePadding(
-                                options,
-                                onSelected,
+                              return Common.autocompleteOptions<Course>(
+                                field: 'Course',
+                                options: options,
+                                onSelected: onSelected,
+                                title: (item) => item.name,
+                                leading: (item) => Common.thumbnail(
+                                  item.image,
+                                  size: 36,
+                                  course: true,
+                                ),
+                                subtitle: (item) => Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(item.type, style: Common.label),
+                                    Text(
+                                      item.level,
+                                      style: Common.body.copyWith(fontSize: 12),
+                                    ),
+                                  ],
+                                ),
                               );
                             },
                       ),
@@ -483,173 +520,6 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Padding buildCourseAutoCompletePadding(
-    Iterable<Course> options,
-    AutocompleteOnSelected<Course> onSelected,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 0.0, right: 30.0),
-      child: Material(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 4.0,
-                spreadRadius: 2.0,
-              ),
-            ],
-          ),
-          constraints: const BoxConstraints(maxHeight: 200.0),
-          child: ListView.builder(
-            padding: EdgeInsets.zero,
-            itemCount: options.length,
-            itemBuilder: (BuildContext context, int index) {
-              final option = options.elementAt(index);
-              return GestureDetector(
-                onTap: () {
-                  onSelected(option);
-                },
-                child: ListTile(
-                  leading: Common.thumbnail(
-                    option.image,
-                    size: 40,
-                    course: true,
-                  ),
-                  title: Text(
-                    option.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Type: ${option.type}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                      Text(
-                        'Level: ${option.level}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                  trailing: Icon(Icons.arrow_forward, color: Colors.grey[600]),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Padding buildInstitutionAutoCompletePadding(
-    Iterable<Institution> options,
-    AutocompleteOnSelected<Institution> onSelected,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 0.0, right: 30.0),
-      child: Material(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 4.0,
-                spreadRadius: 2.0,
-              ),
-            ],
-          ),
-          constraints: const BoxConstraints(maxHeight: 200.0),
-          child: ListView.builder(
-            padding: EdgeInsets.zero,
-            itemCount: options.length,
-            itemBuilder: (BuildContext context, int index) {
-              final option = options.elementAt(index);
-              return GestureDetector(
-                onTap: () {
-                  onSelected(option);
-                },
-                child: ListTile(
-                  leading: Common.thumbnail(option.image, size: 40),
-                  title: Text(
-                    option.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Cell Number: ${option.cellNumber}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                      Text(
-                        'Accreditation Number: ${option.accreditedNumber}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                  trailing: Icon(Icons.arrow_forward, color: Colors.grey[600]),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Padding buildAutoCompletePadding(
-    Iterable<String> options,
-    AutocompleteOnSelected<String> onSelected,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 0.0, right: 30.0),
-      child: Material(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 4.0,
-                spreadRadius: 2.0,
-              ),
-            ],
-          ),
-          constraints: const BoxConstraints(maxHeight: 200.0),
-          child: ListView.builder(
-            padding: EdgeInsets.zero,
-            itemCount: options.length,
-            itemBuilder: (BuildContext context, int index) {
-              final option = options.elementAt(index);
-              return GestureDetector(
-                onTap: () {
-                  onSelected(option);
-                },
-                child: ListTile(
-                  title: Text(option),
-                  trailing: const Icon(Icons.arrow_forward),
-                ),
-              );
-            },
-          ),
         ),
       ),
     );

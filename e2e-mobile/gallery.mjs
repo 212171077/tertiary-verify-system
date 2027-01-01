@@ -4,7 +4,7 @@ const [dir, status] = process.argv.slice(2);
 if (!dir || !/^\d+$/.test(status ?? '')) throw Error('Usage: gallery.mjs <result-dir> <exit-code>');
 await mkdir(join(dir,'screenshots'), {recursive:true});
 const pngs = (await readdir(join(dir,'screenshots'))).filter(n => /^[a-z0-9-]+\.png$/.test(n)).sort();
-const missing = Array.from({length:46},(_,i)=>String(i+1).padStart(2,'0'))
+const missing = Array.from({length:47},(_,i)=>String(i+1).padStart(2,'0'))
   .filter(prefix=>!pngs.some(name=>name.startsWith(prefix+'-')));
 const passed = status === '0' && missing.length === 0;
 const cards = pngs.map(n => '<figure><a href="screenshots/'+n+'"><img loading="lazy" src="screenshots/'+n+'" alt="'+n+'"></a><figcaption>'+n.replace(/\.png$/,'').replace(/-/g,' ')+'</figcaption></figure>').join('');
@@ -14,3 +14,4 @@ await writeFile(join(dir,'index.html'), `<!doctype html><html lang="en"><meta ch
 <h1>Tertiary Verify mobile test report</h1><p><strong>${passed?'Passed':'Failed / incomplete'}</strong> · ${pngs.length} screenshots · exit code ${status}${missing.length?' · missing screenshot steps '+missing.join(', '):''}</p>
 <p><a href="widget-results.jsonl">Widget/unit results</a> · ${logs.map(n=>'<a href="logs/'+n+'">'+n+'</a>').join(' · ')}</p><main>${cards||'<p>No device screens captured. Review logs.</p>'}</main></html>`);
 if(status==='0' && missing.length) throw Error('Missing expected device screenshot steps: '+missing.join(', '));
+

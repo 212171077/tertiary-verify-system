@@ -548,6 +548,73 @@ class Common {
     );
   }
 
+  /// RawAutocomplete constrains its overlay to the measured input width.
+  /// Keep the full width, cap its height and show compact, selectable rows.
+  static Widget autocompleteOptions<T extends Object>({
+    required String field,
+    required Iterable<T> options,
+    required AutocompleteOnSelected<T> onSelected,
+    required String Function(T) title,
+    Widget? Function(T)? leading,
+    Widget? Function(T)? subtitle,
+  }) {
+    final items = options.toList(growable: false);
+    return Material(
+      key: ValueKey('autocomplete-options-$field'),
+      color: Colors.white,
+      elevation: 5,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: dividerGreyColor),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: ListView.separated(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: items.length,
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, indent: 12, endIndent: 12),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                minLeadingWidth: 32,
+                horizontalTitleGap: 10,
+                tileColor: AutocompleteHighlightedOption.of(context) == index
+                    ? paleGreen.withValues(alpha: .65)
+                    : Colors.white,
+                leading: leading?.call(item),
+                title: Text(
+                  title(item),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+                subtitle: subtitle?.call(item),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: primaryColor,
+                  size: 20,
+                ),
+                onTap: () => onSelected(item),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   static Future<void> infoDialog(
     BuildContext context, {
     required String title,
@@ -556,16 +623,34 @@ class Common {
   }) => showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      icon: iconBadge(Icons.info_outline, size: 48),
-      title: Text(title, style: heading),
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      constraints: const BoxConstraints(maxWidth: 400),
+      iconPadding: const EdgeInsets.only(top: 26, bottom: 14),
+      icon: const Center(
+        child: CircleAvatar(
+          key: ValueKey('information-dialog-icon'),
+          radius: 30,
+          backgroundColor: paleGreen,
+          foregroundColor: primaryColor,
+          child: Icon(Icons.info_outline_rounded, size: 32),
+        ),
+      ),
+      titlePadding: const EdgeInsets.symmetric(horizontal: 24),
+      title: Text(title, style: heading, textAlign: TextAlign.center),
+      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       content: Text(message, style: body),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       actions: [
-        OutlinedButton(
-          onPressed: () {
-            onClose?.call();
-            Navigator.pop(dialogContext);
-          },
-          child: const Text('OK'),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: () {
+              onClose?.call();
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('OK'),
+          ),
         ),
       ],
     ),

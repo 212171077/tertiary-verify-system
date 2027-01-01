@@ -405,6 +405,17 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
                               );
                             },
                         displayStringForOption: (option) => option,
+                        optionsViewBuilder: (context, onSelected, options) =>
+                            Common.autocompleteOptions<String>(
+                              field: 'Province',
+                              options: options,
+                              onSelected: onSelected,
+                              title: (option) => option,
+                              leading: (_) => const Icon(
+                                Icons.location_on_outlined,
+                                color: Common.primaryColor,
+                              ),
+                            ),
                       ),
                     if (_currentPageIndex == 2) const SizedBox(height: 14),
                     if (_currentPageIndex == 2)
