@@ -26,6 +26,7 @@ public class E2eConfiguration {
   @PersistenceContext private EntityManager em;
   private final Date now = new Date();
   @Value("${TV_E2E_MOBILE_DIRECTORY_FIXTURES:false}") private boolean mobileDirectoryFixtures;
+  @Value("${TV_E2E_MOBILE_APPLY_BASE_URL:http://127.0.0.1:4311}") private String mobileApplyBaseUrl;
 
   @Bean public JavaMailSender e2eMailSender(
       @Value("${TV_E2E_SMTP_HOST:mailpit}") String host,
@@ -149,7 +150,7 @@ public class E2eConfiguration {
           .reporterCell("0710000000").createDate(now).deleted(false).build());
     }
     PublicReportFixtures.seed(em, now, admin, supervisor, type, courseType, level, city, province, investigator);
-    if (mobileDirectoryFixtures) MobileDirectoryFixtures.seed(em, now, admin, supervisor, gauteng);
+    if (mobileDirectoryFixtures) MobileDirectoryFixtures.seed(em, now, admin, supervisor, gauteng, mobileApplyBaseUrl);
     config("DISPLAY_DEFAULT_IMAGES", "true");
     config("DEFAULT_PROFILE_IMAGE", "/assets/images/profile.png");
     config("DEFAULT_INST_IMAGE", "/assets/images/profile.png");

@@ -242,13 +242,25 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                                           track(
                                             'Apply here button Clicked, Institution name: ${item.name}',
                                           );
-                                          if (await canLaunchUrlString(
-                                            item.applyLink.trim(),
-                                          )) {
-                                            await launchUrlString(
+                                          try {
+                                            final url = Uri.tryParse(
                                               item.applyLink.trim(),
                                             );
-                                          } else if (context.mounted) {
+                                            if (url != null &&
+                                                (url.scheme == 'http' ||
+                                                    url.scheme == 'https') &&
+                                                url.host.isNotEmpty &&
+                                                await launchUrlString(
+                                                  url.toString(),
+                                                  mode: LaunchMode
+                                                      .externalApplication,
+                                                )) {
+                                              return;
+                                            }
+                                          } catch (_) {
+                                            // The browser may be unavailable; show a recoverable message.
+                                          }
+                                          if (context.mounted) {
                                             Common.infoDialog(
                                               context,
                                               title: 'Unable to open link',

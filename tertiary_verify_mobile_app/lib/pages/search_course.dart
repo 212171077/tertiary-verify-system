@@ -170,23 +170,8 @@ class _SearchCourseState extends State<SearchCourse> {
                             },
                             children: [
                               const Divider(height: 16),
-                              Common.dataItem('Course name', item.name),
-                              Common.dataItem('Course type', item.type),
-                              Common.dataItem('Course level', item.level),
-                              const SizedBox(height: 12),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Institutions offering this course (${item.institutions.length})',
-                                  style: const TextStyle(
-                                    color: Common.ink,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              HorizontalInstCard(
+                              CourseInstitutionPreview(
+                                courseName: item.name,
                                 institutions: item.institutions,
                                 onClick: (inst) {
                                   track(
@@ -212,66 +197,283 @@ class _SearchCourseState extends State<SearchCourse> {
   }
 }
 
-/// Expand a manageable set of readable vertical institution cards at a time.
-class HorizontalInstCard extends StatefulWidget {
+/// Keep the course card compact regardless of the number of providers.
+class CourseInstitutionPreview extends StatelessWidget {
+  static const int previewLimit = 3;
+  final String courseName;
   final List<Institution> institutions;
-  final Function(Institution) onClick;
-  const HorizontalInstCard({
+  final ValueChanged<Institution> onClick;
+
+  const CourseInstitutionPreview({
     super.key,
+    required this.courseName,
     required this.institutions,
     required this.onClick,
   });
 
-  @override
-  State<HorizontalInstCard> createState() => _HorizontalInstCardState();
-}
-
-class _HorizontalInstCardState extends State<HorizontalInstCard> {
-  int _visible = 6;
+  Future<void> _showAll(BuildContext context) async {
+    final selected = await showModalBottomSheet<Institution>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => _InstitutionDirectorySheet(
+        courseName: courseName,
+        institutions: institutions,
+      ),
+    );
+    if (selected != null && context.mounted) onClick(selected);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final count = widget.institutions.length;
+    final count = institutions.length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...widget.institutions
-            .take(_visible)
-            .map(
-              (inst) => Card(
-                color: Common.background,
-                margin: const EdgeInsets.only(bottom: 8),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  leading: Common.thumbnail(inst.image, size: 42),
-                  title: Text(
-                    inst.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Common.ink,
-                      fontSize: 13,
-                    ),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Common.primaryColor,
-                  ),
-                  onTap: () => widget.onClick(inst),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Expanded(
+              child: Text(
+                'Institutions offering this course',
+                style: TextStyle(
+                  color: Common.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  height: 1.3,
                 ),
               ),
             ),
-        if (count > _visible)
-          TextButton.icon(
-            onPressed: () => setState(() => _visible += 6),
-            icon: const Icon(Icons.expand_more),
-            label: Text(
-              'Show more institutions (${count - _visible} remaining)',
+            const SizedBox(width: 8),
+            Common.chip('$count'),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (count == 0)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'No accredited institutions found.',
+              style: Common.body,
+            ),
+          )
+        else ...[
+          ...institutions
+              .take(previewLimit)
+              .map(
+                (inst) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _InstitutionRow(
+                    institution: inst,
+                    onTap: () => onClick(inst),
+                  ),
+                ),
+              ),
+          if (count > previewLimit) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Showing $previewLimit of $count institutions',
+              style: Common.label,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('view-all-institutions'),
+              onPressed: () => _showAll(context),
+              icon: const Icon(Icons.list_rounded, size: 19),
+              label: Text('View all $count institutions'),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _InstitutionRow extends StatelessWidget {
+  final Institution institution;
+  final VoidCallback onTap;
+  const _InstitutionRow({required this.institution, required this.onTap});
+
+  String get _status {
+    final value = institution.status.trim();
+    final normalized = value.toUpperCase().replaceAll('-', ' ');
+    if (normalized == 'APPROVED') return 'Approved';
+    if (normalized == 'PROV APPROVED' ||
+        normalized == 'PROVISIONALLY APPROVED' ||
+        normalized == 'PROVISIONAL APPROVED')
+      return 'Provisionally approved';
+    return value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final code = institution.accreditedNumber.trim();
+    final status = _status;
+    final info = [status, code].where((value) => value.isNotEmpty).join(' · ');
+    return Material(
+      color: Common.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Common.dividerGreyColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        dense: true,
+        minLeadingWidth: 34,
+        horizontalTitleGap: 10,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        leading: Common.thumbnail(institution.image, size: 36),
+        title: Text(
+          institution.name,
+          style: const TextStyle(
+            color: Common.ink,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            height: 1.3,
+          ),
+        ),
+        subtitle: info.isEmpty
+            ? null
+            : Text(
+                info,
+                style: const TextStyle(
+                  color: Common.grey,
+                  fontSize: 11,
+                  height: 1.35,
+                ),
+              ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: Common.primaryColor,
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _InstitutionDirectorySheet extends StatefulWidget {
+  final String courseName;
+  final List<Institution> institutions;
+
+  const _InstitutionDirectorySheet({
+    required this.courseName,
+    required this.institutions,
+  });
+
+  @override
+  State<_InstitutionDirectorySheet> createState() =>
+      _InstitutionDirectorySheetState();
+}
+
+class _InstitutionDirectorySheetState
+    extends State<_InstitutionDirectorySheet> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final filtered = query.isEmpty
+        ? widget.institutions
+        : widget.institutions
+              .where(
+                (inst) => [
+                  inst.name,
+                  inst.knownAs,
+                  inst.accreditedNumber,
+                  ...inst.addressList,
+                ].any((value) => value.toLowerCase().contains(query)),
+              )
+              .toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: .9,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            key: const ValueKey('course-institutions-sheet'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Institutions offering this course',
+                        style: Common.heading,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close institutions',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                Text(widget.courseName, style: Common.body),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _search,
+                  decoration: Common.searchDecoration(
+                    'Search institutions...',
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear institution search',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${filtered.length} of ${widget.institutions.length} institutions',
+                  style: Common.label,
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? Common.emptyState(
+                          'No matching institutions',
+                          'Try a different name, accreditation number or location.',
+                        )
+                      : ListView.separated(
+                          key: const ValueKey('all-course-institutions-list'),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 6),
+                          itemBuilder: (context, index) {
+                            final inst = filtered[index];
+                            return _InstitutionRow(
+                              institution: inst,
+                              onTap: () => Navigator.pop(context, inst),
+                            );
+                          },
+                        ),
+                ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

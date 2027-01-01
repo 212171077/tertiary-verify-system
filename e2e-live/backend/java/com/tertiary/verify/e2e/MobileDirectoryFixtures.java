@@ -61,7 +61,10 @@ final class MobileDirectoryFixtures {
     "Community Development", "Health Services Management"
   };
 
-  static void seed(EntityManager em, Date now, User admin, User supervisor, Province gauteng) {
+  static void seed(EntityManager em, Date now, User admin, User supervisor, Province gauteng, String applyBaseUrl) {
+    if (!applyBaseUrl.matches("http://127\\.0\\.0\\.1:[0-9]{1,5}")) {
+      throw new IllegalStateException("Demo application must use isolated loopback URL");
+    }
     List<InstitutionType> institutionTypes = new ArrayList<>();
     for (String name : new String[]{
       "Private Higher Education Institution", "Independent Training College", "Private Technical College"
@@ -110,6 +113,7 @@ final class MobileDirectoryFixtures {
       for (int j = 0; j < BRANDS.length; j++) {
         int serial = r * BRANDS.length + j + 1;
         String ref = String.format(Locale.ROOT, "DEMO-%s-%02d", region[0], j + 1);
+        boolean demoApply = r == 0 && j == 0;
         boolean pending = j == 10;
         boolean expired = j == 11;
         ApprovalStatusEnum status = pending ? ApprovalStatusEnum.PendingApproval :
@@ -124,7 +128,8 @@ final class MobileDirectoryFixtures {
             .creatorUser(admin).supervisor(supervisor).approvedBy(pending ? null : supervisor)
             .email(String.format(Locale.ROOT, "demo-admissions-%03d@example.invalid", serial))
             .accreditationNumber(ref).contactNumber("0000000000").alternativeContactNumber("0000000000")
-            .status(status).uuid("mobile-directory-" + ref).qrCode(ref).applyLink("")
+            .status(status).uuid("mobile-directory-" + ref).qrCode(ref)
+            .prioritize(demoApply).applyLink(demoApply ? applyBaseUrl + "/demo-apply" : "")
             .accreditationStartDate(start).accreditationEndDate(end)
             .deleted(false).createDate(now).build();
         em.persist(institution);

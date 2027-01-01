@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -42,6 +43,7 @@ const course = {
 class MockServer {
   final writes = <(String, Map<String, dynamic>)>[];
   bool failContact = false;
+  List<Map<String, dynamic>> courseInstitutions = [approved, provisional];
   final failNextGet = <String>{};
 
   http.Client client() => MockClient((r) async {
@@ -73,7 +75,7 @@ class MockServer {
               'name': 'E2E Public Course',
               'type': 'Test Course Type',
               'level': 'Test Level',
-              'institutionList': [approved, provisional],
+              'institutionList': courseInstitutions,
             },
           ];
           break;
@@ -109,6 +111,8 @@ class MockServer {
                     'success': false,
                     'errorMessage': 'Invalid reference number',
                   };
+          } else if (RegExp(r'^[0-9]+$').hasMatch(path)) {
+            data = [course];
           } else {
             throw StateError('Unexpected request ${r.url.path}');
           }
@@ -202,6 +206,92 @@ void main() {
     server,
   ) async {
     await ui.courseSearch();
+  });
+  scenario(
+    'long course provider list stays compact, searchable and selectable',
+    (ui, server) async {
+      ui.tester.view.physicalSize = const Size(360, 640);
+      server.courseInstitutions = List.generate(
+        50,
+        (i) => {
+          ...approved,
+          'id': i + 1,
+          'name': 'Demo Provider ${i + 1}',
+          'knownAs': 'Provider ${i + 1}',
+          'accreditedNumber': 'DEMO-${i + 1}',
+        },
+      );
+      await ui.openHome();
+      await ui.go('Search Course');
+      await ui.wait(ui.field('Enter course name...'));
+      await ui.enter('Enter course name...', 'E2E Public Course');
+      await ui.tap(
+        find
+            .descendant(
+              of: find.byType(ExpansionTile),
+              matching: ui.text('E2E Public Course'),
+            )
+            .first,
+      );
+      await ui.wait(ui.text('View all 50 institutions'));
+      expect(ui.text('Showing 3 of 50 institutions'), findsOneWidget);
+      expect(ui.text('Demo Provider 4'), findsNothing);
+      expect(ui.text('Demo Provider 50'), findsNothing);
+      await ui.tap(ui.text('View all 50 institutions'));
+      await ui.wait(ui.field('Search institutions...'));
+      await ui.enter('Search institutions...', 'not-a-provider');
+      await ui.wait(ui.text('No matching institutions'));
+      await ui.enter('Search institutions...', 'DEMO-50');
+      await ui.wait(ui.text('Demo Provider 50'));
+      expect(ui.text('1 of 50 institutions'), findsOneWidget);
+      await ui.tap(ui.text('Demo Provider 50'));
+      await ui.wait(ui.text('Institution Details'));
+      await ui.settle();
+      expect(
+        find.byKey(const ValueKey('course-institutions-sheet')),
+        findsNothing,
+      );
+      expect(ui.text('Demo Provider 50'), findsOneWidget);
+      expect(ui.tester.takeException(), isNull);
+    },
+  );
+  scenario('approved institution application links open the external browser', (
+    ui,
+    server,
+  ) async {
+    const url = 'https://example.invalid/demo-apply';
+    server.courseInstitutions = [
+      {...approved, 'prioritize': true, 'applyLink': url},
+      provisional,
+    ];
+    final launches = <MethodCall>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      launches.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await ui.openHome();
+    await ui.go('Search Course');
+    await ui.wait(ui.field('Enter course name...'));
+    await ui.enter('Enter course name...', 'E2E Public Course');
+    await ui.tap(
+      find
+          .descendant(
+            of: find.byType(ExpansionTile),
+            matching: ui.text('E2E Public Course'),
+          )
+          .first,
+    );
+    await ui.tap(ui.text('E2E Public Approved'));
+    await ui.wait(ui.text('Institution Details'));
+    await ui.tap(ui.text('Apply Now'));
+    await ui.settle();
+    final launch = launches.singleWhere((call) => call.method == 'launch');
+    expect(launch.arguments['url'], url);
+    expect(launch.arguments['useWebView'], isFalse);
   });
   scenario('contact form validation and payload', (ui, server) async {
     await ui.contact('mobile-contact@example.invalid');

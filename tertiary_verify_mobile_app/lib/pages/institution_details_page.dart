@@ -100,156 +100,35 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Common.deepGreen,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Common.thumbnail(item.image, size: 68),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'INSTITUTION PROFILE',
-                                  style: TextStyle(
-                                    color: Color(0xFFD5E9DF),
-                                    fontSize: 11,
-                                    letterSpacing: .8,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  item.name.trim(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.25,
-                                  ),
-                                ),
-                                if (item.knownAs.trim().isNotEmpty &&
-                                    item.knownAs.trim() != item.name.trim())
-                                  Text(
-                                    item.knownAs.trim(),
-                                    style: const TextStyle(
-                                      color: Color(0xFFD5E9DF),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _InstitutionProfile(item: item),
                   Common.surface(
+                    padding: const EdgeInsets.all(14),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
                           'Institution Details',
                           style: Common.heading,
                         ),
-                        const SizedBox(height: 9),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        item.status.toLowerCase() == 'approved'
-                                        ? Common.paleGreen
-                                        : const Color(0xFFFFF1D5),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    item.status,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color:
-                                          item.status.toLowerCase() ==
-                                              'approved'
-                                          ? Common.primaryColor
-                                          : const Color(0xFF805400),
-                                    ),
-                                  ),
-                                ),
+                        const SizedBox(height: 8),
+                        _AccreditationSummary(
+                          item: item,
+                          onInfo: () {
+                            track(
+                              'Status Description Dialog, Info Button Clicked',
+                            );
+                            Common.infoDialog(
+                              context,
+                              title: 'Status description',
+                              message: item.statusDescription,
+                              onClose: () => track(
+                                'Status Description Dialog, Ok Button Clicked',
                               ),
-                            ),
-                            IconButton(
-                              tooltip: 'Status description',
-                              icon: const Icon(
-                                Icons.info_outline,
-                                color: Common.primaryColor,
-                              ),
-                              onPressed: () {
-                                track(
-                                  'Status Description Dialog, Info Button Clicked',
-                                );
-                                Common.infoDialog(
-                                  context,
-                                  title: 'Status description',
-                                  message: item.statusDescription,
-                                  onClose: () => track(
-                                    'Status Description Dialog, Ok Button Clicked',
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
+                            );
+                          },
                         ),
-                        Common.dataItem(
-                          'Accreditation number',
-                          item.accreditedNumber,
-                          icon: Icons.assignment_outlined,
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Common.dataItem(
-                                'Start date',
-                                item.accreditedStartDate,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Common.dataItem(
-                                'End date',
-                                item.accreditedEndDate,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 16),
-                        Common.dataItem(
-                          'Phone',
-                          item.cellNumber,
-                          icon: Icons.call_outlined,
-                        ),
-                        Common.dataItem(
-                          'Email',
-                          item.email,
-                          icon: Icons.mail_outline_rounded,
-                        ),
-                        if (item.showApplyLink)
+                        if (item.showApplyLink) ...[
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -259,44 +138,58 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                               ),
                               label: const Text('Apply Now'),
                               onPressed: () async {
-                                if (await canLaunchUrlString(item.applyLink)) {
-                                  await launchUrlString(item.applyLink);
-                                } else if (context.mounted) {
+                                track('Apply Now clicked: ${item.name}');
+                                try {
+                                  final url = Uri.tryParse(
+                                    item.applyLink.trim(),
+                                  );
+                                  if (url != null &&
+                                      (url.scheme == 'http' ||
+                                          url.scheme == 'https') &&
+                                      url.host.isNotEmpty &&
+                                      await launchUrlString(
+                                        url.toString(),
+                                        mode: LaunchMode.externalApplication,
+                                      )) {
+                                    return;
+                                  }
+                                } catch (_) {
+                                  // The browser may be unavailable; show a recoverable message.
+                                }
+                                if (context.mounted) {
                                   Common.infoDialog(
                                     context,
-                                    title: 'Error',
-                                    message: 'Failed to open the link.',
+                                    title: 'Unable to open application link',
+                                    message: 'Please try again later.',
                                   );
                                 }
                               },
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  Common.surface(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Address Details', style: Common.heading),
-                        if (item.addressList.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 8),
-                            child: Text(
-                              'No address available',
-                              style: Common.body,
-                            ),
-                          ),
-                        ...item.addressList.asMap().entries.map(
-                          (entry) => Common.dataItem(
-                            'Campus ${entry.key + 1}',
-                            entry.value,
-                            icon: Icons.location_on_outlined,
-                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        const Text('Contact details', style: _sectionLabel),
+                        const SizedBox(height: 3),
+                        _DetailRow(
+                          label: 'Phone',
+                          value: item.cellNumber
+                              .split('/')
+                              .map((number) => number.trim())
+                              .where((number) => number.isNotEmpty)
+                              .toSet()
+                              .join('\n'),
+                          icon: Icons.call_outlined,
+                        ),
+                        const Divider(height: 1),
+                        _DetailRow(
+                          label: 'Email',
+                          value: item.email,
+                          icon: Icons.mail_outline_rounded,
                         ),
                       ],
                     ),
                   ),
+                  _CampusAddresses(addresses: item.addressList),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                     child: const Text(
@@ -361,39 +254,11 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
               SliverList(
                 delegate: SliverChildBuilderDelegate((context, index) {
                   final course = _filteredList[index];
-                  return Card(
+                  return _InstitutionCourseCard(
                     key: ValueKey(course.id),
-                    clipBehavior: Clip.antiAlias,
-                    child: ExpansionTile(
-                      leading: Common.thumbnail(course.image, course: true),
-                      title: Text(
-                        course.name.trim(),
-                        style: const TextStyle(
-                          color: Common.ink,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          height: 1.3,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${course.type.trim()} · ${course.level.trim()}',
-                        style: const TextStyle(
-                          color: Common.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                      onExpansionChanged: (expanded) {
-                        if (expanded)
-                          track(
-                            'Expansion Tile Clicked on Institution Details, Viewing Course: ${course.name}',
-                          );
-                      },
-                      children: [
-                        const Divider(height: 16),
-                        Common.dataItem('Course name', course.name),
-                        Common.dataItem('Course type', course.type),
-                        Common.dataItem('Course level', course.level),
-                      ],
+                    course: course,
+                    onExpanded: () => track(
+                      'Expansion Tile Clicked on Institution Details, Viewing Course: ${course.name}',
                     ),
                   );
                 }, childCount: _filteredList.length),
@@ -401,6 +266,392 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
             const SliverToBoxAdapter(child: SizedBox(height: 18)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+const _sectionLabel = TextStyle(
+  color: Common.ink,
+  fontSize: 13,
+  fontWeight: FontWeight.w700,
+  height: 1.35,
+);
+const _valueStyle = TextStyle(
+  color: Common.ink,
+  fontSize: 14,
+  fontWeight: FontWeight.w600,
+  height: 1.4,
+);
+
+String _valueOrUnavailable(String value) =>
+    value.trim().isEmpty ? 'Not available' : value.trim();
+
+/// Keep identity prominent without repeating details below the profile.
+class _InstitutionProfile extends StatelessWidget {
+  final Institution item;
+  const _InstitutionProfile({required this.item});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    child: Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Common.deepGreen,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Common.thumbnail(item.image, size: 58),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'INSTITUTION PROFILE',
+                  style: TextStyle(
+                    color: Color(0xFFD5E9DF),
+                    fontSize: 11,
+                    letterSpacing: .7,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.name.trim(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+                if (item.knownAs.trim().isNotEmpty &&
+                    item.knownAs.trim().toLowerCase() !=
+                        item.name.trim().toLowerCase()) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.knownAs.trim(),
+                    style: const TextStyle(
+                      color: Color(0xFFD5E9DF),
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Display accreditation status and its date range as a single coherent group.
+class _AccreditationSummary extends StatelessWidget {
+  final Institution item;
+  final VoidCallback onInfo;
+  const _AccreditationSummary({required this.item, required this.onInfo});
+
+  @override
+  Widget build(BuildContext context) {
+    final isApproved = item.status.trim().toLowerCase() == 'approved';
+    final statusColor = isApproved
+        ? Common.primaryColor
+        : const Color(0xFF805400);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      decoration: BoxDecoration(
+        color: Common.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Common.dividerGreyColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Accreditation status', style: Common.label),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isApproved
+                            ? Common.paleGreen
+                            : const Color(0xFFFFF1D5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isApproved
+                                ? Icons.verified_outlined
+                                : Icons.info_outline,
+                            color: statusColor,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              _valueOrUnavailable(item.status),
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Status description',
+                onPressed: onInfo,
+                icon: const Icon(
+                  Icons.info_outline,
+                  color: Common.primaryColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          const SizedBox(height: 10),
+          _DetailValue(
+            label: 'Accreditation number',
+            value: item.accreditedNumber,
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final start = _DetailValue(
+                label: 'Valid from',
+                value: item.accreditedStartDate,
+              );
+              final end = _DetailValue(
+                label: 'Valid until',
+                value: item.accreditedEndDate,
+              );
+              if (constraints.maxWidth < 260 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.25) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [start, const SizedBox(height: 8), end],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: start),
+                  const SizedBox(width: 12),
+                  Expanded(child: end),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailValue extends StatelessWidget {
+  final String label, value;
+  const _DetailValue({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: Common.label),
+      const SizedBox(height: 3),
+      Text(_valueOrUnavailable(value), style: _valueStyle),
+    ],
+  );
+}
+
+class _DetailRow extends StatelessWidget {
+  final String label, value;
+  final IconData icon;
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Common.primaryColor, size: 18),
+        const SizedBox(width: 9),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 240 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.25) {
+                return _DetailValue(label: label, value: value);
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 56, child: Text(label, style: Common.label)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(_valueOrUnavailable(value), style: _valueStyle),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CampusAddresses extends StatelessWidget {
+  final List<String> addresses;
+  const _CampusAddresses({required this.addresses});
+
+  @override
+  Widget build(BuildContext context) => Common.surface(
+    padding: const EdgeInsets.all(14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Address Details', style: Common.heading),
+        const SizedBox(height: 8),
+        if (addresses.isEmpty)
+          const Text('No address available', style: Common.body),
+        ...addresses.asMap().entries.map(
+          (entry) => Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Common.iconBadge(Icons.location_on_outlined, size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _DetailValue(
+                    label: addresses.length == 1
+                        ? 'Campus address'
+                        : 'Campus ${entry.key + 1}',
+                    value: entry.value,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Show the course name once; expand to inspect the qualification metadata.
+class _InstitutionCourseCard extends StatefulWidget {
+  final Course course;
+  final VoidCallback onExpanded;
+  const _InstitutionCourseCard({
+    super.key,
+    required this.course,
+    required this.onExpanded,
+  });
+
+  @override
+  State<_InstitutionCourseCard> createState() => _InstitutionCourseCardState();
+}
+
+class _InstitutionCourseCardState extends State<_InstitutionCourseCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final course = widget.course;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        leading: Common.thumbnail(course.image, course: true, size: 42),
+        title: Text(
+          course.name.trim(),
+          style: const TextStyle(
+            color: Common.ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+          ),
+        ),
+        subtitle: _expanded
+            ? null
+            : Text(
+                '${course.type.trim()} · ${course.level.trim()}',
+                style: const TextStyle(
+                  color: Common.grey,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+        onExpansionChanged: (expanded) {
+          setState(() => _expanded = expanded);
+          if (expanded) widget.onExpanded();
+        },
+        children: [
+          const Divider(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Common.background,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final type = _DetailValue(
+                  label: 'Course type',
+                  value: course.type,
+                );
+                final level = _DetailValue(
+                  label: 'Course level',
+                  value: course.level,
+                );
+                if (constraints.maxWidth < 260 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.25) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [type, const SizedBox(height: 8), level],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: type),
+                    const SizedBox(width: 12),
+                    Expanded(child: level),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

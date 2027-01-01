@@ -217,6 +217,17 @@ void main() {
           )
           .toList();
       expect(demoInstitutions, hasLength(90));
+      final demoApply = demoInstitutions.singleWhere(
+        (item) => item['accreditedNumber'] == 'DEMO-GP-01',
+      );
+      expect(demoApply['prioritize'], isTrue);
+      expect(demoApply['applyLink'], '$base/demo-apply');
+      final demoPage = await http
+          .get(Uri.parse('$base/demo-apply'))
+          .timeout(const Duration(seconds: 10));
+      expect(demoPage.statusCode, 200);
+      expect(demoPage.body, contains('Demo application portal'));
+      expect(demoPage.body, contains('No actual applications'));
       final codes = demoInstitutions
           .map((item) => item['accreditedNumber'] as String)
           .toSet();
@@ -306,9 +317,12 @@ void main() {
             .first,
       );
       await screen.wait(screen.text('MORE INFO'));
+      await screen.wait(screen.text('APPLY HERE'));
       await screen.shot('35-institution-multiple-campuses');
       await screen.tap(screen.text('MORE INFO'));
       await screen.wait(screen.text('Institution Details'));
+      await screen.wait(screen.text('Apply Now'));
+      await screen.shot('44-institution-application-link');
       await screen.wait(screen.field('Enter course name...'));
       await screen.enter('Enter course name...', 'Accounting');
       await screen.wait(screen.text('Advanced Diploma in Accounting'));
@@ -338,11 +352,34 @@ void main() {
           )
           .first,
     );
-    final providers = find.textContaining('(Demo)');
-    await screen.wait(providers);
+    final directory =
+        (await getJson('$base/api/tertiary_verify/find_accredited_courses'))
+            as List<dynamic>;
+    final qualification = directory.singleWhere(
+      (item) => item['name'] == 'Higher Certificate in Accounting',
+    );
+    final institutions = qualification['institutionList'] as List<dynamic>;
+    expect(institutions.length, greaterThan(3));
+    final last = institutions.last;
+    final lastName = last['name'] as String;
+    final lastCode = last['accreditedNumber'] as String;
+    final viewAll = 'View all ${institutions.length} institutions';
+    await screen.wait(screen.text(viewAll));
+    expect(screen.text(lastName), findsNothing);
     await screen.shot('38-course-multiple-institutions');
-    await screen.tap(providers.first);
+    await screen.tap(screen.text(viewAll));
+    await screen.wait(screen.field('Search institutions...'));
+    await screen.shot('42-all-course-institutions');
+    await screen.enter('Search institutions...', lastCode);
+    await screen.wait(screen.text(lastName));
+    await screen.shot('43-filtered-course-institutions');
+    await screen.tap(screen.text(lastName));
     await screen.wait(screen.text('Institution Details'));
+    await screen.settle();
+    expect(
+      find.byKey(const ValueKey('course-institutions-sheet')),
+      findsNothing,
+    );
     await screen.wait(screen.field('Enter course name...'));
     await screen.shot('39-course-provider-details');
   });
