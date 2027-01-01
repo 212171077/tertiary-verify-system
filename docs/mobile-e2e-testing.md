@@ -18,10 +18,9 @@ Prerequisites:
 - Node.js 22+; Docker Engine with Docker Compose, and sufficient space to build
   the backend test image.
 - A dedicated booted Android emulator (Android Studio Device Manager; recommended
-  phone API 35 or compatible with your Flutter SDK). Use a clean emulator with no
-  Tertiary Verify application already installed. The runner **refuses to replace an
-  existing app or to run on a physical phone**. Use a separate test AVD from your
-  regular development device.
+  phone API 35 or compatible with your Flutter SDK). **Use a separate test AVD:**
+  the runner removes Tertiary Verify and its app data from the selected emulator
+  before each live run. It refuses physical phones and never removes other apps.
 
 From the monorepo root:
 
@@ -55,7 +54,14 @@ forwarding, drives the actual Flutter UI, verifies database state independently
 with the test-only SELECT user, and captures logs before tearing down that
 specific Compose project and its disposable volume. A failed scenario gives a
 nonzero exit code. Nothing is deployed. The default host ports are 4311 (API), 8127 (Mailpit), and 4312 (screenshot
-capture). Override them if necessary:
+capture). Before live startup the runner recovers abandoned mobile test stacks
+from this checkout, their disposable volumes, known test ADB mappings and the
+Tertiary Verify test installation. It preserves reports and Docker image caches.
+An exclusive checkout lock prevents overlapping runs. If another service holds a
+requested host port or an unrelated ADB mapping uses it, a free loopback port is
+chosen instead; no unrelated process or container is stopped. Actual ports are
+recorded in `run-settings.json` and cleanup details in `logs/preflight.log`.
+Override preferred ports if necessary:
 
 ```bash
 E2E_WEB_PORT=4411 E2E_MAIL_PORT=8227 TV_MOBILE_SCREENSHOT_PORT=4412 bash run-mobile-e2e-tests.sh
@@ -126,8 +132,8 @@ The production default remains unchanged. The only cleartext exception is
 the Android debug manifest, scoped to loopback; the release manifest and
 signing config are untouched. Every email is synthetic and sent to Mailpit
 rather than any actual recipient. The runner checks existing ADB forwarding
-rules before adding its own API, Mailpit and screenshot mappings and removes
-only its own mappings.
+rules before adding its own API, Mailpit and screenshot mappings, removes stale
+test mappings on the dedicated emulator, and leaves unrelated mappings intact.
 
 The native Android/MySQL execution must be verified on a computer with Docker
 and an Android emulator. The Flutter widget suite uses the same UI helper

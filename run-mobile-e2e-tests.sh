@@ -18,6 +18,10 @@ while (( $# )); do
 done
 command -v flutter >/dev/null || { echo "Flutter SDK is not on PATH." >&2; exit 1; }
 command -v node >/dev/null || { echo "Node.js is required." >&2; exit 1; }
+command -v flock >/dev/null || { echo "flock is required for safe mobile test cleanup." >&2; exit 1; }
+mkdir -p "$root/test-results/mobile"
+exec 9>"$root/test-results/mobile/.runner.lock"
+flock -n 9 || { echo "Another mobile test run is active in this checkout. Stop it before running again." >&2; exit 1; }
 export TV_E2E_RUN_ID="tv-e2e-$(node -e 'process.stdout.write(require("crypto").randomBytes(8).toString("hex"))')"
 export TV_MOBILE_REPORT_DIR="$root/test-results/mobile/$TV_E2E_RUN_ID"
 logdir="$TV_MOBILE_REPORT_DIR/logs"
@@ -152,11 +156,11 @@ if ! device_ready; then
   exit 1
 fi
 device_diagnostics "Emulator ready before Docker startup."
-# Never replace an existing installation or run against a physical production device.
+# Clear stale resources from interrupted runs on this dedicated emulator.
 app_id=com.tertiary.verify.tertiary_verify
-if adb -s "$device" shell pm path "$app_id" | grep -q '^package:'; then
-  echo "Use a clean test emulator: Tertiary Verify is already installed on $device." >&2; exit 1
-fi
+selected_ports=$(node "$root/e2e-mobile/reset-test-state.mjs" "$root" "$device" "$TV_E2E_RUN_ID" \
+  "${E2E_WEB_PORT:-4311}" "${E2E_MAIL_PORT:-8127}" "${TV_MOBILE_SCREENSHOT_PORT:-4312}")
+read -r E2E_WEB_PORT E2E_MAIL_PORT TV_MOBILE_SCREENSHOT_PORT <<< "$selected_ports"
 export E2E_COMPOSE_PROJECT="$TV_E2E_RUN_ID"
 export COMPOSE_PROJECT_NAME="$TV_E2E_RUN_ID"
 export E2E_WEB_PORT="${E2E_WEB_PORT:-4311}"
@@ -198,18 +202,29 @@ cleanup() {
   code=$?
   trap - EXIT INT TERM
   set +e
+  cleanup_ok=1
   if (( install_attempted )); then
     adb -s "$device" logcat -d -t 2000 > "$logdir/android.log" 2>&1
-    # The preflight refused existing installations. Remove only the test app.
-    adb -s "$device" uninstall "$app_id" > "$logdir/uninstall.log" 2>&1
+    # The preflight reset this dedicated emulator. Remove only the test app.
+    if ! packages=$(adb -s "$device" shell pm list packages "$app_id" 2>> "$logdir/uninstall.log"); then
+      cleanup_ok=0
+    elif grep -Fxq "package:$app_id" <<< "$packages"; then
+      adb -s "$device" uninstall "$app_id" >> "$logdir/uninstall.log" 2>&1 || cleanup_ok=0
+    fi
   fi
-  if (( web_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_WEB_PORT" || code=1; fi
-  if (( mail_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_MAIL_PORT" || code=1; fi
-  if (( screenshot_forward )); then adb -s "$device" reverse --remove "tcp:$TV_MOBILE_SCREENSHOT_PORT" || code=1; fi
+  if (( web_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_WEB_PORT" || cleanup_ok=0; fi
+  if (( mail_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_MAIL_PORT" || cleanup_ok=0; fi
+  if (( screenshot_forward )); then adb -s "$device" reverse --remove "tcp:$TV_MOBILE_SCREENSHOT_PORT" || cleanup_ok=0; fi
   if (( started )); then
     "${compose[@]}" ps --all > "$logdir/containers.log" 2>&1
     "${compose[@]}" logs --no-color > "$logdir/stack.log" 2>&1
-    "${compose[@]}" down -v --remove-orphans || code=1
+    "${compose[@]}" down -v --remove-orphans || cleanup_ok=0
+  fi
+  if (( cleanup_ok )); then
+    printf 'cleaned\n' > "$TV_MOBILE_REPORT_DIR/cleanup-complete"
+  else
+    code=1
+    echo "Some test resources remain; the next run will attempt recovery." >&2
   fi
   node "$root/e2e-mobile/gallery.mjs" "$TV_MOBILE_REPORT_DIR" "$code" || code=1
   echo "Report: $TV_MOBILE_REPORT_DIR/index.html"
