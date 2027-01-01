@@ -4,86 +4,138 @@ import 'package:tertiary_verify/pages/common.dart';
 import 'package:tertiary_verify/service/session_provider.dart';
 import 'package:tertiary_verify/service/tertiary_verify_service.dart';
 
-import '../icon/home_icon.dart';
 import '../model/home_option.dart';
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
-  _HomePageState createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  @override
   Widget build(BuildContext context) {
     final sessionProvider = Provider.of<SessionProvider>(context);
-    List<HomeOption> homeOptions = [
-      HomeOption("Search Institution", Icons.account_balance_rounded,
-          "search_institution"),
+    final homeOptions = [
       HomeOption(
-          "Search Course", Icons.school_rounded, "search_course"),
-      HomeOption("Report Institution", Icons.report_rounded, "report_institution"),
-      HomeOption("Report Course", Icons.report_rounded, "report_course"),
-      HomeOption("Contact us", Icons.message_rounded, "contact_us"),
-      HomeOption("Check Status", Icons.checklist_rtl_rounded, "check_status"),
+        'Search Institution',
+        Icons.account_balance_outlined,
+        'search_institution',
+      ),
+      HomeOption('Search Course', Icons.school_outlined, 'search_course'),
+      HomeOption(
+        'Report Institution',
+        Icons.report_gmailerrorred_outlined,
+        'report_institution',
+      ),
+      HomeOption('Report Course', Icons.flag_outlined, 'report_course'),
+      HomeOption('Contact us', Icons.mail_outline_rounded, 'contact_us'),
+      HomeOption('Check Status', Icons.fact_check_outlined, 'check_status'),
+    ];
+    const descriptions = [
+      'Check institution accreditation',
+      'Find accredited courses',
+      'Flag a suspicious institution',
+      'Flag a suspicious course',
+      'Get help or share feedback',
+      'Track a submitted report',
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: Common.buildHomeAppBar(context),
-      body: Column(
-        children: [
-          Common.buildHomeCard(
-              "How can we help?",
-              "Select an option from below",
-              "assets/images/how_can_we_help.png"),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: 3,
-              children: List.generate(homeOptions.length, (index) {
-                HomeOption option = homeOptions[index];
-                return InkWell(
-                  onTap: () {
-                     TertiaryVerifyService
-                                .saveStatistic(
-                                  title: option.title,
-                                    description: '${option.title} Clicked',
-                                    sessionId: sessionProvider.sessionId);
-                    Navigator.pushNamed(context, option.route);
-                  },
-                  child: Card(
-                    elevation: 5,
-                    margin: const EdgeInsets.all(10),
-                    shape: const RoundedRectangleBorder(
-                      side: BorderSide(
-                          color: Colors.grey, width: 1),
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(25.0),
-                        topRight: Radius.circular(25.0),
-                        bottomLeft: Radius.circular(25.0),
-                        bottomRight: Radius.circular(25.0),
-                      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Common.buildHomeCard(
+              'How can we help?',
+              'Choose a service to get started.',
+              'assets/images/how_can_we_help.png',
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 12, 18, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Services', style: Common.heading),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 680
+                      ? 3
+                      : constraints.maxWidth < 315
+                      ? 1
+                      : 2;
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      mainAxisExtent: MediaQuery.textScalerOf(
+                        context,
+                      ).scale(146),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Center(
-                          child: HomeIcon(
-                            size: 48,
-                            color: Common.primaryColor,
-                            label: option.title,
-                            icon: option.icon,
+                    itemCount: homeOptions.length,
+                    itemBuilder: (context, index) {
+                      final option = homeOptions[index];
+                      return Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            TertiaryVerifyService.saveStatistic(
+                              title: option.title,
+                              description: '${option.title} Clicked',
+                              sessionId: sessionProvider.sessionId,
+                            );
+                            Navigator.pushNamed(context, option.route);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Common.iconBadge(option.icon, size: 40),
+                                    const Spacer(),
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 20,
+                                      color: Common.grey,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 9),
+                                Text(
+                                  option.title,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.25,
+                                    color: Common.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: Text(
+                                    descriptions[index],
+                                    style: const TextStyle(
+                                      color: Common.grey,
+                                      fontSize: 12,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: Common.buildFooter,
     );

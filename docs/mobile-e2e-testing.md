@@ -79,6 +79,22 @@ The Android emulator is the supported live runner. iOS testing needs a Mac and
 separate simulator configuration; neither the iOS target nor Play Store release
 signing is changed here. Re-run on another clean emulator to compare devices.
 
+## Realistic synthetic directory
+
+The mobile Compose overlay enables an additional deterministic fixture with 108
+fictional institutions across all nine South African provinces, 72 qualification
+names, 648 linked course offerings and 135 campuses. The 18 pending or expired
+institutions are intentionally excluded from the public directory, leaving 90
+eligible institutions and 540 public course-provider links. Demo records carry
+the "(Demo)" label, use non-routable contact details and are never seeded into
+production or web-only E2E runs.
+
+The full mobile suite now includes 11 integration scenarios and 41 named screen
+captures: the existing workflow and validation screenshots plus populated
+directory results, regional filters, multi-campus institutions, course-provider
+choices and large report-form dropdowns. The standalone persistence check verifies
+the exact seeded counts in the disposable database.
+
 ## Test coverage
 
 | Feature | Widget / unit | Live device / database |
@@ -91,6 +107,7 @@ signing is changed here. Re-run on another clean emulator to compare devices.
 | Report course, 2 steps, lookup selection, required fields, linked or manually entered course | ✓ | ✓; linked IDs or manual description, assigned investigator, acknowledgement emails |
 | Report status help, empty/unknown/deleted references, valid case-insensitive reference | ✓ | ✓; status email and new report tracking |
 | Network errors | ✓; directory error and retry | ✓; unreachable contact endpoint and zero persistence |
+| Populated directories, province/accreditation filters, multiple campuses and course-provider links | | ✓; volume and access checks, realistic fixture captures |
 | Smaller screen | ✓; 360×800 layout in widget runner | Run on additional clean AVDs |
 | Session identity, validation boundaries, institution image fallback | ✓ | Covered via UI |
 

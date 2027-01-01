@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
@@ -16,12 +17,15 @@ const linkedEmail = 'mobile-linked@example.invalid';
 const manualEmail = 'mobile-manual@example.invalid';
 const contactEmail = 'mobile-contact@example.invalid';
 
-Future<dynamic> getJson(String url) async {
+Future<dynamic> getJson(
+  String url, {
+  Duration timeout = const Duration(seconds: 10),
+}) async {
   final client = http.Client();
   try {
     final response = await client
         .send(http.Request('GET', Uri.parse(url))..followRedirects = false)
-        .timeout(const Duration(seconds: 10));
+        .timeout(timeout);
     if (response.statusCode != 200) {
       throw StateError('HTTP ${response.statusCode}: $url');
     }
@@ -193,5 +197,188 @@ void main() {
     } finally {
       TertiaryVerifyService.hostName = '$base/api/tertiary_verify';
     }
+  });
+
+  // Exercise a realistically populated directory separately from the small
+  // boundary fixtures. This is read-only and does not affect persistence counts.
+  testWidgets(
+    'mobile directory volume, eligibility and institutional browsing',
+    (tester) async {
+      const api = '$base/api/tertiary_verify';
+      final institutions =
+          (await getJson(
+                '$api/find_accredited_institutions',
+                timeout: const Duration(seconds: 20),
+              ))
+              as List<dynamic>;
+      final demoInstitutions = institutions
+          .where(
+            (item) => (item['accreditedNumber'] as String).startsWith('DEMO-'),
+          )
+          .toList();
+      expect(demoInstitutions, hasLength(90));
+      final codes = demoInstitutions
+          .map((item) => item['accreditedNumber'] as String)
+          .toSet();
+      expect(codes, hasLength(90));
+      for (final region in [
+        'GP',
+        'WC',
+        'KZN',
+        'EC',
+        'FS',
+        'MP',
+        'LP',
+        'NW',
+        'NC',
+      ]) {
+        expect(
+          codes.where((code) => code.startsWith('DEMO-$region-')),
+          hasLength(10),
+        );
+        expect(codes, isNot(contains('DEMO-$region-11')));
+        expect(codes, isNot(contains('DEMO-$region-12')));
+      }
+      expect(
+        demoInstitutions.where((item) => item['status'] == 'PROV-APPROVED'),
+        hasLength(9),
+      );
+      expect(
+        demoInstitutions.where((item) => item['status'] == 'APPROVED'),
+        hasLength(81),
+      );
+
+      final courses =
+          (await getJson(
+                '$api/find_accredited_courses',
+                timeout: const Duration(seconds: 20),
+              ))
+              as List<dynamic>;
+      final demoCourses = courses
+          .where(
+            (course) => (course['institutionList'] as List<dynamic>).any(
+              (item) =>
+                  (item['accreditedNumber'] as String).startsWith('DEMO-'),
+            ),
+          )
+          .toList();
+      expect(demoCourses, hasLength(72));
+      final links = <String>{};
+      for (final course in demoCourses) {
+        for (final inst in course['institutionList'] as List<dynamic>) {
+          final code = inst['accreditedNumber'] as String;
+          if (!code.startsWith('DEMO-')) continue;
+          expect(codes, contains(code)); // no pending/expired institution leaks
+          expect(links.add('${course['id']}:$code'), isTrue);
+        }
+      }
+      expect(links, hasLength(540));
+
+      final screen = ui(tester);
+      await screen.openHome();
+      await screen.go('Search Institution');
+      await screen.wait(screen.field('Enter keyword...'));
+      await screen.enter('Enter keyword...', 'Demo');
+      await screen.wait(
+        screen.text('Asterbridge Business College - Bloemfontein (Demo)'),
+      );
+      await screen.shot('33-populated-institution-directory');
+
+      await screen.enter('Enter keyword...', 'Mpumalanga');
+      await screen.wait(
+        screen.text('Asterbridge Business College - Mbombela (Demo)'),
+      );
+      expect(
+        screen.text('Asterbridge Business College - Johannesburg (Demo)'),
+        findsNothing,
+      );
+      await screen.shot('34-institutions-by-province');
+
+      await screen.enter('Enter keyword...', 'DEMO-GP-01');
+      await screen.tap(
+        find
+            .descendant(
+              of: find.byType(ExpansionTile),
+              matching: screen.text(
+                'Asterbridge Business College - Johannesburg (Demo)',
+              ),
+            )
+            .first,
+      );
+      await screen.wait(screen.text('MORE INFO'));
+      await screen.shot('35-institution-multiple-campuses');
+      await screen.tap(screen.text('MORE INFO'));
+      await screen.wait(screen.text('Institution Details'));
+      await screen.wait(screen.field('Enter course name...'));
+      await screen.enter('Enter course name...', 'Accounting');
+      await screen.wait(screen.text('Advanced Diploma in Accounting'));
+      await screen.shot('36-institution-populated-courses');
+    },
+  );
+
+  testWidgets('populated course catalogue and multiple provider choices', (
+    tester,
+  ) async {
+    final screen = ui(tester);
+    await screen.openHome();
+    await screen.go('Search Course');
+    await screen.wait(screen.field('Enter course name...'));
+    await screen.enter('Enter course name...', 'Diploma');
+    await screen.wait(screen.text('Advanced Diploma in Accounting'));
+    await screen.shot('37-populated-course-directory');
+    await screen.enter(
+      'Enter course name...',
+      'Higher Certificate in Accounting',
+    );
+    await screen.tap(
+      find
+          .descendant(
+            of: find.byType(ExpansionTile),
+            matching: screen.text('Higher Certificate in Accounting'),
+          )
+          .first,
+    );
+    final providers = find.textContaining('(Demo)');
+    await screen.wait(providers);
+    await screen.shot('38-course-multiple-institutions');
+    await screen.tap(providers.first);
+    await screen.wait(screen.text('Institution Details'));
+    await screen.wait(screen.field('Enter course name...'));
+    await screen.shot('39-course-provider-details');
+  });
+
+  testWidgets('large institution and course lookup options on report form', (
+    tester,
+  ) async {
+    final screen = ui(tester);
+    await screen.openHome();
+    await screen.go('Report Course');
+    await screen.fillPerson('mobile-preview@example.invalid');
+    await screen.tap(screen.text('NEXT'));
+    await screen.wait(screen.text('Course details'));
+
+    await screen.enter('Institution', 'Asterbridge', unfocus: false);
+    final institution = find.descendant(
+      of: find.byType(ListTile),
+      matching: screen.text(
+        'Asterbridge Business College - Bloemfontein (Demo)',
+      ),
+    );
+    await screen.wait(institution);
+    expect(tester.takeException(), isNull);
+    // Keep the option overlay open during capture.
+    await screen.capture('40-populated-institution-picker');
+    await screen.tap(institution);
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    await screen.enter('Course', 'Accounting', unfocus: false);
+    final course = find.descendant(
+      of: find.byType(ListTile),
+      matching: screen.text('Advanced Diploma in Accounting'),
+    );
+    await screen.wait(course);
+    expect(tester.takeException(), isNull);
+    await screen.capture('41-populated-course-picker');
+    // A screenshot-only visit must never submit a report or send email.
   });
 }

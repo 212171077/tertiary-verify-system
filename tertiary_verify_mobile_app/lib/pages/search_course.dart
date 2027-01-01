@@ -73,356 +73,205 @@ class _SearchCourseState extends State<SearchCourse> {
 
   @override
   Widget build(BuildContext context) {
-    final sessionProvider = Provider.of<SessionProvider>(context);
+    final session = Provider.of<SessionProvider>(context);
+    void track(String description) => TertiaryVerifyService.saveStatistic(
+      title: 'Search Courses',
+      description: description,
+      sessionId: session.sessionId,
+    );
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: Common.buildAppBar(context),
-      body: Column(
-        children: <Widget>[
-          Common.buildHomeCard(
-              "Accredited Courses",
-              "Below are registered institutions offering accredited courses",
-              "assets/images/search_course.png"),
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: !_isLoading && !_loadFailed
-                ? TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: "Enter course name...",
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      labelStyle: const TextStyle(
-                        color: Common.primaryColor,
-                        fontFamily: "DefaultFont",
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Colors.orange),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Colors.black),
-                      ),
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(10.0)),
-                      ),
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.info),
-                        onPressed: () {
-                          TertiaryVerifyService.saveStatistic(
-                              title: 'Search Courses',
-                              description:
-                                  'Search Course Info Icon Clicked on Accredited Courses',
-                              sessionId: sessionProvider.sessionId);
-                          showDialog(
-                            context: context,
-                            builder: (context) => Dialog(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      "Search Information",
-                                      style: TextStyle(
-                                        fontSize: 20.0,
-                                        fontWeight: FontWeight.bold,
-                                        fontFamily: "DefaultFont",
-                                        color: Common.primaryColor,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12.0),
-                                    const Text(
-                                      "Search by course name, course type, or course level to find the desired information. "
-                                      "Simply enter your search query in the search bar to filter "
-                                      "the results accordingly. Happy searching!",
-                                      style: TextStyle(
-                                          fontSize: 16.0,
-                                          fontFamily: "DefaultFont",
-                                          color: Colors.black),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: 12.0),
-                                    OutlinedButton(
-                                      onPressed: () {
-                                        TertiaryVerifyService.saveStatistic(
-                                            title: 'Search Courses',
-                                            description:
-                                                'Search Course Info Dialog, OK button Clicked',
-                                            sessionId:
-                                                sessionProvider.sessionId);
-                                        Navigator.pop(context);
-                                      },
-                                      style: OutlinedButton.styleFrom(
-                                        side: const BorderSide(
-                                            color: Common.primaryColor),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(20.0),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'OK',
-                                        style: TextStyle(
-                                          color: Common.primaryColor,
-                                          fontFamily: "DefaultFont",
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Common.buildHomeCard(
+              'Accredited Courses',
+              'Explore courses offered by registered institutions.',
+              'assets/images/search_course.png',
+            ),
+            if (!_isLoading && !_loadFailed) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: Common.searchDecoration(
+                    'Enter course name...',
+                    suffixIcon: IconButton(
+                      tooltip: 'Search information',
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () {
+                        track(
+                          'Search Course Info Icon Clicked on Accredited Courses',
+                        );
+                        Common.infoDialog(
+                          context,
+                          title: 'Search Information',
+                          message:
+                              'Search by course name, course type or course level to filter your results.',
+                          onClose: () => track(
+                            'Search Course Info Dialog, OK button Clicked',
+                          ),
+                        );
+                      },
                     ),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Colors.black,
-                    ),
-                  )
-                : null,
-          ),
-          Center(
+                  ),
+                ),
+              ),
+              Common.resultsCount(_filteredList.length, 'course'),
+            ],
+            Expanded(
               child: _isLoading
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 30, 0, 0),
-                      child: Common.buildProgressBar())
-                  : null),
-          Expanded(
-            child: _loadFailed
-                ? Common.buildLoadError(fetchCourseDetails)
-                : _filteredList.isEmpty && !_isLoading
-                ? Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.grey[300],
-                      ),
-                      child: Text(
-                        "Course not found",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontFamily: "DefaultFont",
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[850],
-                        ),
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: _filteredList.length,
-                    itemBuilder: (context, index) {
-                      return Card(
-                        elevation: 2,
-                        margin: const EdgeInsets.all(8),
-                        child: GestureDetector(
-                          onTap: () {
-                            TertiaryVerifyService.saveStatistic(
-                                title: 'Search Courses',
-                                description:
-                                    'Expansion Tile Clicked on Accredited Courses, Viewing Course: ${_filteredList[index].name}',
-                                sessionId: sessionProvider.sessionId);
-                          },
+                  ? Center(child: Common.buildProgressBar())
+                  : _loadFailed
+                  ? Common.buildLoadError(fetchCourseDetails)
+                  : _filteredList.isEmpty
+                  ? Common.emptyState(
+                      'Course not found',
+                      'Try a different course name, qualification type or level.',
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(top: 4, bottom: 18),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      itemCount: _filteredList.length,
+                      itemBuilder: (context, index) {
+                        final item = _filteredList[index];
+                        return Card(
+                          key: ObjectKey(item),
+                          clipBehavior: Clip.antiAlias,
                           child: ExpansionTile(
-                            leading: Image.asset(
-                              _filteredList[index].image,
-                              width: 50,
-                              height: 50,
+                            leading: Common.thumbnail(item.image, course: true),
+                            title: Text(
+                              item.name.trim(),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Common.ink,
+                                height: 1.35,
+                              ),
                             ),
-                            title: Text(_filteredList[index].name.trim(),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                '${item.type.trim()} · ${item.level.trim()}',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
-                            subtitle: Text(_filteredList[index].type.trim(),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.normal,
-                                  color: Colors.grey[850],
-                                )),
-                            children: <Widget>[
-                              Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    const SizedBox(height: 8),
-                                    const Divider(
-                                      color: Colors.grey,
-                                      thickness: 1,
-                                      indent: 0,
-                                      endIndent: 0,
-                                    ),
-                                    Wrap(
-                                      children: <Widget>[
-                                        const Text("Course name : ",
-                                            style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold)),
-                                        Text(_filteredList[index].name.trim(),
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.grey[850],
-                                            )),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      children: <Widget>[
-                                        const Text("Course type   : ",
-                                            style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold)),
-                                        Text(_filteredList[index].type.trim(),
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.grey[850],
-                                            )),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      children: <Widget>[
-                                        const Text("Course Level : ",
-                                            style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold)),
-                                        Text(_filteredList[index].level.trim(),
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.grey[850],
-                                            )),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 15),
-                                     Text(
-                                      "The Institution(s) below are accredited to offer this course: ",
-                                      style: TextStyle(
-                                        color: Colors.grey[850],
-                                        fontFamily: "DefaultFont",
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    HorizontalInstCard(
-                                      institutions:
-                                          _filteredList[index].institutions,
-                                      onClick: (inst) {
-                                        TertiaryVerifyService.saveStatistic(
-                                            title: 'Search Courses',
-                                            description:
-                                                'Institution Card Clicked, Course: ${_filteredList[index].name}, Institution: ${inst.name}',
-                                            sessionId:
-                                                sessionProvider.sessionId);
-                                        Navigator.pushNamed(
-                                          context,
-                                          'institution_details',
-                                          arguments: inst,
-                                        );
-                                      },
-                                    ),
-                                    const SizedBox(height: 8),
-                                  ],
+                                  color: Common.grey,
+                                  fontSize: 12,
+                                  height: 1.4,
                                 ),
-                              )
+                              ),
+                            ),
+                            onExpansionChanged: (expanded) {
+                              if (expanded)
+                                track(
+                                  'Expansion Tile Clicked on Accredited Courses, Viewing Course: ${item.name}',
+                                );
+                            },
+                            children: [
+                              const Divider(height: 16),
+                              Common.dataItem('Course name', item.name),
+                              Common.dataItem('Course type', item.type),
+                              Common.dataItem('Course level', item.level),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Institutions offering this course (${item.institutions.length})',
+                                  style: const TextStyle(
+                                    color: Common.ink,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              HorizontalInstCard(
+                                institutions: item.institutions,
+                                onClick: (inst) {
+                                  track(
+                                    'Institution Card Clicked, Course: ${item.name}, Institution: ${inst.name}',
+                                  );
+                                  Navigator.pushNamed(
+                                    context,
+                                    'institution_details',
+                                    arguments: inst,
+                                  );
+                                },
+                              ),
                             ],
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class HorizontalInstCard extends StatelessWidget {
+/// Expand a manageable set of readable vertical institution cards at a time.
+class HorizontalInstCard extends StatefulWidget {
   final List<Institution> institutions;
   final Function(Institution) onClick;
+  const HorizontalInstCard({
+    super.key,
+    required this.institutions,
+    required this.onClick,
+  });
 
-  const HorizontalInstCard(
-      {super.key, required this.institutions, required this.onClick});
+  @override
+  State<HorizontalInstCard> createState() => _HorizontalInstCardState();
+}
+
+class _HorizontalInstCardState extends State<HorizontalInstCard> {
+  int _visible = 6;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 100,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: institutions.length,
-        itemBuilder: (context, subIndex) {
-          return InkWell(
-            onTap: () => onClick(institutions[subIndex]),
-            child: Container(
-              margin: const EdgeInsets.only(right: 0),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Colors.white, // Adjust border color as needed
-                  width: 1, // Adjust border width as needed
-                ),
-              ),
-              child: Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Container(
-                  width: 100,
-                  padding:  const EdgeInsets.all(0),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: const Color.fromARGB(255, 48, 48, 48),
-                      width: 1,
+    final count = widget.institutions.length;
+    return Column(
+      children: [
+        ...widget.institutions
+            .take(_visible)
+            .map(
+              (inst) => Card(
+                color: Common.background,
+                margin: const EdgeInsets.only(bottom: 8),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  leading: Common.thumbnail(inst.image, size: 42),
+                  title: Text(
+                    inst.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Common.ink,
+                      fontSize: 13,
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Container(
-                        height: 65,
-                        width: 65,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.rectangle,
-                          image: DecorationImage(
-                            fit: BoxFit.cover,
-                            image: institutions[subIndex]
-                                    .image
-                                    .startsWith("assets/images/")
-                                ? AssetImage(institutions[subIndex].image)
-                                : NetworkImage(institutions[subIndex].image)
-                                    as ImageProvider<Object>,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Flexible(
-                        child: Text(
-                          institutions[subIndex].name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 8,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                    ],
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Common.primaryColor,
                   ),
+                  onTap: () => widget.onClick(inst),
                 ),
               ),
             ),
-          );
-        },
-      ),
+        if (count > _visible)
+          TextButton.icon(
+            onPressed: () => setState(() => _visible += 6),
+            icon: const Icon(Icons.expand_more),
+            label: Text(
+              'Show more institutions (${count - _visible} remaining)',
+            ),
+          ),
+      ],
     );
   }
 }

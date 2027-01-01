@@ -21,6 +21,15 @@ function query(sql) {
   assert.equal(out.shift(), 'tertiary_verify_e2e:'+run);
   return out.join('\n');
 }
+// The mobile overlay seeds a realistic, synthetic directory without altering
+// the deterministic web/functional fixture rows.
+assert.equal(query("SELECT COUNT(*) FROM institution WHERE accreditation_number LIKE 'DEMO-%'"), '108');
+assert.equal(query("SELECT COUNT(*) FROM course WHERE code LIKE 'MD-%'"), '72');
+assert.equal(query("SELECT COUNT(*) FROM institution_course ic JOIN institution i ON i.id=ic.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '648');
+assert.equal(query("SELECT COUNT(*) FROM address a JOIN institution i ON i.id=a.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '135');
+assert.equal(query("SELECT COUNT(DISTINCT a.province_id) FROM address a JOIN institution i ON i.id=a.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '9');
+assert.equal(query("SELECT COUNT(*) FROM inst_course_address a JOIN institution_course c ON c.id=a.institution_course_id JOIN institution i ON i.id=c.institution_id WHERE i.accreditation_number LIKE 'DEMO-%'"), '702');
+console.log('108 synthetic institutions, 72 courses, 648 offerings and 135 campuses verified.');
 const filters = {
   institution: "r.reporter_email='mobile-institution@example.invalid'",
   linked: "r.reporter_email='mobile-linked@example.invalid'",

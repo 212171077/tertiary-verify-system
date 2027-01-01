@@ -25,6 +25,7 @@ import com.tertiary.verify.data_model.model.entities.lookup.*;
 public class E2eConfiguration {
   @PersistenceContext private EntityManager em;
   private final Date now = new Date();
+  @Value("${TV_E2E_MOBILE_DIRECTORY_FIXTURES:false}") private boolean mobileDirectoryFixtures;
 
   @Bean public JavaMailSender e2eMailSender(
       @Value("${TV_E2E_SMTP_HOST:mailpit}") String host,
@@ -71,7 +72,8 @@ public class E2eConfiguration {
     Gender gender = Gender.builder().genderName("Female").code("F").deleted(false).createDate(now).build();
     Province province = Province.builder().description("Test Province").code("TP").deleted(false).createDate(now).build();
     em.persist(title); em.persist(gender); em.persist(Gender.builder().genderName("Male").code("M").deleted(false).createDate(now).build()); em.persist(province);
-    em.persist(Province.builder().description("Gauteng").code("GP").deleted(false).createDate(now).build());
+    Province gauteng = Province.builder().description("Gauteng").code("GP").deleted(false).createDate(now).build();
+    em.persist(gauteng);
     City city = City.builder().description("Test City").province(province).deleted(false).createDate(now).build();
     InstitutionType type = InstitutionType.builder().description("Test College").deleted(false).createDate(now).build();
     CourseType courseType = CourseType.builder().description("Test Course Type").deleted(false).createDate(now).build();
@@ -147,6 +149,7 @@ public class E2eConfiguration {
           .reporterCell("0710000000").createDate(now).deleted(false).build());
     }
     PublicReportFixtures.seed(em, now, admin, supervisor, type, courseType, level, city, province, investigator);
+    if (mobileDirectoryFixtures) MobileDirectoryFixtures.seed(em, now, admin, supervisor, gauteng);
     config("DISPLAY_DEFAULT_IMAGES", "true");
     config("DEFAULT_PROFILE_IMAGE", "/assets/images/profile.png");
     config("DEFAULT_INST_IMAGE", "/assets/images/profile.png");

@@ -4,7 +4,6 @@ import 'package:tertiary_verify/pages/check_status_bottom_sheet.dart';
 import 'package:tertiary_verify/pages/common.dart';
 import 'package:tertiary_verify/service/session_provider.dart';
 
-import '../model/reported_institution.dart';
 import '../service/tertiary_verify_service.dart';
 import 'failure_bottom_sheet.dart';
 
@@ -12,246 +11,164 @@ class CheckStatusPage extends StatefulWidget {
   const CheckStatusPage({super.key});
 
   @override
-  _CheckStatusPageState createState() => _CheckStatusPageState();
+  State<CheckStatusPage> createState() => _CheckStatusPageState();
 }
 
 class _CheckStatusPageState extends State<CheckStatusPage> {
   final _formKey = GlobalKey<FormState>();
   late String _refNumber;
+  bool _validationStarted = false;
+  bool _loading = false;
 
   @override
   Widget build(BuildContext context) {
-    final sessionProvider = Provider.of<SessionProvider>(context);
+    final session = Provider.of<SessionProvider>(context);
+    void track(String description) => TertiaryVerifyService.saveStatistic(
+      title: 'Check status',
+      description: description,
+      sessionId: session.sessionId,
+    );
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: Common.buildAppBar(context),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Common.buildFormCardHeader(
-              "Check status",
-              "Use Reference number to view progress report",
-              "assets/images/check_status.png",
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                  child: Form(
-                    key: _formKey,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: TextFormField(
-                              decoration: InputDecoration(
-                                labelText: 'Reference Number',
-                                labelStyle: const TextStyle(
-                                  color: Common.primaryColor,
-                                  fontFamily: "DefaultFont",
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide:
-                                      const BorderSide(color: Colors.orange),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide:
-                                      const BorderSide(color: Colors.black),
-                                ),
-                                fillColor: Colors.grey[50],
-                                filled: true,
-                                suffixIcon: GestureDetector(
-                                  onTap: () {
-                                    TertiaryVerifyService.saveStatistic(
-                                        title: 'Check status',
-                                        description:
-                                            'Reference number dialog, Info Button Clicked',
-                                        sessionId: sessionProvider.sessionId);
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) => Dialog(
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12.0),
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(16.0),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Text(
-                                                "Reference number",
-                                                style: TextStyle(
-                                                  fontSize: 20.0,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontFamily: "DefaultFont",
-                                                  color: Common.primaryColor,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12.0),
-                                              const Text(
-                                                "A reference number is a unique identifier assigned to "
-                                                "any bogus institution or bogus course reported by individual.",
-                                                style: TextStyle(
-                                                  fontSize: 16.0,
-                                                  fontFamily: "DefaultFont",
-                                                  color: Colors.black,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                              const SizedBox(height: 12.0),
-                                              const Text(
-                                                "Reference number is provided to you "
-                                                "after you have completed bogus institution or bogus "
-                                                "course  report form. This number is unique to your bogus report.",
-                                                style: TextStyle(
-                                                  fontSize: 16.0,
-                                                  fontFamily: "DefaultFont",
-                                                  color: Colors.black,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                              const SizedBox(height: 12.0),
-                                              OutlinedButton(
-                                                onPressed: () {
-                                                  TertiaryVerifyService
-                                                      .saveStatistic(
-                                                          title: 'Check status',
-                                                          description:
-                                                              'Reference number dialog, Ok Button Clicked',
-                                                          sessionId:
-                                                              sessionProvider
-                                                                  .sessionId);
-                                                  Navigator.pop(context);
-                                                },
-                                                style: OutlinedButton.styleFrom(
-                                                  side: const BorderSide(
-                                                      color:
-                                                          Common.primaryColor),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            20.0),
-                                                  ),
-                                                ),
-                                                child: const Text(
-                                                  'OK',
-                                                  style: TextStyle(
-                                                    color: Common.primaryColor,
-                                                    fontFamily: "DefaultFont",
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  child: const Icon(
-                                    Icons.info_outline,
-                                    color: Common.primaryColor,
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Please enter your reference number';
-                                }
-                                return null;
-                              },
-                              onSaved: (value) {
-                                _refNumber = value!;
-                              },
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 75,
-                          height: 60,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10.0),
-                              color: Colors.orange,
-                              border: Border.all(
-                                color: Common.primaryColor
-                              ),
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10.0),
-                                // Apply the same border radius as the container
-                                onTap: () async {
-                                  TertiaryVerifyService.saveStatistic(
-                                      title: 'Check status',
-                                      description: 'Check status',
-                                      sessionId: sessionProvider.sessionId);
-
-                                  if (_formKey.currentState!.validate()) {
-                                    _formKey.currentState!.save();
-
-                                    ReportedInstitution reportedInstitution =
-                                        await TertiaryVerifyService
-                                            .findReportedInstitution(
-                                                _refNumber);
-
-                                    if (!mounted) return;
-                                    if (reportedInstitution.success) {
-                                      showModalBottomSheet(
-                                        isScrollControlled: true,
-                                        context: context,
-                                        builder: (BuildContext context) {
-                                          return CheckStatusBottomSheet(
-                                            reportedInstitution:
-                                                reportedInstitution,
-                                          );
-                                        },
-                                      );
-                                    } else {
-                                      showModalBottomSheet(
-                                        isScrollControlled: true,
-                                        context: context,
-                                        builder: (BuildContext context) {
-                                          return FailureBottomSheet(
-                                            title: "Error",
-                                            message: reportedInstitution
-                                                .errorMessage,
-                                            navTo: "home",
-                                            eventTitle: 'Check Status',
-                                            eventDesc:
-                                                "Failure Bottom Sheet, Close Button Clicked On Check Status page",
-                                          );
-                                        },
-                                      );
-                                    }
-                                  }
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Common.buildFormCardHeader(
+                'Check status',
+                'Use your reference number to view the progress of your reported institution or course.',
+                'assets/images/check_status.png',
+              ),
+              Common.surface(
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: _validationStarted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Find your report', style: Common.heading),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Enter the reference number from your acknowledgement email.',
+                        style: Common.body,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        decoration:
+                            Common.buildInputDecoration(
+                              'Reference Number',
+                              'Enter reference number',
+                            ).copyWith(
+                              suffixIcon: IconButton(
+                                icon: const Icon(Icons.info_outline),
+                                tooltip: 'Reference number help',
+                                onPressed: () {
+                                  track(
+                                    'Reference number dialog, Info Button Clicked',
+                                  );
+                                  Common.infoDialog(
+                                    context,
+                                    title: 'Reference number',
+                                    message:
+                                        'A reference number is a unique identifier assigned to every bogus institution or course report. You receive this number by email after submitting a report. Use it here to check your progress.',
+                                    onClose: () => track(
+                                      'Reference number dialog, Ok Button Clicked',
+                                    ),
+                                  );
                                 },
-                                child: Container(
-                                  padding: const EdgeInsets.all(16.0),
-                                  child: const Icon(
-                                    Icons.search_rounded,
-                                    size: 40,
-                                    color: Common.primaryColor,
-                                  ),
-                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                    ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Please enter your reference number'
+                            : null,
+                        onSaved: (value) => _refNumber = value!.trim(),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        icon: _loading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.search_rounded),
+                        label: Text(_loading ? 'CHECKING...' : 'CHECK STATUS'),
+                        onPressed: _loading
+                            ? null
+                            : () async {
+                                track('Check status');
+                                setState(() => _validationStarted = true);
+                                if (!_formKey.currentState!.validate()) return;
+                                _formKey.currentState!.save();
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                setState(() => _loading = true);
+                                final report =
+                                    await TertiaryVerifyService.findReportedInstitution(
+                                      _refNumber,
+                                    );
+                                if (!mounted) return;
+                                setState(() => _loading = false);
+                                showModalBottomSheet(
+                                  isScrollControlled: true,
+                                  context: context,
+                                  builder: (context) => report.success
+                                      ? CheckStatusBottomSheet(
+                                          reportedInstitution: report,
+                                        )
+                                      : FailureBottomSheet(
+                                          title: 'Error',
+                                          message: report.errorMessage,
+                                          navTo: 'home',
+                                          eventTitle: 'Check Status',
+                                          eventDesc:
+                                              'Failure Bottom Sheet, Close Button Clicked On Check Status page',
+                                        ),
+                                );
+                              },
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ],
+              ),
+              Common.surface(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Common.iconBadge(Icons.mark_email_read_outlined),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Keep your reference safe',
+                            style: TextStyle(
+                              color: Common.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'We send progress information to the email address provided with your report.',
+                            style: Common.body,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

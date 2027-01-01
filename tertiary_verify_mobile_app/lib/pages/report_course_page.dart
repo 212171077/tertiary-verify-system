@@ -19,6 +19,8 @@ class ReportCoursePage extends StatefulWidget {
 
 class _ReportCoursePageState extends State<ReportCoursePage> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationStarted = false;
+  bool _submitting = false;
   late TextEditingController _nameController;
   late TextEditingController _surnameController;
   late TextEditingController _emailController;
@@ -60,7 +62,12 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to load courses or institutions. Please reopen this page.')));
+        const SnackBar(
+          content: Text(
+            'Unable to load courses or institutions. Please reopen this page.',
+          ),
+        ),
+      );
     }
   }
 
@@ -77,13 +84,21 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   }
 
   Future<void> _submitForm() async {
-    final sessionProvider = Provider.of<SessionProvider>(context, listen: false);
+    final sessionProvider = Provider.of<SessionProvider>(
+      context,
+      listen: false,
+    );
     TertiaryVerifyService.saveStatistic(
-        title: 'Report course',
-        description: 'Report Course, Submit Button Clicked',
-        sessionId: sessionProvider.sessionId);
+      title: 'Report course',
+      description: 'Report Course, Submit Button Clicked',
+      sessionId: sessionProvider.sessionId,
+    );
 
+    if (_submitting) return;
+    setState(() => _validationStarted = true);
     if (_formKey.currentState!.validate()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _submitting = true);
       String courseDesc = '';
       int? courseId;
       String courseType = '';
@@ -98,19 +113,21 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
       }
 
       bool isSent = await TertiaryVerifyService.reportBogusCourse(
-          userName: _nameController.text,
-          userSurname: _surnameController.text,
-          userEmail: _emailController.text,
-          instId: _institution.id,
-          instName: _institution.name,
-          instKnownAs: _institution.knownAs,
-          courseId: courseId,
-          courseType: courseType,
-          userCellNumber: _cellController.text.trim(),
-          courseLevel: courseLevel,
-          courseDesc: courseDesc);
+        userName: _nameController.text,
+        userSurname: _surnameController.text,
+        userEmail: _emailController.text,
+        instId: _institution.id,
+        instName: _institution.name,
+        instKnownAs: _institution.knownAs,
+        courseId: courseId,
+        courseType: courseType,
+        userCellNumber: _cellController.text.trim(),
+        courseLevel: courseLevel,
+        courseDesc: courseDesc,
+      );
 
       if (!mounted) return;
+      setState(() => _submitting = false);
       if (isSent) {
         showModalBottomSheet(
           isScrollControlled: true,
@@ -118,7 +135,8 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
           builder: (BuildContext context) {
             return const SuccessBottomSheet(
               title: "Bogus course reported",
-              message: "Thank you for reporting this bogus course. "
+              message:
+                  "Thank you for reporting this bogus course. "
                   "We appreciate your efforts in helping us maintain "
                   "the standards and legitimacy of institutions in our system. "
                   "An acknowledgement email will be sent to you shortly with "
@@ -137,7 +155,8 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
           builder: (BuildContext context) {
             return const FailureBottomSheet(
               title: "Service unavailable",
-              message: "We apologize for the inconvenience, but we "
+              message:
+                  "We apologize for the inconvenience, but we "
                   "are unable to submit your report at this time. "
                   "Please try again later or contact our support team for assistance.",
               navTo: "home",
@@ -155,7 +174,6 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   Widget build(BuildContext context) {
     final sessionProvider = Provider.of<SessionProvider>(context);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: Common.buildAppBar(context),
       body: SingleChildScrollView(
         child: Column(
@@ -165,151 +183,196 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
               "We deploy all efforts to protect the private nature of your personal information.",
               "assets/images/report.png",
             ),
-            Container(
-              padding: const EdgeInsets.all(16.0),
+            Common.surface(
               child: Form(
                 key: _formKey,
+                autovalidateMode: _validationStarted
+                    ? AutovalidateMode.onUserInteraction
+                    : AutovalidateMode.disabled,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Common.stepProgress(_currentPageIndex, 2),
                     if (_currentPageIndex == 0)
                       const Text(
                         'Personal details',
                         style: TextStyle(
-                          fontSize: 25.0,
+                          fontSize: 21.0,
                           fontWeight: FontWeight.bold,
                           fontFamily: "DefaultFont",
                           color: Common.primaryColor,
                         ),
                       ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 15.0),
+                    if (_currentPageIndex == 0) const SizedBox(height: 14.0),
                     if (_currentPageIndex == 0)
                       TextFormField(
                         controller: _nameController,
-                        decoration:
-                            Common.buildInputDecoration('Name', 'Enter name'),
+                        decoration: Common.buildInputDecoration(
+                          'Name',
+                          'Enter name',
+                        ),
                         validator: CommonValidator.validateName,
                       ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
+                    if (_currentPageIndex == 0) const SizedBox(height: 14),
                     if (_currentPageIndex == 0)
                       TextFormField(
                         controller: _surnameController,
                         decoration: Common.buildInputDecoration(
-                            'Surname', 'Enter surname'),
+                          'Surname',
+                          'Enter surname',
+                        ),
                         validator: CommonValidator.validateSurname,
                       ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
+                    if (_currentPageIndex == 0) const SizedBox(height: 14),
                     if (_currentPageIndex == 0)
                       TextFormField(
                         controller: _emailController,
                         decoration: Common.buildInputDecoration(
-                            'Email address', 'Enter email address'),
+                          'Email address',
+                          'Enter email address',
+                        ),
                         validator: CommonValidator.validateEmail,
                       ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
+                    if (_currentPageIndex == 0) const SizedBox(height: 14),
                     if (_currentPageIndex == 0)
                       TextFormField(
                         controller: _cellController,
                         keyboardType: TextInputType.phone,
                         decoration: Common.buildInputDecoration(
-                            'Cell number', 'Enter cell number'),
+                          'Cell number',
+                          'Enter cell number',
+                        ),
                         validator: CommonValidator.validateCellNumber,
                       ),
                     if (_currentPageIndex == 1)
                       const Text(
                         'Course details',
                         style: TextStyle(
-                          fontSize: 25.0,
+                          fontSize: 21.0,
                           fontWeight: FontWeight.bold,
                           fontFamily: "DefaultFont",
                           color: Common.primaryColor,
                         ),
                       ),
-                    if (_currentPageIndex == 1) const SizedBox(height: 20),
+                    if (_currentPageIndex == 1) const SizedBox(height: 14),
                     if (_currentPageIndex == 1)
                       Autocomplete<Institution>(
                         optionsBuilder: (TextEditingValue textEditingValue) {
-                          return _institutionList.where((inst) =>
-                              inst.name.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()) ||
-                              inst.accreditedNumber.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()) ||
-                              inst.cellNumber.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()));
+                          return _institutionList.where(
+                            (inst) =>
+                                inst.name.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ) ||
+                                inst.accreditedNumber.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ) ||
+                                inst.cellNumber.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ),
+                          );
                         },
                         onSelected: (Institution selection) {
                           setState(() {
                             _institution = selection;
                             _isInstitutionSelected = true;
                           });
+                          if (_validationStarted) {
+                            _formKey.currentState?.validate();
+                          }
                         },
-                        fieldViewBuilder: (BuildContext context,
-                            TextEditingController textEditingController,
-                            FocusNode focusNode,
-                            VoidCallback onFieldSubmitted) {
-                          return TextFormField(
-                              controller: textEditingController,
-                              focusNode: focusNode,
-                              onFieldSubmitted: (_) => onFieldSubmitted(),
-                              decoration: buildAutoCompleteDecoration(
-                                  'Institution', 'Search for an institution'),
-                              validator: (value) {
-                                if (!_isInstitutionSelected || value != _institution.name) {
-                                  return 'Please select an institution'; // Return the error message if institution is not selected
-                                }
-                                return null; // Return null if there are no validation errors
-                              });
-                        },
+                        fieldViewBuilder:
+                            (
+                              BuildContext context,
+                              TextEditingController textEditingController,
+                              FocusNode focusNode,
+                              VoidCallback onFieldSubmitted,
+                            ) {
+                              return TextFormField(
+                                controller: textEditingController,
+                                focusNode: focusNode,
+                                onFieldSubmitted: (_) => onFieldSubmitted(),
+                                decoration: buildAutoCompleteDecoration(
+                                  'Institution',
+                                  'Search for an institution',
+                                ),
+                                validator: (value) {
+                                  if (!_isInstitutionSelected ||
+                                      value != _institution.name) {
+                                    return 'Please select an institution'; // Return the error message if institution is not selected
+                                  }
+                                  return null; // Return null if there are no validation errors
+                                },
+                              );
+                            },
                         displayStringForOption: (Institution inst) => inst.name,
-                        optionsViewBuilder: (BuildContext context,
-                            AutocompleteOnSelected<Institution> onSelected,
-                            Iterable<Institution> options) {
-                          return buildInstitutionAutoCompletePadding(
-                            options,
-                            onSelected,
-                          );
-                        },
+                        optionsViewBuilder:
+                            (
+                              BuildContext context,
+                              AutocompleteOnSelected<Institution> onSelected,
+                              Iterable<Institution> options,
+                            ) {
+                              return buildInstitutionAutoCompletePadding(
+                                options,
+                                onSelected,
+                              );
+                            },
                       ),
-                    if (_currentPageIndex == 1) const SizedBox(height: 20),
+                    if (_currentPageIndex == 1) const SizedBox(height: 14),
                     if (_currentPageIndex == 1)
                       Autocomplete<Course>(
                         optionsBuilder: (TextEditingValue textEditingValue) {
-                          return _courseList.where((course) =>
-                              course.name.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()) ||
-                              course.type.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()) ||
-                              course.level.toLowerCase().contains(
-                                  textEditingValue.text.toLowerCase()));
+                          return _courseList.where(
+                            (course) =>
+                                course.name.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ) ||
+                                course.type.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ) ||
+                                course.level.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ),
+                          );
                         },
                         onSelected: (Course selection) {
                           setState(() {
                             _course = selection;
                             _isCourseSelected = true;
                           });
+                          if (_validationStarted) {
+                            _formKey.currentState?.validate();
+                          }
                         },
-                        fieldViewBuilder: (BuildContext context,
-                            TextEditingController textEditingController,
-                            FocusNode focusNode,
-                            VoidCallback onFieldSubmitted) {
-                          return TextFormField(
-                            controller: textEditingController,
-                            focusNode: focusNode,
-                            onFieldSubmitted: (_) => onFieldSubmitted(),
-                            onChanged: (_) => _isCourseSelected = false,
-                            decoration: buildAutoCompleteDecoration(
-                                'Course', 'Search for a course'),
-                          );
-                        },
+                        fieldViewBuilder:
+                            (
+                              BuildContext context,
+                              TextEditingController textEditingController,
+                              FocusNode focusNode,
+                              VoidCallback onFieldSubmitted,
+                            ) {
+                              return TextFormField(
+                                controller: textEditingController,
+                                focusNode: focusNode,
+                                onFieldSubmitted: (_) => onFieldSubmitted(),
+                                onChanged: (_) => _isCourseSelected = false,
+                                decoration: buildAutoCompleteDecoration(
+                                  'Course',
+                                  'Search for a course',
+                                ),
+                              );
+                            },
                         displayStringForOption: (Course course) => course.name,
-                        optionsViewBuilder: (BuildContext context,
-                            AutocompleteOnSelected<Course> onSelected,
-                            Iterable<Course> options) {
-                          return buildCourseAutoCompletePadding(
-                            options,
-                            onSelected,
-                          );
-                        },
+                        optionsViewBuilder:
+                            (
+                              BuildContext context,
+                              AutocompleteOnSelected<Course> onSelected,
+                              Iterable<Course> options,
+                            ) {
+                              return buildCourseAutoCompletePadding(
+                                options,
+                                onSelected,
+                              );
+                            },
                       ),
                     if (_currentPageIndex == 1) const SizedBox(height: 10),
                     if (_currentPageIndex == 1)
@@ -317,10 +380,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                         "If you don't see the course you're looking for listed above, "
                         "kindly specify the course details and we'll do our best to help you out.",
                         style: TextStyle(
-                          fontSize: 10.0,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "DefaultFont",
-                          color: Colors.grey,
+                          fontSize: 13,
+                          height: 1.4,
+                          color: Common.grey,
                         ),
                       ),
                     if (_currentPageIndex == 1) const SizedBox(height: 10),
@@ -328,8 +390,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                       TextFormField(
                         controller: _courseController,
                         decoration: Common.buildInputDecoration(
-                            'Bogus course details',
-                            'Specify course details if it is not available on the above list'),
+                          'Bogus course details',
+                          'Specify course details if it is not available on the above list',
+                        ),
                         validator: (value) {
                           if ((value == null || value.trim().isEmpty) &&
                               !_isCourseSelected) {
@@ -344,7 +407,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                       TextFormField(
                         controller: _additionalInfoController,
                         decoration: Common.buildInputDecoration(
-                            'Additional Info', 'Enter additional information'),
+                          'Additional Info',
+                          'Enter additional information',
+                        ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return 'Please enter additional information';
@@ -354,19 +419,23 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                       ),
                     const SizedBox(height: 16.0),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: _currentPageIndex == 0
+                          ? MainAxisAlignment.end
+                          : MainAxisAlignment.spaceBetween,
                       children: [
                         if (_currentPageIndex > 0)
                           ElevatedButton(
                             style: Common.getWizardButtonStyle(),
                             onPressed: () {
                               TertiaryVerifyService.saveStatistic(
-                                  title: 'Report course',
-                                  description:
-                                      'Report Course, Previous Button Clicked',
-                                  sessionId: sessionProvider.sessionId);
+                                title: 'Report course',
+                                description:
+                                    'Report Course, Previous Button Clicked',
+                                sessionId: sessionProvider.sessionId,
+                              );
                               setState(() {
                                 _currentPageIndex--;
+                                _validationStarted = false;
                               });
                             },
                             child: Text(
@@ -376,28 +445,32 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                           ),
                         if (_currentPageIndex < 1)
                           ElevatedButton(
-                            style: Common.getWizardButtonStyle(),
+                            style: Common.getWizardSubmitButtonStyle(),
                             onPressed: () {
                               TertiaryVerifyService.saveStatistic(
-                                  title: 'Report course',
-                                  description:
-                                      'Report Course, Next Button Clicked',
-                                  sessionId: sessionProvider.sessionId);
+                                title: 'Report course',
+                                description:
+                                    'Report Course, Next Button Clicked',
+                                sessionId: sessionProvider.sessionId,
+                              );
+                              setState(() => _validationStarted = true);
                               if (_formKey.currentState!.validate()) {
+                                FocusManager.instance.primaryFocus?.unfocus();
                                 setState(() {
+                                  _validationStarted = false;
                                   _currentPageIndex++;
                                 });
                               }
                             },
                             child: Text(
                               'NEXT',
-                              style: Common.getWizardButtonTextStyle(),
+                              style: Common.getWizardSubmitButtonTextStyle(),
                             ),
                           ),
                         if (_currentPageIndex == 1)
                           ElevatedButton(
                             style: Common.getWizardSubmitButtonStyle(),
-                            onPressed: _submitForm,
+                            onPressed: _submitting ? null : _submitForm,
                             child: Text(
                               'SUBMIT',
                               style: Common.getWizardSubmitButtonTextStyle(),
@@ -416,7 +489,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   }
 
   Padding buildCourseAutoCompletePadding(
-      Iterable<Course> options, AutocompleteOnSelected<Course> onSelected) {
+    Iterable<Course> options,
+    AutocompleteOnSelected<Course> onSelected,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(left: 0.0, right: 30.0),
       child: Material(
@@ -426,15 +501,13 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
             borderRadius: BorderRadius.circular(8.0),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 4.0,
                 spreadRadius: 2.0,
               ),
             ],
           ),
-          constraints: const BoxConstraints(
-            maxHeight: 200.0,
-          ),
+          constraints: const BoxConstraints(maxHeight: 200.0),
           child: ListView.builder(
             padding: EdgeInsets.zero,
             itemCount: options.length,
@@ -445,16 +518,10 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                   onSelected(option);
                 },
                 child: ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: AssetImage(option.image),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                  leading: Common.thumbnail(
+                    option.image,
+                    size: 40,
+                    course: true,
                   ),
                   title: Text(
                     option.name,
@@ -468,24 +535,15 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                     children: [
                       Text(
                         'Type: ${option.type}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                       Text(
                         'Level: ${option.level}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ),
-                  trailing: Icon(
-                    Icons.arrow_forward,
-                    color: Colors.grey[600],
-                  ),
+                  trailing: Icon(Icons.arrow_forward, color: Colors.grey[600]),
                 ),
               );
             },
@@ -495,8 +553,10 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
     );
   }
 
-  Padding buildInstitutionAutoCompletePadding(Iterable<Institution> options,
-      AutocompleteOnSelected<Institution> onSelected) {
+  Padding buildInstitutionAutoCompletePadding(
+    Iterable<Institution> options,
+    AutocompleteOnSelected<Institution> onSelected,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(left: 0.0, right: 30.0),
       child: Material(
@@ -506,15 +566,13 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
             borderRadius: BorderRadius.circular(8.0),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 4.0,
                 spreadRadius: 2.0,
               ),
             ],
           ),
-          constraints: const BoxConstraints(
-            maxHeight: 200.0,
-          ),
+          constraints: const BoxConstraints(maxHeight: 200.0),
           child: ListView.builder(
             padding: EdgeInsets.zero,
             itemCount: options.length,
@@ -525,20 +583,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                   onSelected(option);
                 },
                 child: ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: option.image.startsWith("assets/images/")
-                            ? AssetImage(option.image)
-                            : NetworkImage(option.image)
-                                as ImageProvider<Object>,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+                  leading: Common.thumbnail(option.image, size: 40),
                   title: Text(
                     option.name,
                     style: const TextStyle(
@@ -551,24 +596,15 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                     children: [
                       Text(
                         'Cell Number: ${option.cellNumber}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                       Text(
                         'Accreditation Number: ${option.accreditedNumber}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ),
-                  trailing: Icon(
-                    Icons.arrow_forward,
-                    color: Colors.grey[600],
-                  ),
+                  trailing: Icon(Icons.arrow_forward, color: Colors.grey[600]),
                 ),
               );
             },
@@ -579,7 +615,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   }
 
   Padding buildAutoCompletePadding(
-      Iterable<String> options, AutocompleteOnSelected<String> onSelected) {
+    Iterable<String> options,
+    AutocompleteOnSelected<String> onSelected,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(left: 0.0, right: 30.0),
       child: Material(
@@ -589,15 +627,13 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
             borderRadius: BorderRadius.circular(8.0),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 4.0,
                 spreadRadius: 2.0,
               ),
             ],
           ),
-          constraints: const BoxConstraints(
-            maxHeight: 200.0,
-          ),
+          constraints: const BoxConstraints(maxHeight: 200.0),
           child: ListView.builder(
             padding: EdgeInsets.zero,
             itemCount: options.length,
@@ -619,24 +655,9 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
     );
   }
 
-  InputDecoration buildAutoCompleteDecoration(String label, String hint) {
-    return InputDecoration(
-      hintText: hint,
-      labelText: label,
-      filled: true,
-      fillColor: Colors.grey[50],
-      labelStyle: const TextStyle(
-        color: Common.primaryColor,
-        fontFamily: "DefaultFont",
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.orange),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.black),
-      ),
-    );
-  }
+  InputDecoration buildAutoCompleteDecoration(String label, String hint) =>
+      Common.buildInputDecoration(
+        label,
+        hint,
+      ).copyWith(prefixIcon: const Icon(Icons.search_rounded));
 }

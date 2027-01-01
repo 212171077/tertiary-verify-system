@@ -12,6 +12,7 @@ import 'package:tertiary_verify/pages/search_institution.dart';
 import 'package:tertiary_verify/pages/welcome.dart';
 import 'package:provider/provider.dart';
 import 'service/session_provider.dart';
+import 'pages/common.dart';
 
 // Import your SessionProvider class here
 
@@ -56,16 +57,8 @@ class MyApp extends StatelessWidget {
         "report_course": (context) => const ReportCoursePage(),
       },
       color: Colors.white,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSwatch(
-          primarySwatch: Colors.green,
-        ).copyWith(
-          primary: Colors.orange,
-        ),
-      ),
+      theme: Common.theme,
+      debugShowCheckedModeBanner: false,
     );
   }
 }
-
-
-

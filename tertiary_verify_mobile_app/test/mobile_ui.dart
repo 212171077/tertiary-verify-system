@@ -30,7 +30,20 @@ class MobileUi {
       await tester.pump(const Duration(milliseconds: 100));
       if (finder.evaluate().isNotEmpty) return;
     }
-    fail('Timed out waiting for $finder');
+    final visible = tester.allWidgets
+        .whereType<Text>()
+        .map((widget) => widget.data)
+        .whereType<String>()
+        .where((value) => value.trim().isNotEmpty)
+        .take(45);
+    final fields = tester.allWidgets.whereType<TextField>().map(
+      (widget) =>
+          '${widget.decoration?.labelText ?? widget.decoration?.hintText}: ${widget.controller?.text}',
+    );
+    fail(
+      'Timed out waiting for $finder. Visible text: ${visible.join(' | ')}. '
+      'Input values: ${fields.join(' | ')}',
+    );
   }
 
   Future<void> settle() async {
@@ -55,9 +68,33 @@ class MobileUi {
     await wait(target);
     expect(target, findsOneWidget);
     await tester.ensureVisible(target);
-    await tester.enterText(target, value);
-    if (unfocus) FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 150));
+    // Reacquire focus explicitly after route transitions/modal dismissals. The
+    // Android keyboard can otherwise restore the previous composing value.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      await tester.enterText(target, value);
+      await tester.pump(const Duration(milliseconds: 200));
+      if (unfocus) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump(const Duration(milliseconds: 200));
+        // A native keyboard can still resize the viewport while it closes.
+        // Wait for the real inset (zero in mocked tests) before the next tap.
+        for (
+          var frame = 0;
+          frame < 20 && tester.view.viewInsets.bottom > 0;
+          frame++
+        ) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      if (tester.widget<TextField>(target).controller?.text == value) return;
+    }
+    expect(
+      tester.widget<TextField>(target).controller?.text,
+      value,
+      reason: 'Text input did not commit the requested value for $label',
+    );
   }
 
   Future<void> shot(String name) async {
@@ -149,6 +186,10 @@ class MobileUi {
           )
           .first,
     );
+    // Bring the expanded metadata into view before taking its screenshot.
+    await wait(text('Course level'));
+    await tester.ensureVisible(text('Course level'));
+    await tester.pump(const Duration(milliseconds: 250));
     await shot('06-institution-course-expanded');
     await tap(find.byIcon(Icons.arrow_back_rounded));
     await settle();
@@ -179,6 +220,7 @@ class MobileUi {
     await shot('09-course-institution-details');
     await tap(find.byIcon(Icons.arrow_back_rounded));
     await settle();
+    await wait(text('Accredited Courses'));
     await enter('Enter course name...', 'not-a-real-course-128');
     await wait(text('Course not found'));
     await shot('10-course-empty');
@@ -332,6 +374,14 @@ class MobileUi {
           await shot('30-reference-not-found');
         }
         await tap(find.byIcon(Icons.close));
+        await settle();
+        expect(
+          text('Invalid reference number'),
+          findsNothing,
+          reason:
+              'The previous error sheet must dismiss before checking another reference.',
+        );
+        await wait(field('Reference Number'));
       }
     }
     await enter('Reference Number', reference.toLowerCase());

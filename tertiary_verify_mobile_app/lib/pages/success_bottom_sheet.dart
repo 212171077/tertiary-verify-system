@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tertiary_verify/pages/common.dart';
 
-class SuccessBottomSheet extends StatefulWidget {
+class SuccessBottomSheet extends StatelessWidget {
   final String title;
   final String message;
   final String navTo;
@@ -18,110 +18,90 @@ class SuccessBottomSheet extends StatefulWidget {
   });
 
   @override
-  _SuccessBottomSheetState createState() => _SuccessBottomSheetState();
+  Widget build(BuildContext context) => ResultBottomSheet(
+    title: title,
+    message: message,
+    navTo: navTo,
+    eventDesc: eventDesc,
+    eventTitle: eventTitle,
+    success: true,
+  );
 }
 
-class _SuccessBottomSheetState extends State<SuccessBottomSheet>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<Offset> _animation;
+class ResultBottomSheet extends StatelessWidget {
+  final String title, message, navTo, eventDesc, eventTitle;
+  final bool success;
+  const ResultBottomSheet({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.navTo,
+    required this.eventDesc,
+    required this.eventTitle,
+    required this.success,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _animation = Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    ));
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    double messageHeight = widget.message.length * 3.5;
-    if (messageHeight < 240) {
-      messageHeight = 240;
-    }
-    return SlideTransition(
-      position: _animation,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(2, 2, 2, 2),
-        height: messageHeight,
-        decoration: BoxDecoration(
-          color: Common.primaryColor.withOpacity(0.1),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
-          ),
-          border: Border.all(color: Common.primaryColor),
-        ),
-        child: Stack(
-          children: [
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    Navigator.pushNamed(context, widget.navTo);
-                  },
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Spacer(),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Common.dividerGreyColor,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
+              const Expanded(child: SizedBox()),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              tooltip: 'Close',
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                if (success && navTo.isNotEmpty) {
+                  navigator.pushNamed(navTo);
+                }
+              },
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontFamily: "DefaultFont",
-                    ),
-                  ),
-                ),
-                Flexible(child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.thumb_up_alt_outlined,
-                        color: Common.primaryColor,
-                      ),
-                      title: Text(
-                        widget.message,
-                        style: const TextStyle(
-                          fontFamily: "DefaultFont",
-                        ),
-                      ),
-                    ),
-                  ],
-                )),
-                const SizedBox(
-                  height: 10,
-                ),
-                Common.buildCloseOutlinedButton(
-                    context, widget.navTo, widget.eventTitle, widget.eventDesc),
-              ],
+          ),
+          Center(
+            child: Common.iconBadge(
+              success ? Icons.check_circle_outline : Icons.error_outline,
+              size: 64,
+              foreground: success ? Common.primaryColor : Common.danger,
+              background: success ? Common.paleGreen : const Color(0xFFFEECEB),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 13),
+          Text(title, textAlign: TextAlign.center, style: Common.heading),
+          const SizedBox(height: 9),
+          Text(message, textAlign: TextAlign.center, style: Common.body),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            child: Common.buildCloseOutlinedButton(
+              context,
+              navTo,
+              eventTitle,
+              eventDesc,
+            ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
