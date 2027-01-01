@@ -8,12 +8,28 @@ import '../model/reported_institution.dart';
 
 class TertiaryVerifyService {
   //static String hostName = "http://localhost:8081/api/tertiary_verify";
-  static String hostName = "https://tertiaryverify.dedicated.co.za:8082/api/tertiary_verify";
-  
+  static String hostName =
+      "https://tertiaryverify.dedicated.co.za:8082/api/tertiary_verify";
+
+  static String institutionImage(dynamic value) {
+    final image = value is String ? value.trim() : '';
+    if (image == 'assets/images/institution.png' ||
+        image == '/assets/images/institution.png') {
+      return 'assets/images/institution.png';
+    }
+    final uri = Uri.tryParse(image);
+    if (uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty) {
+      return image;
+    }
+    return 'assets/images/institution.png';
+  }
 
   static Future<List<CourseDetail>> fetchAccreditedCourses() async {
-    final response =
-        await http.get(Uri.parse('$hostName/find_accredited_courses'));
+    final response = await http
+        .get(Uri.parse('$hostName/find_accredited_courses'))
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
@@ -21,31 +37,34 @@ class TertiaryVerifyService {
 
       for (var courseData in data) {
         final course = CourseDetail(
-            image: "assets/images/course.png",
-            name: courseData['name'],
-            type: courseData['type'],
-            level: courseData['level'],
-            institutions: []);
+          image: "assets/images/course.png",
+          name: courseData['name'],
+          type: courseData['type'],
+          level: courseData['level'],
+          institutions: [],
+        );
 
         for (var inst in courseData['institutionList']) {
           final institution = Institution(
-              id: inst['id'],
-              name: inst['name'],
-              knownAs: inst['knownAs'],
-              cellNumber: inst['cellNumber'],
-              email: inst['email'],
-              accreditedNumber: inst['accreditedNumber'],
-              addressList: inst['addressList'].cast<String>(),
-              image: inst['image'],
-              accreditedStartDate: inst['accreditedStartDate'],
-              accreditedEndDate: inst['accreditedEndDate'],
-              applyLink: inst['applyLink'],
-              showApplyLink: inst['prioritize'] == true &&
-                  inst['applyLink'] != null &&
-                  inst['applyLink'].isNotEmpty,
-              status: inst['status'],
-              statusDescription: inst['statusDescription'],
-              prioritize: inst['prioritize']);
+            id: inst['id'],
+            name: inst['name'],
+            knownAs: inst['knownAs'],
+            cellNumber: inst['cellNumber'],
+            email: inst['email'],
+            accreditedNumber: inst['accreditedNumber'],
+            addressList: inst['addressList'].cast<String>(),
+            image: institutionImage(inst['image']),
+            accreditedStartDate: inst['accreditedStartDate'],
+            accreditedEndDate: inst['accreditedEndDate'],
+            applyLink: inst['applyLink'] ?? '',
+            showApplyLink:
+                inst['prioritize'] == true &&
+                inst['applyLink'] != null &&
+                inst['applyLink'].isNotEmpty,
+            status: inst['status'],
+            statusDescription: inst['statusDescription'],
+            prioritize: inst['prioritize'] == true,
+          );
 
           course.institutions.add(institution);
         }
@@ -59,7 +78,9 @@ class TertiaryVerifyService {
   }
 
   static Future<List<Course>> findAllCourses() async {
-    final response = await http.get(Uri.parse('$hostName/find_all_courses'));
+    final response = await http
+        .get(Uri.parse('$hostName/find_all_courses'))
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
@@ -67,11 +88,12 @@ class TertiaryVerifyService {
 
       for (var cs in data) {
         final course = Course(
-            id: cs['id'],
-            image: "assets/images/course.png",
-            name: cs['description'],
-            type: cs['courseType'],
-            level: cs['courseLevel']);
+          id: cs['id'],
+          image: "assets/images/course.png",
+          name: cs['description'],
+          type: cs['courseType'],
+          level: cs['courseLevel'],
+        );
 
         courses.add(course);
       }
@@ -82,8 +104,9 @@ class TertiaryVerifyService {
   }
 
   static Future<List<Institution>> fetchAccreditedInstitutions() async {
-    final response =
-        await http.get(Uri.parse('$hostName/find_accredited_institutions'));
+    final response = await http
+        .get(Uri.parse('$hostName/find_accredited_institutions'))
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
@@ -91,23 +114,25 @@ class TertiaryVerifyService {
 
       for (var inst in data) {
         final institution = Institution(
-            id: inst['id'],
-            name: inst['name'],
-            knownAs: inst['knownAs'],
-            cellNumber: inst['cellNumber'],
-            email: inst['email'],
-            accreditedNumber: inst['accreditedNumber'],
-            addressList: inst['addressList'].cast<String>(),
-            image: inst['image'],
-            accreditedStartDate: inst['accreditedStartDate'],
-            accreditedEndDate: inst['accreditedEndDate'],
-            applyLink: inst['applyLink'],
-            showApplyLink: inst['prioritize'] == true &&
-                inst['applyLink'] != null &&
-                inst['applyLink'].isNotEmpty,
-            status: inst['status'],
-            statusDescription: inst['statusDescription'],
-            prioritize: inst['prioritize']);
+          id: inst['id'],
+          name: inst['name'],
+          knownAs: inst['knownAs'],
+          cellNumber: inst['cellNumber'],
+          email: inst['email'],
+          accreditedNumber: inst['accreditedNumber'],
+          addressList: inst['addressList'].cast<String>(),
+          image: institutionImage(inst['image']),
+          accreditedStartDate: inst['accreditedStartDate'],
+          accreditedEndDate: inst['accreditedEndDate'],
+          applyLink: inst['applyLink'] ?? '',
+          showApplyLink:
+              inst['prioritize'] == true &&
+              inst['applyLink'] != null &&
+              inst['applyLink'].isNotEmpty,
+          status: inst['status'],
+          statusDescription: inst['statusDescription'],
+          prioritize: inst['prioritize'] == true,
+        );
         institutions.add(institution);
       }
 
@@ -118,8 +143,9 @@ class TertiaryVerifyService {
   }
 
   static Future<List<Institution>> findAllInstitutions() async {
-    final response =
-        await http.get(Uri.parse('$hostName/find_all_institutions'));
+    final response = await http
+        .get(Uri.parse('$hostName/find_all_institutions'))
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
@@ -127,23 +153,25 @@ class TertiaryVerifyService {
 
       for (var inst in data) {
         final institution = Institution(
-            id: inst['id'],
-            name: inst['institutionName'],
-            knownAs: '',
-            cellNumber: inst['contactNumber'],
-            email: '',
-            accreditedNumber: inst['accreditationNumber'],
-            addressList: [],
-            image: inst['image'],
-            accreditedStartDate: '',
-            accreditedEndDate: '',
-            applyLink: inst['applyLink'],
-            showApplyLink: inst['prioritize'] == true &&
-                inst['applyLink'] != null &&
-                inst['applyLink'].isNotEmpty,
-            status: inst['status'],
-            statusDescription: inst['statusDescription'],
-            prioritize: inst['prioritize']);
+          id: inst['id'],
+          name: inst['institutionName'],
+          knownAs: '',
+          cellNumber: inst['contactNumber'],
+          email: '',
+          accreditedNumber: inst['accreditationNumber'],
+          addressList: [],
+          image: institutionImage(inst['image']),
+          accreditedStartDate: '',
+          accreditedEndDate: '',
+          applyLink: inst['applyLink'] ?? '',
+          showApplyLink:
+              inst['prioritize'] == true &&
+              inst['applyLink'] != null &&
+              inst['applyLink'].isNotEmpty,
+          status: inst['status'],
+          statusDescription: inst['statusDescription'],
+          prioritize: inst['prioritize'] == true,
+        );
         institutions.add(institution);
       }
 
@@ -154,8 +182,9 @@ class TertiaryVerifyService {
   }
 
   static Future<List<Course>> fetchInstitutionCourses(int instID) async {
-    final response =
-        await http.get(Uri.parse('$hostName/find_institution_course/$instID'));
+    final response = await http
+        .get(Uri.parse('$hostName/find_institution_course/$instID'))
+        .timeout(const Duration(seconds: 20));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -164,11 +193,12 @@ class TertiaryVerifyService {
 
       for (var cs in data) {
         final course = Course(
-            id: cs['id'],
-            image: 'assets/images/course.png',
-            name: cs['description'],
-            type: cs['courseType'],
-            level: cs['courseLevel']);
+          id: cs['id'],
+          image: 'assets/images/course.png',
+          name: cs['description'],
+          type: cs['courseType'],
+          level: cs['courseLevel'],
+        );
         courses.add(course);
       }
 
@@ -186,32 +216,44 @@ class TertiaryVerifyService {
   }) async {
     final url = Uri.parse('$hostName/contact_us');
     final data = {
-      'cellNumber': phone,
+      'cellNumber': phone.startsWith('+27') ? '0${phone.substring(3)}' : phone,
       'email': email,
       'fullName': name,
-      'message': message
+      'message': message,
     };
 
-    final response = await http.post(url,
-        headers: {'Content-Type': 'application/json'}, body: json.encode(data));
-
-    if (response.statusCode == 200) {
-      return true;
-    } else {
+    try {
+      final response = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode(data),
+          )
+          .timeout(const Duration(seconds: 20));
+      return response.statusCode == 200 &&
+          jsonDecode(response.body)['success'] == true;
+    } catch (_) {
       return false;
     }
   }
 
   static Future<ReportedInstitution> findReportedInstitution(
-      String refNumber) async {
-    final response = await http
-        .get(Uri.parse('$hostName/find_reported_institution/$refNumber'));
+    String refNumber,
+  ) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(
+              '$hostName/find_reported_institution/${Uri.encodeComponent(refNumber.trim())}',
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
 
-      if (data['success']) {
-        return ReportedInstitution(
+        if (data['success']) {
+          return ReportedInstitution(
             success: true,
             institutionName: data['institutionName'],
             reportType: data['reportType'],
@@ -220,9 +262,10 @@ class TertiaryVerifyService {
             investigatorFeedback: data['investigatorFeedback'],
             status: data['status'],
             lastUpdatedDate: data['lastUpdatedDate'],
-            errorMessage: '');
-      } else {
-        return ReportedInstitution(
+            errorMessage: '',
+          );
+        } else {
+          return ReportedInstitution(
             success: false,
             institutionName: '',
             reportType: '',
@@ -231,10 +274,24 @@ class TertiaryVerifyService {
             investigatorFeedback: '',
             status: '',
             lastUpdatedDate: '',
-            errorMessage: data['errorMessage']);
+            errorMessage: data['errorMessage'],
+          );
+        }
+      } else {
+        throw Exception('Service unavailable');
       }
-    } else {
-      throw Exception('Service unavailable');
+    } catch (_) {
+      return ReportedInstitution(
+        success: false,
+        institutionName: '',
+        reportType: '',
+        reportedDate: '',
+        refNumber: '',
+        investigatorFeedback: '',
+        status: '',
+        lastUpdatedDate: '',
+        errorMessage: 'Service unavailable. Please try again later.',
+      );
     }
   }
 
@@ -267,19 +324,19 @@ class TertiaryVerifyService {
       'provinceName': provinceName,
       'instSuburb': instSuburb,
       'instPostalCode': instPostalCode,
-      'additionalInfo': additionalInfo
+      'additionalInfo': additionalInfo,
     };
 
     try {
-      final response = await http.post(url,
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode(data));
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        return false;
-      }
+      final response = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode(data),
+          )
+          .timeout(const Duration(seconds: 20));
+      return response.statusCode == 200 &&
+          jsonDecode(response.body)['success'] == true;
     } catch (e) {
       print("An error occurred: $e");
       return false;
@@ -293,7 +350,7 @@ class TertiaryVerifyService {
     required int instId,
     required String instName,
     required String instKnownAs,
-    required int courseId,
+    required int? courseId,
     required String courseType,
     required String userCellNumber,
     required String courseLevel,
@@ -311,28 +368,30 @@ class TertiaryVerifyService {
       'courseId': courseId,
       'courseType': courseType,
       'courseLevel': courseLevel,
-      'courseDesc': courseDesc
+      'courseDesc': courseDesc,
     };
 
     try {
-      final response = await http.post(url,
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode(data));
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        return false;
-      }
+      final response = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode(data),
+          )
+          .timeout(const Duration(seconds: 20));
+      return response.statusCode == 200 &&
+          jsonDecode(response.body)['success'] == true;
     } catch (e) {
       print("An error occurred: $e");
       return false;
     }
   }
 
-  static void saveStatistic(
-      {required String title,
-      required String description,
-      required String sessionId}) async {
+  static void saveStatistic({
+    required String title,
+    required String description,
+    required String sessionId,
+  }) async {
     final url = Uri.parse('$hostName/save_statistic');
     final data = {
       'title': title,
@@ -342,44 +401,51 @@ class TertiaryVerifyService {
     };
 
     await http
-        .post(url,
-            headers: {'Content-Type': 'application/json'},
-            body: json.encode(data))
+        .post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode(data),
+        )
         .then((response) {
+          if (response.statusCode == 200) {
+            // Request was successful.
+            print('Statistic saved successfully.');
+          } else {
+            // Handle the error.
+            print('Failed to save statistic: ${response.statusCode}');
+          }
+        })
+        .catchError((error) {
+          // Handle any exceptions.
+          print('Error: $error');
+        });
+  }
+
+  static Future<WelcomeData> getWelcomeData() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$hostName/get_welcome_data'))
+          .timeout(const Duration(seconds: 20));
+
       if (response.statusCode == 200) {
-        // Request was successful.
-        print('Statistic saved successfully.');
+        final data = jsonDecode(response.body);
+
+        if (data['success']) {
+          return WelcomeData(
+            dataPrivacyUrl: data['dataPrivacyUrl'],
+            errorMessage: '',
+          );
+        } else {
+          return WelcomeData(
+            dataPrivacyUrl: '',
+            errorMessage: data['errorMessage'],
+          );
+        }
       } else {
-        // Handle the error.
-        print('Failed to save statistic: ${response.statusCode}');
+        throw Exception('Service unavailable');
       }
-    }).catchError((error) {
-      // Handle any exceptions.
-      print('Error: $error');
-    });
-  }
-
-
- static Future<WelcomeData> getWelcomeData() async {
-  try {
-    final response = await http.get(Uri.parse('$hostName/get_welcome_data'));
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      if (data['success']) {
-        return WelcomeData(
-            dataPrivacyUrl: data['dataPrivacyUrl'], errorMessage: '');
-      } else {
-        return WelcomeData(
-            dataPrivacyUrl: '', errorMessage: data['errorMessage']);
-      }
-    } else {
-      throw Exception('Service unavailable');
+    } catch (e) {
+      return WelcomeData(dataPrivacyUrl: '', errorMessage: e.toString());
     }
-  } catch (e) {
-    return WelcomeData(dataPrivacyUrl: '', errorMessage: e.toString());
   }
-}
-
 }

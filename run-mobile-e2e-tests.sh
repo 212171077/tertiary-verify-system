@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+root=$PWD
+usage() {
+  echo "Usage: bash run-mobile-e2e-tests.sh [--device emulator-5554] [--unit-only]"
+  echo "Requires Flutter 3.35.7 or compatible, Java 17, and (live) an Android emulator, Node 22+, Docker Compose."
+}
+device=""
+unit_only=0
+while (( $# )); do
+  case "$1" in
+    --device|-d) [[ $# -ge 2 ]] || { usage; exit 2; }; device="$2"; shift 2;;
+    --unit-only) unit_only=1; shift;;
+    --help|-h) usage; exit 0;;
+    *) usage >&2; exit 2;;
+  esac
+done
+command -v flutter >/dev/null || { echo "Flutter SDK is not on PATH." >&2; exit 1; }
+command -v node >/dev/null || { echo "Node.js is required." >&2; exit 1; }
+export TV_E2E_RUN_ID="tv-e2e-$(node -e 'process.stdout.write(require("crypto").randomBytes(8).toString("hex"))')"
+export TV_MOBILE_REPORT_DIR="$root/test-results/mobile/$TV_E2E_RUN_ID"
+logdir="$TV_MOBILE_REPORT_DIR/logs"
+mkdir -p "$logdir"
+echo "Reports: $TV_MOBILE_REPORT_DIR"
+cd "$root/tertiary_verify_mobile_app"
+flutter pub get --enforce-lockfile 2>&1 | tee "$logdir/pub-get.log"
+flutter test --machine test > "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" 2> "$logdir/widget.log" || {
+  echo "Widget/unit tests failed: $TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2; exit 1;
+}
+echo "Widget/unit tests passed."
+if (( unit_only )); then exit 0; fi
+cd "$root"
+command -v adb >/dev/null || { echo "Android SDK platform-tools (adb) is required." >&2; exit 1; }
+if ! command -v docker >/dev/null || ! docker compose version >/dev/null || ! docker info >/dev/null; then
+  echo "Docker Engine and Docker Compose with a running daemon are required." >&2
+  exit 1
+fi
+if [[ -z "$device" ]]; then
+  mapfile -t devices < <(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
+  [[ ${#devices[@]} -eq 1 ]] || { echo "Start one Android emulator, or specify --device emulator-5554." >&2; exit 1; }
+  device="${devices[0]}"
+fi
+[[ "$device" =~ ^emulator-[0-9]+$ ]] || { echo "Use a dedicated Android emulator, not a physical device." >&2; exit 1; }
+[[ "$(adb -s "$device" get-state)" == "device" && "$(adb -s "$device" shell getprop sys.boot_completed | tr -d '\r')" == "1" ]] || {
+  echo "Wait for $device to finish booting." >&2; exit 1;
+}
+# Never replace an existing installation or run against a physical production device.
+app_id=com.tertiary.verify.tertiary_verify
+if adb -s "$device" shell pm path "$app_id" | grep -q '^package:'; then
+  echo "Use a clean test emulator: Tertiary Verify is already installed on $device." >&2; exit 1
+fi
+export E2E_COMPOSE_PROJECT="$TV_E2E_RUN_ID"
+export COMPOSE_PROJECT_NAME="$TV_E2E_RUN_ID"
+export E2E_WEB_PORT="${E2E_WEB_PORT:-4311}"
+export E2E_MAIL_PORT="${E2E_MAIL_PORT:-8127}"
+export E2E_LIVE_BASE_URL="http://127.0.0.1:$E2E_WEB_PORT"
+export E2E_MAIL_URL="http://127.0.0.1:$E2E_MAIL_PORT"
+node - "$E2E_WEB_PORT" "$E2E_MAIL_PORT" <<'JS'
+const ports=process.argv.slice(2);
+for(const p of ports) if (!/^\d+$/.test(p)||+p<1024||+p>65535) throw Error('Invalid test port');
+if(+ports[0]===+ports[1]) throw Error('Ports must be distinct');
+JS
+compose=(docker compose --env-file "$root/e2e-live/compose.env" --project-name "$TV_E2E_RUN_ID" --file "$root/docker-compose.e2e.yml" --file "$root/docker-compose.mobile-e2e.yml")
+if [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" || -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" ]]; then
+  echo "Refusing to reuse an existing project." >&2; exit 1
+fi
+# Refuse to change a forwarding rule belonging to another process.
+for port in "$E2E_WEB_PORT" "$E2E_MAIL_PORT"; do
+  if adb -s "$device" reverse --list | awk '{print $2}' | grep -Fxq "tcp:$port"; then
+    echo "adb reverse port $port already in use on $device." >&2; exit 1
+  fi
+done
+started=0
+web_forward=0
+mail_forward=0
+install_attempted=0
+cleanup() {
+  code=$?
+  trap - EXIT INT TERM
+  set +e
+  if (( install_attempted )); then
+    adb -s "$device" logcat -d -t 2000 > "$logdir/android.log" 2>&1
+    # The preflight refused existing installations. Remove only the test app.
+    adb -s "$device" uninstall "$app_id" > "$logdir/uninstall.log" 2>&1
+  fi
+  if (( web_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_WEB_PORT" || code=1; fi
+  if (( mail_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_MAIL_PORT" || code=1; fi
+  if (( started )); then
+    "${compose[@]}" ps --all > "$logdir/containers.log" 2>&1
+    "${compose[@]}" logs --no-color > "$logdir/stack.log" 2>&1
+    "${compose[@]}" down -v --remove-orphans || code=1
+  fi
+  node "$root/e2e-mobile/gallery.mjs" "$TV_MOBILE_REPORT_DIR" "$code" || code=1
+  echo "Report: $TV_MOBILE_REPORT_DIR/index.html"
+  exit "$code"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+started=1
+"${compose[@]}" up --build -d 2>&1 | tee "$logdir/startup.log"
+node "$root/e2e-live/wait-ready.mjs" 2>&1 | tee "$logdir/readiness.log"
+adb -s "$device" reverse --no-rebind "tcp:$E2E_WEB_PORT" "tcp:$E2E_WEB_PORT"
+web_forward=1
+adb -s "$device" reverse --no-rebind "tcp:$E2E_MAIL_PORT" "tcp:$E2E_MAIL_PORT"
+mail_forward=1
+cd "$root/tertiary_verify_mobile_app"
+install_attempted=1
+flutter drive --debug --device-id="$device" \
+  --driver=test_driver/mobile_driver.dart --target=integration_test/live_mobile_test.dart \
+  --dart-define="TV_E2E_RUN_ID=$TV_E2E_RUN_ID" \
+  --dart-define="TV_E2E_WEB_PORT=$E2E_WEB_PORT" \
+  --dart-define="TV_E2E_MAIL_PORT=$E2E_MAIL_PORT" \
+  2>&1 | tee "$logdir/flutter-drive.log"
+cd "$root"
+node e2e-mobile/verify-persistence.mjs 2>&1 | tee "$logdir/persistence.log"

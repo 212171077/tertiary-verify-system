@@ -16,8 +16,9 @@ class SearchCourse extends StatefulWidget {
 
 class _SearchCourseState extends State<SearchCourse> {
   // create a list to store the items
-  late List<CourseDetail> items;
+  List<CourseDetail> items = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   // create a text controller for the search input field
   final TextEditingController _searchController = TextEditingController();
@@ -39,19 +40,35 @@ class _SearchCourseState extends State<SearchCourse> {
 
   @override
   void initState() {
-    fetchCourseDetails();
     super.initState();
+    _searchController.addListener(() => _filterList(_searchController.text));
+    fetchCourseDetails();
   }
 
-  void fetchCourseDetails() async {
-    items = await TertiaryVerifyService.fetchAccreditedCourses();
-    _filteredList = items;
-    _searchController.addListener(() {
-      _filterList(_searchController.text);
-    });
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchCourseDetails() async {
     setState(() {
-      _isLoading = false;
+      _isLoading = true;
+      _loadFailed = false;
     });
+    try {
+      final result = await TertiaryVerifyService.fetchAccreditedCourses();
+      if (!mounted) return;
+      items = result;
+      _filterList(_searchController.text);
+      setState(() => _isLoading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
   @override
@@ -68,7 +85,7 @@ class _SearchCourseState extends State<SearchCourse> {
               "assets/images/search_course.png"),
           Padding(
             padding: const EdgeInsets.all(8.0),
-            child: !_isLoading
+            child: !_isLoading && !_loadFailed
                 ? TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
@@ -179,7 +196,9 @@ class _SearchCourseState extends State<SearchCourse> {
                       child: Common.buildProgressBar())
                   : null),
           Expanded(
-            child: _filteredList.isEmpty && !_isLoading
+            child: _loadFailed
+                ? Common.buildLoadError(fetchCourseDetails)
+                : _filteredList.isEmpty && !_isLoading
                 ? Center(
                     child: Container(
                       padding: const EdgeInsets.all(16),
@@ -239,9 +258,7 @@ class _SearchCourseState extends State<SearchCourse> {
                                       indent: 0,
                                       endIndent: 0,
                                     ),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.start,
+                                    Wrap(
                                       children: <Widget>[
                                         const Text("Course name : ",
                                             style: TextStyle(
@@ -255,9 +272,7 @@ class _SearchCourseState extends State<SearchCourse> {
                                       ],
                                     ),
                                     const SizedBox(height: 8),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.start,
+                                    Wrap(
                                       children: <Widget>[
                                         const Text("Course type   : ",
                                             style: TextStyle(
@@ -271,9 +286,7 @@ class _SearchCourseState extends State<SearchCourse> {
                                       ],
                                     ),
                                     const SizedBox(height: 8),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.start,
+                                    Wrap(
                                       children: <Widget>[
                                         const Text("Course Level : ",
                                             style: TextStyle(
@@ -383,7 +396,7 @@ class HorizontalInstCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             image: institutions[subIndex]
                                     .image
-                                    .contains("assets/images/")
+                                    .startsWith("assets/images/")
                                 ? AssetImage(institutions[subIndex].image)
                                 : NetworkImage(institutions[subIndex].image)
                                     as ImageProvider<Object>,

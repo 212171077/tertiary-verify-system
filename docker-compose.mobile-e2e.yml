@@ -1,0 +1,6 @@
+# Overlay on docker-compose.e2e.yml: reuse the backend, DB and Mailpit.
+# Only build the loopback proxy, not the Angular UI.
+services:
+  web:
+    build:
+      target: mobile-proxy

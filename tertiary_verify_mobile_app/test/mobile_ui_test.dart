@@ -1,0 +1,229 @@
+import 'dart:ui';
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:tertiary_verify/service/tertiary_verify_service.dart';
+import 'mobile_ui.dart';
+
+const approved = {
+  'id': 1,
+  'name': 'E2E Public Approved',
+  'knownAs': 'Approved alias',
+  'cellNumber': '0710000000',
+  'email': 'seed@example.invalid',
+  'accreditedNumber': 'E2E-PUBLIC-0',
+  'addressList': ['21 Public Test Road'],
+  'image': '/assets/images/profile.png',
+  'accreditedStartDate': '01/01/2026',
+  'accreditedEndDate': '01/01/2030',
+  'applyLink': '',
+  'prioritize': false,
+  'status': 'Approved',
+  'statusDescription': 'Fully accredited',
+};
+final provisional = {
+  ...approved,
+  'id': 2,
+  'name': 'E2E Public Provisional',
+  'accreditedNumber': 'E2E-PUBLIC-1',
+  'status': 'Provisionally Approved',
+};
+const course = {
+  'id': 1,
+  'description': 'E2E Public Course',
+  'courseType': 'Test Course Type',
+  'courseLevel': 'Test Level',
+};
+
+class MockServer {
+  final writes = <(String, Map<String, dynamic>)>[];
+  bool failContact = false;
+  final failNextGet = <String>{};
+
+  http.Client client() => MockClient((r) async {
+    expect(r.url.host, 'mobile.test.invalid');
+    final path = r.url.path.split('/').last;
+    Object data = {'success': true};
+    var status = 200;
+    if (r.method == 'POST') {
+      final value = jsonDecode(r.body) as Map<String, dynamic>;
+      writes.add((path, value));
+      if (path == 'contact_us' && failContact) status = 503;
+    } else {
+      if (failNextGet.remove(path)) {
+        return http.Response('{}', 503);
+      }
+      switch (path) {
+        case 'get_welcome_data':
+          data = {
+            'success': true,
+            'dataPrivacyUrl': 'https://example.invalid/privacy',
+          };
+          break;
+        case 'find_accredited_institutions':
+          data = [approved, provisional];
+          break;
+        case 'find_accredited_courses':
+          data = [
+            {
+              'name': 'E2E Public Course',
+              'type': 'Test Course Type',
+              'level': 'Test Level',
+              'institutionList': [approved, provisional],
+            },
+          ];
+          break;
+        case 'find_all_courses':
+        case '1':
+          data = [course];
+          break;
+        case 'find_all_institutions':
+          data = [
+            {
+              ...approved,
+              'institutionName': approved['name'],
+              'contactNumber': approved['cellNumber'],
+              'accreditationNumber': approved['accreditedNumber'],
+            },
+          ];
+          break;
+        default:
+          if (r.url.path.contains('find_reported_institution')) {
+            final ref = path.toUpperCase();
+            data = ref == 'E2E-MOBILE'
+                ? {
+                    'success': true,
+                    'institutionName': 'E2E Report mobile',
+                    'reportType': 'Bogus Institute',
+                    'reportedDate': '01/01/2027',
+                    'refNumber': 'E2E-mobile',
+                    'investigatorFeedback': 'None',
+                    'status': 'Submitted',
+                    'lastUpdatedDate': 'N/A',
+                  }
+                : {
+                    'success': false,
+                    'errorMessage': 'Invalid reference number',
+                  };
+          } else {
+            throw StateError('Unexpected request ${r.url.path}');
+          }
+      }
+    }
+    return http.Response(
+      jsonEncode(data),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+  });
+}
+
+void main() {
+  void scenario(
+    String title,
+    Future<void> Function(MobileUi, MockServer) flow,
+  ) {
+    testWidgets(title, (tester) async {
+      final server = MockServer();
+      final original = TertiaryVerifyService.hostName;
+      TertiaryVerifyService.hostName =
+          'https://mobile.test.invalid/api/tertiary_verify';
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 915);
+      addTearDown(() {
+        TertiaryVerifyService.hostName = original;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await http.runWithClient(
+        () => flow(MobileUi(tester, (_) async {}), server),
+        server.client,
+      );
+    });
+  }
+
+  scenario('institution search, filters, details and empty results', (
+    ui,
+    server,
+  ) async {
+    await ui.institutionSearch();
+  });
+  scenario('course search, institution cards and empty results', (
+    ui,
+    server,
+  ) async {
+    await ui.courseSearch();
+  });
+  scenario('contact form validation and payload', (ui, server) async {
+    await ui.contact('mobile-contact@example.invalid');
+    final calls = server.writes.where((r) => r.$1 == 'contact_us').toList();
+    expect(calls, hasLength(1));
+    expect(calls.single.$2, containsPair('cellNumber', '0710000000'));
+    expect(
+      calls.single.$2,
+      containsPair('message', 'Mobile E2E contact message'),
+    );
+  });
+  scenario('contact API failure renders error', (ui, server) async {
+    server.failContact = true;
+    await ui.contact('mobile-contact@example.invalid', failure: true);
+  });
+  scenario('institution wizard validates each step and preserves input', (
+    ui,
+    server,
+  ) async {
+    await ui.reportInstitution('mobile-institution@example.invalid');
+    final calls = server.writes
+        .where((r) => r.$1 == 'report_bogus_institution')
+        .toList();
+    expect(calls, hasLength(1));
+    expect(calls.single.$2, containsPair('provinceName', 'Gauteng'));
+    expect(calls.single.$2, containsPair('instPostalCode', '1234'));
+  });
+  for (final manual in [false, true]) {
+    scenario('course wizard reports ${manual ? "manual" : "linked"} course', (
+      ui,
+      server,
+    ) async {
+      await ui.reportCourse('mobile-course@example.invalid', manual: manual);
+      final calls = server.writes
+          .where((r) => r.$1 == 'report_bogus_course')
+          .toList();
+      expect(calls, hasLength(1));
+      expect(calls.single.$2['courseId'], manual ? isNull : 1);
+      expect(
+        calls.single.$2['courseDesc'],
+        manual ? 'Mobile manual course' : 'E2E Public Course',
+      );
+      expect(calls.single.$2['instId'], 1);
+    });
+  }
+  scenario('reference help, invalid/deleted references and valid status', (
+    ui,
+    server,
+  ) async {
+    await ui.checkStatus('E2E-mobile', 'E2E Report mobile', info: true);
+  });
+  for (final (menu, endpoint, field) in [
+    ('Search Institution', 'find_accredited_institutions', 'Enter keyword...'),
+    ('Search Course', 'find_accredited_courses', 'Enter course name...'),
+  ]) {
+    scenario('$menu retries after a server error', (ui, server) async {
+      server.failNextGet.add(endpoint);
+      await ui.openHome();
+      await ui.go(menu);
+      await ui.wait(ui.text('Unable to load data. Please try again.'));
+      await ui.tap(ui.text('RETRY'));
+      await ui.wait(ui.field(field));
+      expect(ui.text('Unable to load data. Please try again.'), findsNothing);
+    });
+  }
+  scenario('compact phone can reach the contact form and its validation', (
+    ui,
+    server,
+  ) async {
+    ui.tester.view.physicalSize = const Size(360, 800);
+    await ui.contact('mobile-contact@example.invalid');
+  });
+}

@@ -106,8 +106,10 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
           instPostalCode: _postalCodeController.text,
           additionalInfo: _additionalInfo.text);
 
+      if (!mounted) return;
       if (isSent) {
         showModalBottomSheet(
+          isScrollControlled: true,
           context: context,
           builder: (BuildContext context) {
             return const SuccessBottomSheet(
@@ -126,6 +128,7 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
         );
       } else {
         showModalBottomSheet(
+          isScrollControlled: true,
           context: context,
           builder: (BuildContext context) {
             return const FailureBottomSheet(
@@ -358,7 +361,7 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
                                     ),
                                   ),
                                   validator: (value) {
-                                    if (!_isProvinceSelected) {
+                                    if (!_isProvinceSelected || value != _province) {
                                       return 'Please select a province'; // Return the error message if institution is not selected
                                     }
                                     return null; // Return null if there are no validation errors

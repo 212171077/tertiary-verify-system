@@ -51,8 +51,8 @@ class _FailureBottomSheetState extends State<FailureBottomSheet>
   @override
   Widget build(BuildContext context) {
     double messageHeight = widget.message.length * 3.5;
-    if (messageHeight < 200) {
-      messageHeight = 200;
+    if (messageHeight < 240) {
+      messageHeight = 240;
     }
     return SlideTransition(
       position: _animation,
@@ -94,7 +94,7 @@ class _FailureBottomSheetState extends State<FailureBottomSheet>
                     ),
                   ),
                 ),
-                ListView(
+                Flexible(child: ListView(
                   shrinkWrap: true,
                   children: [
                     ListTile(
@@ -108,7 +108,7 @@ class _FailureBottomSheetState extends State<FailureBottomSheet>
                       ),
                     ),
                   ],
-                ),
+                )),
                 const SizedBox(
                   height: 10,
                 ),

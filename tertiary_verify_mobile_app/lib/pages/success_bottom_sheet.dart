@@ -52,8 +52,8 @@ class _SuccessBottomSheetState extends State<SuccessBottomSheet>
   @override
   Widget build(BuildContext context) {
     double messageHeight = widget.message.length * 3.5;
-    if (messageHeight < 200) {
-      messageHeight = 200;
+    if (messageHeight < 240) {
+      messageHeight = 240;
     }
     return SlideTransition(
       position: _animation,
@@ -95,7 +95,7 @@ class _SuccessBottomSheetState extends State<SuccessBottomSheet>
                     ),
                   ),
                 ),
-                ListView(
+                Flexible(child: ListView(
                   shrinkWrap: true,
                   children: [
                     ListTile(
@@ -111,7 +111,7 @@ class _SuccessBottomSheetState extends State<SuccessBottomSheet>
                       ),
                     ),
                   ],
-                ),
+                )),
                 const SizedBox(
                   height: 10,
                 ),

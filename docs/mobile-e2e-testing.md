@@ -1,0 +1,104 @@
+# Tertiary Verify mobile testing
+
+The Flutter suite is independent of the Angular Playwright suite. It exercises the
+production mobile widgets and service calls; it does not use the production API,
+database, SMTP server, credentials or signing keys.
+
+## Run on Ubuntu
+
+Prerequisites:
+
+- Flutter **3.35.7** (Dart 3.9.2), or a compatible SDK meeting the committed lockfile.
+  Run `flutter doctor -v`. Use an Android-compatible JDK 17 and Android SDK,
+  platform-tools and build-tools installed through Android Studio.
+- Node.js 22+; Docker Engine with Docker Compose, and sufficient space to build
+  the backend test image.
+- A dedicated booted Android emulator (Android Studio Device Manager; recommended
+  phone API 35 or compatible with your Flutter SDK). Use a clean emulator with no
+  Tertiary Verify application already installed. The runner **refuses to replace an
+  existing app or to run on a physical phone**. Use a separate test AVD from your
+  regular development device.
+
+From the monorepo root:
+
+```bash
+bash run-mobile-e2e-tests.sh --unit-only
+# Start the Android emulator and check adb devices.
+adb devices
+bash run-mobile-e2e-tests.sh --device emulator-5554
+```
+
+If exactly one emulator is connected, omit `--device`. The full command
+automatically runs mocked widget/unit checks first, builds/starts the isolated
+backend, waits for the seed marker and Mailpit, sets up local adb reverse
+forwarding, drives the actual Flutter UI, verifies database state independently
+with the test-only SELECT user, and captures logs before tearing down that
+specific Compose project and its disposable volume. A failed scenario gives a
+nonzero exit code. Nothing is deployed. The default host ports are 4311 and
+8127, distinct from the web tests; override both if necessary:
+
+```bash
+E2E_WEB_PORT=4411 E2E_MAIL_PORT=8227 bash run-mobile-e2e-tests.sh
+```
+
+The Android emulator is the supported live runner. iOS testing needs a Mac and
+separate simulator configuration; neither the iOS target nor Play Store release
+signing is changed here. Re-run on another clean emulator to compare devices.
+
+## Test coverage
+
+| Feature | Widget / unit | Live device / database |
+| --- | --- | --- |
+| Welcome, home, navigation, privacy link availability | ✓ | ✓ |
+| Accredited institution search by name and accreditation number, visible vs non-current institutions, empty results, details, institution courses | ✓ | ✓ |
+| Course search, accredited institution cards, details, no results | ✓ | ✓ |
+| Contact form required fields, phone/email validation, payload, server failure | ✓ | ✓; actual persistence and support/reporter emails |
+| Report institution, 3 steps, back navigation, required fields, province choice, exact postal code | ✓ | ✓; stored address, investigator, reference, email, tracking |
+| Report course, 2 steps, lookup selection, required fields, linked or manually entered course | ✓ | ✓; linked IDs or manual description, assigned investigator, acknowledgement emails |
+| Report status help, empty/unknown/deleted references, valid case-insensitive reference | ✓ | ✓; status email and new report tracking |
+| Network errors | ✓; directory error and retry | ✓; unreachable contact endpoint and zero persistence |
+| Smaller screen | ✓; 360×800 layout in widget runner | Run on additional clean AVDs |
+| Session identity, validation boundaries, institution image fallback | ✓ | Covered via UI |
+
+All eight active named routes, wizard steps, expanded results, empty states,
+reference-number dialog, validation and success/failure sheets are exercised.
+The privacy link is verified as available; opening an external browser and
+third-party institution/application links are not automated. The live test
+does not exercise Angular-only sign-in, administrative approval or user editing
+pages, which remain covered by the web suites.
+
+## Results
+
+Each full run writes an independent directory:
+`test-results/mobile/tv-e2e-<run-id>/`.
+
+- `index.html` – open in a browser for the screenshot gallery, pass/fail
+  indicator and links to logs.
+- `screenshots/*.png` – screenshots captured from the Android app by
+  Flutter integration_test's screenshot API and saved on the host by the driver.
+- `widget-results.jsonl`, `integration_response_data.json` – machine-readable
+  results (the latter is additional driver response information, when returned).
+- `logs/flutter-drive.log`, `logs/android.log`, `logs/persistence.log`,
+  `logs/startup.log`, `logs/readiness.log`, `logs/stack.log` – diagnostics.
+
+The unit-only command emits the widget JSONL report and dependency/test logs;
+it doesn't create device screenshots. Screenshots available only after
+device test execution are not substituted with browser screenshots.
+
+## Safety and fixture design
+
+The mobile overlay uses the existing E2E backend, MySQL and Mailpit Compose
+services, but builds a small Nginx proxy rather than Angular. The backend and
+database live on an internal Docker network, with only loopback proxy ports
+published. The device's app endpoint is overridden by the test harness only
+after verifying the exact generated readiness marker and database name.
+The production default remains unchanged. The only cleartext exception is
+the Android debug manifest, scoped to loopback; the release manifest and
+signing config are untouched. Every email is synthetic and sent to Mailpit
+rather than any actual recipient. The runner checks existing ADB forwarding
+rules before adding its own and removes only its own mappings.
+
+The native Android/MySQL execution must be verified on a computer with Docker
+and an Android emulator. The Flutter widget suite uses the same UI helper
+flows with deterministic HTTP payloads; it is not evidence of native device or
+MySQL success on its own.

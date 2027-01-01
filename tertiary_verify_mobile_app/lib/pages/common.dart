@@ -386,6 +386,19 @@ static ButtonStyle getWizardSubmitButtonStyle() {
     );
   }
 
+  static Widget buildLoadError(VoidCallback retry) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Unable to load data. Please try again.',
+              textAlign: TextAlign.center),
+          TextButton(onPressed: retry, child: const Text('RETRY')),
+        ],
+      ),
+    );
+  }
+
   static Column buildProgressBar() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

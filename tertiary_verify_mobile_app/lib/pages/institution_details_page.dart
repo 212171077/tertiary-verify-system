@@ -21,6 +21,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
   // create a list to store the items
   List<Course> items = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
   Institution? institution;
 
   // create a text controller for the search input field
@@ -44,6 +45,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(() => _filterList(_searchController.text));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (institution != null) {
         fetchInstitutionCourses(institution!.id);
@@ -51,15 +53,30 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
     });
   }
 
-  void fetchInstitutionCourses(int instID) async {
-    items = await TertiaryVerifyService.fetchInstitutionCourses(instID);
-    _filteredList = items;
-    _searchController.addListener(() {
-      _filterList(_searchController.text);
-    });
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchInstitutionCourses(int instID) async {
     setState(() {
-      _isLoading = false;
+      _isLoading = true;
+      _loadFailed = false;
     });
+    try {
+      final result = await TertiaryVerifyService.fetchInstitutionCourses(instID);
+      if (!mounted) return;
+      items = result;
+      _filterList(_searchController.text);
+      setState(() => _isLoading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
   @override
@@ -109,7 +126,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                             width: double.infinity,
                             child: Stack(
                               children: [
-                                institution!.image.contains("assets/images/")
+                                institution!.image.startsWith("assets/images/")
                                     ? Image.asset(
                                         institution!.image,
                                         width: double.infinity,
@@ -542,7 +559,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                             children: [
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
-                                child: !_isLoading
+                                child: !_isLoading && !_loadFailed
                                     ? TextField(
                                         controller: _searchController,
                                         decoration: InputDecoration(
@@ -683,7 +700,9 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                                           child: Common.buildProgressBar())
                                       : null),
                               Expanded(
-                                child: ListView.builder(
+                                child: _loadFailed
+                                    ? Common.buildLoadError(() => fetchInstitutionCourses(institution!.id))
+                                    : ListView.builder(
                                   itemCount: _filteredList.length,
                                   itemBuilder: (context, index) {
                                     return Card(

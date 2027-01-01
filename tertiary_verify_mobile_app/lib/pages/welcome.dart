@@ -121,7 +121,8 @@ class _WelcomeState extends State<Welcome> {
                   ),
                   textAlign: TextAlign.center,
                 );
-              } else if (snapshot.hasError) {
+              } else if (snapshot.hasError || snapshot.data == null ||
+                  snapshot.data!.dataPrivacyUrl.isEmpty) {
                 return const Text(
                   'Error loading data privacy URL',
                   style: TextStyle(

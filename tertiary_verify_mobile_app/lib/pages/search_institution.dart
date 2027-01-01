@@ -16,8 +16,9 @@ class SearchInstitution extends StatefulWidget {
 
 class _SearchInstitutionState extends State<SearchInstitution> {
   // create a list to store the items
-  late List<Institution> items;
+  List<Institution> items = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   // create a text controller for the search input field
   final TextEditingController _searchController = TextEditingController();
@@ -40,19 +41,35 @@ class _SearchInstitutionState extends State<SearchInstitution> {
 
   @override
   void initState() {
-    fetchInstitutions();
     super.initState();
+    _searchController.addListener(() => _filterList(_searchController.text));
+    fetchInstitutions();
   }
 
-  void fetchInstitutions() async {
-    items = await TertiaryVerifyService.fetchAccreditedInstitutions();
-    _filteredList = items;
-    _searchController.addListener(() {
-      _filterList(_searchController.text);
-    });
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchInstitutions() async {
     setState(() {
-      _isLoading = false;
+      _isLoading = true;
+      _loadFailed = false;
     });
+    try {
+      final result = await TertiaryVerifyService.fetchAccreditedInstitutions();
+      if (!mounted) return;
+      items = result;
+      _filterList(_searchController.text);
+      setState(() => _isLoading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
   String applyLink = '';
@@ -80,7 +97,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
               "assets/images/search_inst.png"),
           Padding(
             padding: const EdgeInsets.all(8.0),
-            child: !_isLoading
+            child: !_isLoading && !_loadFailed
                 ? Column(
                     children: [
                       Padding(
@@ -201,7 +218,9 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                       child: Common.buildProgressBar())
                   : null),
           Expanded(
-            child: _filteredList.isEmpty && !_isLoading
+            child: _loadFailed
+                ? Common.buildLoadError(fetchInstitutions)
+                : _filteredList.isEmpty && !_isLoading
                 ? Center(
                     child: Container(
                       padding: const EdgeInsets.all(16),
@@ -239,7 +258,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                             child: ExpansionTile(
                               leading: _filteredList[index]
                                       .image
-                                      .contains("assets/images/")
+                                      .startsWith("assets/images/")
                                   ? Image.asset(
                                       _filteredList[index].image,
                                       width: 50,
@@ -256,7 +275,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
                                     children: [
                                       const Text(
                                         "Accredited start date :",
@@ -279,7 +298,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                                       ),
                                     ],
                                   ),
-                                  Row(
+                                  Wrap(
                                     children: [
                                       const Text(
                                         "Accredited end date   :",

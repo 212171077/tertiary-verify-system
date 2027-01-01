@@ -26,8 +26,8 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   late TextEditingController _courseController;
   late TextEditingController _additionalInfoController;
 
-  late List<Course> _courseList;
-  late List<Institution> _institutionList;
+  List<Course> _courseList = [];
+  List<Institution> _institutionList = [];
 
   late Course _course;
   late Institution _institution;
@@ -49,8 +49,19 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
   }
 
   void fetchData() async {
-    _courseList = await TertiaryVerifyService.findAllCourses();
-    _institutionList = await TertiaryVerifyService.findAllInstitutions();
+    try {
+      final courses = await TertiaryVerifyService.findAllCourses();
+      final institutions = await TertiaryVerifyService.findAllInstitutions();
+      if (!mounted) return;
+      setState(() {
+        _courseList = courses;
+        _institutionList = institutions;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to load courses or institutions. Please reopen this page.')));
+    }
   }
 
   @override
@@ -74,11 +85,11 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
 
     if (_formKey.currentState!.validate()) {
       String courseDesc = '';
-      String courseId = '';
+      int? courseId;
       String courseType = '';
       String courseLevel = '';
       if (_isCourseSelected) {
-        courseId = _course.id.toString();
+        courseId = _course.id;
         courseType = _course.type;
         courseLevel = _course.level;
         courseDesc = _course.name;
@@ -93,14 +104,16 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
           instId: _institution.id,
           instName: _institution.name,
           instKnownAs: _institution.knownAs,
-          courseId: int.parse(courseId),
+          courseId: courseId,
           courseType: courseType,
           userCellNumber: _cellController.text.trim(),
           courseLevel: courseLevel,
           courseDesc: courseDesc);
 
+      if (!mounted) return;
       if (isSent) {
         showModalBottomSheet(
+          isScrollControlled: true,
           context: context,
           builder: (BuildContext context) {
             return const SuccessBottomSheet(
@@ -119,6 +132,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
         );
       } else {
         showModalBottomSheet(
+          isScrollControlled: true,
           context: context,
           builder: (BuildContext context) {
             return const FailureBottomSheet(
@@ -240,7 +254,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                               decoration: buildAutoCompleteDecoration(
                                   'Institution', 'Search for an institution'),
                               validator: (value) {
-                                if (!_isInstitutionSelected) {
+                                if (!_isInstitutionSelected || value != _institution.name) {
                                   return 'Please select an institution'; // Return the error message if institution is not selected
                                 }
                                 return null; // Return null if there are no validation errors
@@ -282,6 +296,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                             controller: textEditingController,
                             focusNode: focusNode,
                             onFieldSubmitted: (_) => onFieldSubmitted(),
+                            onChanged: (_) => _isCourseSelected = false,
                             decoration: buildAutoCompleteDecoration(
                                 'Course', 'Search for a course'),
                           );
@@ -316,7 +331,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                             'Bogus course details',
                             'Specify course details if it is not available on the above list'),
                         validator: (value) {
-                          if ((value == null || value.isEmpty) &&
+                          if ((value == null || value.trim().isEmpty) &&
                               !_isCourseSelected) {
                             return 'Specify course details or select one from the above list';
                           }
@@ -516,7 +531,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       image: DecorationImage(
-                        image: option.image.contains("assets/images/")
+                        image: option.image.startsWith("assets/images/")
                             ? AssetImage(option.image)
                             : NetworkImage(option.image)
                                 as ImageProvider<Object>,

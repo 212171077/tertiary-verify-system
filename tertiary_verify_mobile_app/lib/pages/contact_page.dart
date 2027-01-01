@@ -102,8 +102,10 @@ class _ContactPageState extends State<ContactPage> {
                                     phone: _phone,
                                     message: _message);
 
+                            if (!mounted) return;
                             if (isSent) {
                               showModalBottomSheet(
+                                        isScrollControlled: true,
                                 context: context,
                                 builder: (BuildContext context) {
                                   return const SuccessBottomSheet(
@@ -118,6 +120,7 @@ class _ContactPageState extends State<ContactPage> {
                               );
                             } else {
                               showModalBottomSheet(
+                                        isScrollControlled: true,
                                 context: context,
                                 builder: (BuildContext context) {
                                   return const FailureBottomSheet(

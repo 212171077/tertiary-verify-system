@@ -160,7 +160,7 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                 ),
                               ),
                               validator: (value) {
-                                if (value!.isEmpty) {
+                                if (value == null || value.trim().isEmpty) {
                                   return 'Please enter your reference number';
                                 }
                                 return null;
@@ -201,8 +201,10 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                             .findReportedInstitution(
                                                 _refNumber);
 
+                                    if (!mounted) return;
                                     if (reportedInstitution.success) {
                                       showModalBottomSheet(
+                                        isScrollControlled: true,
                                         context: context,
                                         builder: (BuildContext context) {
                                           return CheckStatusBottomSheet(
@@ -213,6 +215,7 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                       );
                                     } else {
                                       showModalBottomSheet(
+                                        isScrollControlled: true,
                                         context: context,
                                         builder: (BuildContext context) {
                                           return FailureBottomSheet(

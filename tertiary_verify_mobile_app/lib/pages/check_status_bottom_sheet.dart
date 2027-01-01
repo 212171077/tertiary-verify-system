@@ -90,7 +90,7 @@ class _CheckStatusBottomSheetState extends State<CheckStatusBottomSheet>
                     ),
                   ),
                 ),
-                ListView(
+                Flexible(child: ListView(
                   shrinkWrap: true,
                   children: [
                     ListTile(
@@ -168,7 +168,7 @@ class _CheckStatusBottomSheetState extends State<CheckStatusBottomSheet>
                       ),
                     ),
                   ],
-                ),
+                )),
                 const SizedBox(
                   height: 10,
                 ),

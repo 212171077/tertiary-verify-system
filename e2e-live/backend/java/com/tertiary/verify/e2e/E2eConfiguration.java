@@ -71,6 +71,7 @@ public class E2eConfiguration {
     Gender gender = Gender.builder().genderName("Female").code("F").deleted(false).createDate(now).build();
     Province province = Province.builder().description("Test Province").code("TP").deleted(false).createDate(now).build();
     em.persist(title); em.persist(gender); em.persist(Gender.builder().genderName("Male").code("M").deleted(false).createDate(now).build()); em.persist(province);
+    em.persist(Province.builder().description("Gauteng").code("GP").deleted(false).createDate(now).build());
     City city = City.builder().description("Test City").province(province).deleted(false).createDate(now).build();
     InstitutionType type = InstitutionType.builder().description("Test College").deleted(false).createDate(now).build();
     CourseType courseType = CourseType.builder().description("Test Course Type").deleted(false).createDate(now).build();

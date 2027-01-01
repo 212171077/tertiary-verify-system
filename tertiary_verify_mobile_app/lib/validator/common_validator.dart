@@ -34,7 +34,7 @@ class CommonValidator {
     if (value == null || value.isEmpty) {
       return 'Please enter cell number';
     }
-    final cellNumberRegex = RegExp(r'^(\\+27|0)[6-8]\d{8}$');
+    final cellNumberRegex = RegExp(r'^(\+27|0)[6-8]\d{8}$');
     if (!cellNumberRegex.hasMatch(value)) {
       return 'Please enter a valid South African cell number';
     }
@@ -76,8 +76,7 @@ class CommonValidator {
     return null;
   }
 
-
-  static String?  validateSurname(String? value) {
+  static String? validateSurname(String? value) {
     if (value == null) {
       return 'Please enter your surname';
     }
@@ -109,14 +108,11 @@ class CommonValidator {
       return 'Please enter suburb';
     }
     // Check if postal code matches the pattern
-    final RegExp pattern = RegExp(r'\d{4}');
+    final RegExp pattern = RegExp(r'^\d{4}$');
     if (!pattern.hasMatch(instPostalCode)) {
       return 'Invalid suburb code. Please enter a valid South African suburb code.';
     }
 
     return null;
   }
-
-
-
 }
