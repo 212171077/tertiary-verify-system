@@ -161,12 +161,14 @@ export E2E_COMPOSE_PROJECT="$TV_E2E_RUN_ID"
 export COMPOSE_PROJECT_NAME="$TV_E2E_RUN_ID"
 export E2E_WEB_PORT="${E2E_WEB_PORT:-4311}"
 export E2E_MAIL_PORT="${E2E_MAIL_PORT:-8127}"
+export TV_MOBILE_SCREENSHOT_PORT="${TV_MOBILE_SCREENSHOT_PORT:-4312}"
+export TV_MOBILE_DEVICE="$device"
 export E2E_LIVE_BASE_URL="http://127.0.0.1:$E2E_WEB_PORT"
 export E2E_MAIL_URL="http://127.0.0.1:$E2E_MAIL_PORT"
-node - "$E2E_WEB_PORT" "$E2E_MAIL_PORT" <<'JS'
+node - "$E2E_WEB_PORT" "$E2E_MAIL_PORT" "$TV_MOBILE_SCREENSHOT_PORT" <<'JS'
 const ports=process.argv.slice(2);
 for(const p of ports) if (!/^\d+$/.test(p)||+p<1024||+p>65535) throw Error('Invalid test port');
-if(+ports[0]===+ports[1]) throw Error('Ports must be distinct');
+if(new Set(ports.map(Number)).size !== ports.length) throw Error('Ports must be distinct');
 JS
 compose=(docker compose --env-file "$root/e2e-live/compose.env" --project-name "$TV_E2E_RUN_ID" --file "$root/docker-compose.e2e.yml" --file "$root/docker-compose.mobile-e2e.yml")
 if [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" || -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" ]]; then
@@ -179,7 +181,7 @@ check_forwarding() {
     device_failure "Unable to read ADB forwarding rules on $device."
     return 1
   fi
-  for port in "$E2E_WEB_PORT" "$E2E_MAIL_PORT"; do
+  for port in "$E2E_WEB_PORT" "$E2E_MAIL_PORT" "$TV_MOBILE_SCREENSHOT_PORT"; do
     if awk '{print $2}' <<< "$rules" | grep -Fxq "tcp:$port"; then
       echo "adb reverse port $port already in use on $device." >&2
       return 1
@@ -190,6 +192,7 @@ check_forwarding
 started=0
 web_forward=0
 mail_forward=0
+screenshot_forward=0
 install_attempted=0
 cleanup() {
   code=$?
@@ -202,6 +205,7 @@ cleanup() {
   fi
   if (( web_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_WEB_PORT" || code=1; fi
   if (( mail_forward )); then adb -s "$device" reverse --remove "tcp:$E2E_MAIL_PORT" || code=1; fi
+  if (( screenshot_forward )); then adb -s "$device" reverse --remove "tcp:$TV_MOBILE_SCREENSHOT_PORT" || code=1; fi
   if (( started )); then
     "${compose[@]}" ps --all > "$logdir/containers.log" 2>&1
     "${compose[@]}" logs --no-color > "$logdir/stack.log" 2>&1
@@ -246,6 +250,11 @@ if ! adb -s "$device" reverse --no-rebind "tcp:$E2E_MAIL_PORT" "tcp:$E2E_MAIL_PO
   exit 1
 fi
 mail_forward=1
+if ! adb -s "$device" reverse --no-rebind "tcp:$TV_MOBILE_SCREENSHOT_PORT" "tcp:$TV_MOBILE_SCREENSHOT_PORT"; then
+  device_failure "Could not establish screenshot forwarding on $device."
+  exit 1
+fi
+screenshot_forward=1
 cd "$root/tertiary_verify_mobile_app"
 install_attempted=1
 flutter drive --no-pub --debug --device-id="$device" \
@@ -253,6 +262,8 @@ flutter drive --no-pub --debug --device-id="$device" \
   --dart-define="TV_E2E_RUN_ID=$TV_E2E_RUN_ID" \
   --dart-define="TV_E2E_WEB_PORT=$E2E_WEB_PORT" \
   --dart-define="TV_E2E_MAIL_PORT=$E2E_MAIL_PORT" \
+  --dart-define="TV_MOBILE_SCREENSHOT_PORT=$TV_MOBILE_SCREENSHOT_PORT" \
   2>&1 | tee "$logdir/flutter-drive.log"
 cd "$root"
 node e2e-mobile/verify-persistence.mjs 2>&1 | tee "$logdir/persistence.log"
+

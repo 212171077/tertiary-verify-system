@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
@@ -9,6 +8,7 @@ import '../test/mobile_ui.dart';
 const runId = String.fromEnvironment('TV_E2E_RUN_ID');
 const apiPort = int.fromEnvironment('TV_E2E_WEB_PORT');
 const mailPort = int.fromEnvironment('TV_E2E_MAIL_PORT');
+const screenshotPort = int.fromEnvironment('TV_MOBILE_SCREENSHOT_PORT');
 const base = 'http://127.0.0.1:$apiPort';
 const mail = 'http://127.0.0.1:$mailPort';
 const institutionEmail = 'mobile-institution@example.invalid';
@@ -37,7 +37,11 @@ Future<void> guard() async {
       apiPort > 65535 ||
       mailPort < 1024 ||
       mailPort > 65535 ||
-      apiPort == mailPort) {
+      screenshotPort < 1024 ||
+      screenshotPort > 65535 ||
+      apiPort == mailPort ||
+      apiPort == screenshotPort ||
+      mailPort == screenshotPort) {
     throw StateError(
       'Run through run-mobile-e2e-tests.sh; refusing to launch.',
     );
@@ -91,14 +95,22 @@ Future<String> referenceFor(String recipient) async {
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  var screenshotSurfaceReady = false;
   MobileUi ui(WidgetTester tester) => MobileUi(tester, (name) async {
-    if (Platform.isAndroid && !screenshotSurfaceReady) {
-      await binding.convertFlutterSurfaceToImage();
-      screenshotSurfaceReady = true;
-      await tester.pumpAndSettle();
+    // Capture the actual emulator display on the host. Avoid converting
+    // Flutter's Android rendering surface, which can hang on some emulators.
+    // ignore: avoid_print
+    print('Capturing $name');
+    await tester.pump(const Duration(milliseconds: 200));
+    final response = await http
+        .post(
+          Uri.parse('http://127.0.0.1:$screenshotPort/capture/$runId/$name'),
+        )
+        .timeout(const Duration(seconds: 35));
+    if (response.statusCode != 200) {
+      throw StateError('Screenshot $name failed: HTTP ${response.statusCode}');
     }
-    await binding.takeScreenshot(name);
+    // ignore: avoid_print
+    print('Captured $name');
   });
 
   setUpAll(guard);

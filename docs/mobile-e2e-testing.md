@@ -54,11 +54,11 @@ backend, waits for the seed marker and Mailpit, sets up local adb reverse
 forwarding, drives the actual Flutter UI, verifies database state independently
 with the test-only SELECT user, and captures logs before tearing down that
 specific Compose project and its disposable volume. A failed scenario gives a
-nonzero exit code. Nothing is deployed. The default host ports are 4311 and
-8127, distinct from the web tests; override both if necessary:
+nonzero exit code. Nothing is deployed. The default host ports are 4311 (API), 8127 (Mailpit), and 4312 (screenshot
+capture). Override them if necessary:
 
 ```bash
-E2E_WEB_PORT=4411 E2E_MAIL_PORT=8227 bash run-mobile-e2e-tests.sh
+E2E_WEB_PORT=4411 E2E_MAIL_PORT=8227 TV_MOBILE_SCREENSHOT_PORT=4412 bash run-mobile-e2e-tests.sh
 ```
 
 If Docker reaches readiness but ADB reports that the emulator disappeared, the
@@ -102,8 +102,10 @@ Each full run writes an independent directory:
 
 - `index.html` – open in a browser for the screenshot gallery, pass/fail
   indicator and links to logs.
-- `screenshots/*.png` – screenshots captured from the Android app by
-  Flutter integration_test's screenshot API and saved on the host by the driver.
+- `screenshots/*.png` – actual Android display screenshots, saved immediately by
+  the host driver using `adb exec-out screencap -p`. The driver listens only on
+  loopback and accepts named checkpoints for the current run. This avoids Android
+  Flutter surface conversion stalls; the suite fails if a capture is missing.
 - `widget-results.jsonl`, `integration_response_data.json` – machine-readable
   results (the latter is additional driver response information, when returned).
 - `logs/flutter-drive.log`, `logs/android.log`, `logs/persistence.log`,
@@ -124,9 +126,11 @@ The production default remains unchanged. The only cleartext exception is
 the Android debug manifest, scoped to loopback; the release manifest and
 signing config are untouched. Every email is synthetic and sent to Mailpit
 rather than any actual recipient. The runner checks existing ADB forwarding
-rules before adding its own and removes only its own mappings.
+rules before adding its own API, Mailpit and screenshot mappings and removes
+only its own mappings.
 
 The native Android/MySQL execution must be verified on a computer with Docker
 and an Android emulator. The Flutter widget suite uses the same UI helper
 flows with deterministic HTTP payloads; it is not evidence of native device or
 MySQL success on its own.
+
