@@ -4,7 +4,7 @@ const [dir, status] = process.argv.slice(2);
 if (!dir || !/^\d+$/.test(status ?? '')) throw Error('Usage: gallery.mjs <result-dir> <exit-code>');
 await mkdir(join(dir,'screenshots'), {recursive:true});
 const pngs = (await readdir(join(dir,'screenshots'))).filter(n => /^[a-z0-9-]+\.png$/.test(n)).sort();
-const missing = Array.from({length:44},(_,i)=>String(i+1).padStart(2,'0'))
+const missing = Array.from({length:46},(_,i)=>String(i+1).padStart(2,'0'))
   .filter(prefix=>!pngs.some(name=>name.startsWith(prefix+'-')));
 const passed = status === '0' && missing.length === 0;
 const cards = pngs.map(n => '<figure><a href="screenshots/'+n+'"><img loading="lazy" src="screenshots/'+n+'" alt="'+n+'"></a><figcaption>'+n.replace(/\.png$/,'').replace(/-/g,' ')+'</figcaption></figure>').join('');

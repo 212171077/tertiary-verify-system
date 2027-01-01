@@ -91,10 +91,10 @@ production or web-only E2E runs.
 
 One fictional institution also has a working test-only Apply link to the local proxy’s `/demo-apply` page; the page explicitly accepts no actual applications.
 
-The full mobile suite now includes 11 integration scenarios and 44 named screen
+The full mobile suite now includes 12 integration scenarios and 46 named screen
 captures: the existing workflow and validation screenshots plus populated
 directory results, regional filters, multi-campus institutions, course-provider
-choices, the searchable full provider directory, the isolated demo application link, and large report-form dropdowns. The standalone persistence check verifies
+choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and large report-form dropdowns. The standalone persistence check verifies
 the exact seeded counts in the disposable database.
 
 ## Test coverage

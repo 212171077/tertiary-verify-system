@@ -159,10 +159,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   if (item.status.trim().isNotEmpty)
-                                    Common.chip(
-                                      item.status.trim(),
-                                      icon: Icons.verified_outlined,
-                                    ),
+                                    _AccreditationBadge(status: item.status),
                                   const SizedBox(height: 5),
                                   Text(
                                     'Valid: ${item.accreditedStartDate.trim()} – ${item.accreditedEndDate.trim()}',
@@ -183,30 +180,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                             },
                             children: [
                               const Divider(height: 16),
-                              Common.dataItem(
-                                'Accreditation number',
-                                item.accreditedNumber,
-                                icon: Icons.assignment_outlined,
-                              ),
-                              Common.dataItem(
-                                'Contact number',
-                                item.cellNumber,
-                                icon: Icons.call_outlined,
-                              ),
-                              if (item.addressList.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Campus addresses',
-                                  style: Common.label,
-                                ),
-                                ...item.addressList.map(
-                                  (address) => Common.dataItem(
-                                    'Address',
-                                    address,
-                                    icon: Icons.location_on_outlined,
-                                  ),
-                                ),
-                              ],
+                              _InstitutionQuickDetails(item: item),
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -285,4 +259,196 @@ class _SearchInstitutionState extends State<SearchInstitution> {
       ),
     );
   }
+}
+
+class _AccreditationBadge extends StatelessWidget {
+  final String status;
+  const _AccreditationBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = status.trim().toUpperCase().replaceAll('-', ' ');
+    final approved = normalized == 'APPROVED';
+    final provisional =
+        normalized == 'PROV APPROVED' ||
+        normalized == 'PROVISIONAL APPROVED' ||
+        normalized == 'PROVISIONALLY APPROVED';
+    final foreground = approved ? Common.primaryColor : const Color(0xFF805400);
+    final background = approved ? Common.paleGreen : const Color(0xFFFFF1D5);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            approved ? Icons.verified_outlined : Icons.info_outline,
+            size: 15,
+            color: foreground,
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              approved
+                  ? 'Approved'
+                  : provisional
+                  ? 'Provisionally approved'
+                  : status.trim(),
+              style: TextStyle(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InstitutionQuickDetails extends StatelessWidget {
+  final Institution item;
+  const _InstitutionQuickDetails({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final contact = item.cellNumber
+        .split('/')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toSet()
+        .join('\n');
+    final campuses = item.addressList
+        .where((address) => address.trim().isNotEmpty)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          decoration: BoxDecoration(
+            color: Common.background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Common.dividerGreyColor),
+          ),
+          child: Column(
+            children: [
+              _QuickDetailRow(
+                icon: Icons.assignment_outlined,
+                label: 'Accreditation number',
+                value: item.accreditedNumber,
+              ),
+              const Divider(height: 1),
+              _QuickDetailRow(
+                icon: Icons.call_outlined,
+                label: 'Contact number',
+                value: contact,
+              ),
+            ],
+          ),
+        ),
+        if (campuses.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Campus addresses',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Common.ink,
+                  ),
+                ),
+              ),
+              Common.chip('${campuses.length}'),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (var i = 0; i < campuses.length && i < 2; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Common.iconBadge(Icons.location_on_outlined, size: 34),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Campus ${i + 1}', style: Common.label),
+                        const SizedBox(height: 3),
+                        Text(
+                          campuses[i].trim(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Common.ink,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (campuses.length > 2)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'See all ${campuses.length} campuses in More info.',
+                style: Common.label,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _QuickDetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  const _QuickDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 9),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Common.primaryColor, size: 19),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: Common.label),
+              const SizedBox(height: 3),
+              Text(
+                value.trim().isEmpty ? 'Not available' : value.trim(),
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: Common.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

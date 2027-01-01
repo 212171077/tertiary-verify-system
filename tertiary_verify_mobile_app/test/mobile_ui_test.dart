@@ -199,7 +199,23 @@ void main() {
     ui,
     server,
   ) async {
-    await ui.institutionSearch();
+    final withAssertions = MobileUi(ui.tester, (name) async {
+      if (name == '04-institution-expanded') {
+        expect(ui.text('Accreditation number'), findsOneWidget);
+        expect(ui.text('Contact number'), findsOneWidget);
+        expect(ui.text('Campus 1'), findsOneWidget);
+      }
+      if (name == '06-institution-course-expanded') {
+        expect(ui.text('Course type'), findsOneWidget);
+        expect(ui.text('Course level'), findsOneWidget);
+        final title = find.descendant(
+          of: find.byType(ExpansionTile),
+          matching: ui.text('E2E Public Course'),
+        );
+        expect(title, findsOneWidget);
+      }
+    });
+    await withAssertions.institutionSearch();
   });
   scenario('course search, institution cards and empty results', (
     ui,

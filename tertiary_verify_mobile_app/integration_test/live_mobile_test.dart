@@ -418,4 +418,46 @@ void main() {
     await screen.capture('41-populated-course-picker');
     // A screenshot-only visit must never submit a report or send email.
   });
+  testWidgets(
+    'capture expanded real-data institution card and profile course',
+    (tester) async {
+      final screen = ui(tester);
+      await screen.openHome();
+      await screen.go('Search Institution');
+      await screen.wait(screen.field('Enter keyword...'));
+      await screen.enter('Enter keyword...', 'DEMO-GP-01');
+      final card = find
+          .descendant(
+            of: find.byType(ExpansionTile),
+            matching: screen.text(
+              'Asterbridge Business College - Johannesburg (Demo)',
+            ),
+          )
+          .first;
+      await screen.tap(card);
+      await screen.wait(screen.text('Accreditation number'));
+      expect(screen.text('Campus 1'), findsOneWidget);
+      expect(screen.text('Campus 2'), findsOneWidget);
+      await screen.wait(screen.text('MORE INFO'));
+      await screen.shot('45-expanded-institution-quick-details');
+      await screen.tap(screen.text('MORE INFO'));
+      await screen.wait(screen.text('Institution Details'));
+      await screen.wait(screen.field('Enter course name...'));
+      await screen.enter(
+        'Enter course name...',
+        'Higher Certificate in Accounting',
+      );
+      final course = find
+          .descendant(
+            of: find.byType(ExpansionTile),
+            matching: screen.text('Higher Certificate in Accounting'),
+          )
+          .first;
+      await screen.tap(course);
+      await screen.wait(screen.text('Course level'));
+      await tester.ensureVisible(screen.text('Course level'));
+      await tester.pump(const Duration(milliseconds: 250));
+      await screen.shot('46-expanded-institution-course-details');
+    },
+  );
 }
