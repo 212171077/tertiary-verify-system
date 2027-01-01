@@ -1,8 +1,11 @@
-import 'dart:ui';
+import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:tertiary_verify/main.dart';
+import 'package:tertiary_verify/service/session_provider.dart';
 import 'package:tertiary_verify/service/tertiary_verify_service.dart';
 import 'mobile_ui.dart';
 
@@ -142,6 +145,51 @@ void main() {
       );
     });
   }
+
+  scenario(
+    'minimal welcome shows graduation photo and supports compact phones',
+    (ui, server) async {
+      ui.tester.view.physicalSize = const Size(360, 640);
+      final welcome = MobileUi(ui.tester, (name) async {
+        if (name != '01-welcome') return;
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Image &&
+                widget.image is AssetImage &&
+                (widget.image as AssetImage).assetName ==
+                    'assets/images/welcome.png',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Institutions'), findsOneWidget);
+        expect(find.text('Courses'), findsOneWidget);
+        expect(find.text('Reports'), findsOneWidget);
+        await ui.tester.ensureVisible(find.text('DATA PRIVACY'));
+        await ui.tester.pumpAndSettle();
+        expect(ui.tester.takeException(), isNull);
+      });
+      await welcome.openHome(screenshots: true);
+      expect(ui.text('How can we help?'), findsOneWidget);
+    },
+  );
+
+  scenario('welcome retries unavailable privacy information', (
+    ui,
+    server,
+  ) async {
+    server.failNextGet.add('get_welcome_data');
+    await ui.tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SessionProvider(),
+        child: const MyApp(),
+      ),
+    );
+    await ui.wait(ui.text('Retry loading privacy information'));
+    await ui.tap(ui.text('Retry loading privacy information'));
+    await ui.wait(ui.text('DATA PRIVACY'));
+    expect(ui.tester.takeException(), isNull);
+  });
 
   scenario('institution search, filters, details and empty results', (
     ui,
