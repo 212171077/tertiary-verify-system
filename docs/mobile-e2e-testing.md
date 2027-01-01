@@ -32,9 +32,12 @@ The runner uses `flutter pub get` with the committed lockfile as its starting
 point. Flutter itself pins some transitive test packages (e.g. `matcher` and
 `test_api`), so a newer SDK can legitimately update those entries in
 `tertiary_verify_mobile_app/pubspec.lock`. This does not mean the tests failed.
-Review any generated lockfile changes before committing them. For reproducible
-CI runs with exactly Flutter 3.35.7 and the committed lockfile, opt in to strict
-resolution:
+Review any generated lockfile changes before committing them.
+The runner also cleans generated Flutter build caches on its first run and when
+the SDK changes, preventing stale shader/runtime artifacts across Flutter
+releases. It prints actual failing test names and errors while retaining JSONL
+and stderr logs. For reproducible CI runs with exactly Flutter 3.35.7 and the
+committed lockfile, opt in to strict resolution:
 
 ```bash
 TV_MOBILE_STRICT_LOCKFILE=1 bash run-mobile-e2e-tests.sh --unit-only

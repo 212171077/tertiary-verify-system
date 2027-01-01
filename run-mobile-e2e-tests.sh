@@ -32,11 +32,47 @@ if [[ "${TV_MOBILE_STRICT_LOCKFILE:-0}" == "1" ]]; then
   pub_args+=(--enforce-lockfile)
 fi
 flutter --version 2>&1 | tee "$logdir/flutter-version.log"
+flutter --version --machine > "$logdir/flutter-version.json"
+# Compiled shaders and snapshots are not compatible between all Flutter
+# engine versions. Clean old generated output once on a first test run
+# or when the installed SDK changes, not on every test invocation.
+sdk_marker=".dart_tool/tv-mobile-test-sdk"
+sdk_identity=$(node - "$logdir/flutter-version.json" <<'JS'
+const sdk = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
+if (!sdk.frameworkRevision || !sdk.engineRevision || !sdk.dartSdkVersion) {
+  throw Error('Unable to identify the Flutter SDK');
+}
+process.stdout.write([sdk.frameworkRevision, sdk.engineRevision, sdk.dartSdkVersion].join(':'));
+JS
+)
+if [[ ! -f "$sdk_marker" || "$(cat "$sdk_marker")" != "$sdk_identity" ]] ||
+   ! node - "$logdir/flutter-version.json" <<'JS'
+const fs = require('fs');
+const sdk = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+try {
+  const config = JSON.parse(fs.readFileSync('.dart_tool/package_config.json', 'utf8'));
+  if (config.flutterVersion !== sdk.frameworkVersion ||
+      config.generatorVersion !== sdk.dartSdkVersion ||
+      config.flutterRoot !== require('url').pathToFileURL(sdk.flutterRoot).href) process.exit(1);
+} catch { process.exit(1); }
+JS
+then
+  echo "Flutter SDK cache changed or unverified; cleaning generated build artifacts."
+  flutter clean 2>&1 | tee "$logdir/flutter-clean.log"
+fi
+# A marker represents a completed successful widget run, not an attempt.
+rm -f "$sdk_marker"
 flutter pub "${pub_args[@]}" 2>&1 | tee "$logdir/pub-get.log"
 flutter test --no-pub --machine test > "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" 2> "$logdir/widget.log" || {
+  node "$root/e2e-mobile/widget-summary.mjs" "$TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2 || true
+  if [[ -s "$logdir/widget.log" ]]; then tail -80 "$logdir/widget.log" >&2; fi
   echo "Widget/unit tests failed: $TV_MOBILE_REPORT_DIR/widget-results.jsonl" >&2; exit 1;
 }
-echo "Widget/unit tests passed."
+node "$root/e2e-mobile/widget-summary.mjs" "$TV_MOBILE_REPORT_DIR/widget-results.jsonl"
+# Record only after successful compilation/tests; interrupted or failed
+# builds will be cleaned and retried on the next invocation.
+mkdir -p .dart_tool
+printf '%s\n' "$sdk_identity" > "$sdk_marker"
 if (( unit_only )); then exit 0; fi
 cd "$root"
 command -v adb >/dev/null || { echo "Android SDK platform-tools (adb) is required." >&2; exit 1; }
