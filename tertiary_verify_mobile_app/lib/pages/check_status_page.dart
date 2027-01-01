@@ -19,6 +19,9 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
   late String _refNumber;
   bool _validationStarted = false;
   bool _loading = false;
+  bool _showingResult = false;
+
+  bool get _busy => _loading || _showingResult;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +33,7 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
     );
 
     return Scaffold(
-      appBar: Common.buildAppBar(context),
+      appBar: Common.buildAppBar(context, navigationEnabled: !_busy),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -101,9 +104,10 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                               )
                             : const Icon(Icons.search_rounded),
                         label: Text(_loading ? 'CHECKING...' : 'CHECK STATUS'),
-                        onPressed: _loading
+                        onPressed: _busy
                             ? null
                             : () async {
+                                if (_busy) return;
                                 track('Check status');
                                 setState(() => _validationStarted = true);
                                 if (!_formKey.currentState!.validate()) return;
@@ -115,8 +119,13 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                       _refNumber,
                                     );
                                 if (!mounted) return;
-                                setState(() => _loading = false);
-                                showModalBottomSheet(
+                                // The progress spinner must stop when the
+                                // response arrives, even while the sheet is open.
+                                setState(() {
+                                  _loading = false;
+                                  _showingResult = true;
+                                });
+                                await showModalBottomSheet<void>(
                                   isScrollControlled: true,
                                   context: context,
                                   builder: (context) => report.success
@@ -126,12 +135,14 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                                       : FailureBottomSheet(
                                           title: 'Error',
                                           message: report.errorMessage,
-                                          navTo: 'home',
+                                          navTo: '',
                                           eventTitle: 'Check Status',
                                           eventDesc:
                                               'Failure Bottom Sheet, Close Button Clicked On Check Status page',
                                         ),
                                 );
+                                if (!mounted) return;
+                                setState(() => _showingResult = false);
                               },
                       ),
                     ],

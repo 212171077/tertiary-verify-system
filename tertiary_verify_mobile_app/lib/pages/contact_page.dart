@@ -28,7 +28,7 @@ class _ContactPageState extends State<ContactPage> {
   Widget build(BuildContext context) {
     final sessionProvider = Provider.of<SessionProvider>(context);
     return Scaffold(
-      appBar: Common.buildAppBar(context),
+      appBar: Common.buildAppBar(context, navigationEnabled: !_submitting),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -60,7 +60,7 @@ class _ContactPageState extends State<ContactPage> {
                       ),
                       validator: CommonValidator.validateFullName,
                       onSaved: (value) {
-                        _name = value!;
+                        _name = value!.trim();
                       },
                     ),
                     const SizedBox(height: 14),
@@ -107,6 +107,9 @@ class _ContactPageState extends State<ContactPage> {
                         onPressed: _submitting
                             ? null
                             : () async {
+                                // The same callback can be invoked twice before
+                                // the disabled state is rebuilt on the next frame.
+                                if (_submitting) return;
                                 TertiaryVerifyService.saveStatistic(
                                   title: 'Contact us',
                                   description:
@@ -129,9 +132,8 @@ class _ContactPageState extends State<ContactPage> {
                                       );
 
                                   if (!mounted) return;
-                                  setState(() => _submitting = false);
                                   if (isSent) {
-                                    showModalBottomSheet(
+                                    await showModalBottomSheet<void>(
                                       isScrollControlled: true,
                                       context: context,
                                       builder: (BuildContext context) {
@@ -139,15 +141,24 @@ class _ContactPageState extends State<ContactPage> {
                                           title: "Message sent",
                                           message:
                                               "Thank you. Your message has been sent successfully.",
-                                          navTo: "home",
+                                          navTo: "",
                                           eventTitle: 'Contact us',
                                           eventDesc:
                                               "Success Bottom Sheet, Close Button Clicked On Contact us page",
                                         );
                                       },
                                     );
+                                    if (!mounted) return;
+                                    // A completed message should never be
+                                    // submitted again via a stale form route.
+                                    setState(() {
+                                      _validationStarted = false;
+                                      _submitting = false;
+                                    });
+                                    _formKey.currentState?.reset();
+                                    Common.goHome(context);
                                   } else {
-                                    showModalBottomSheet(
+                                    await showModalBottomSheet<void>(
                                       isScrollControlled: true,
                                       context: context,
                                       builder: (BuildContext context) {
@@ -155,16 +166,17 @@ class _ContactPageState extends State<ContactPage> {
                                           title: "Service unavailable",
                                           message:
                                               "We are unable to send messages at this time, please try again later.",
-                                          navTo: "home",
+                                          navTo: "",
                                           eventTitle: 'Contact us',
                                           eventDesc:
                                               "Failure Bottom Sheet, Close Button Clicked On Contact us page",
                                         );
                                       },
                                     );
+                                    if (!mounted) return;
+                                    // Keep the entered values for retry.
+                                    setState(() => _submitting = false);
                                   }
-
-                                  // Send data to backend or display confirmation message
                                 }
                               },
                         child: Text(

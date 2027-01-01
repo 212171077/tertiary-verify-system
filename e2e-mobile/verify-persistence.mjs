@@ -45,8 +45,12 @@ assert.equal(query("SELECT CONCAT_WS('|',r.institution_name,a.address_line_1,a.c
   'Mobile E2E Bogus College|11 Mobile Test Road|1234|Gauteng');
 assert.equal(query("SELECT COUNT(*) FROM reported_institutions r JOIN reported_institution_course c ON r.id=c.reported_institutions_id JOIN course l ON c.course_id=l.id JOIN institution i ON r.institution_id=i.id WHERE "+filters.linked+" AND l.description='E2E Public Course' AND i.institution_name='E2E Public Approved'"), '1');
 assert.equal(query("SELECT COUNT(*) FROM reported_institutions r JOIN reported_institution_course c ON r.id=c.reported_institutions_id WHERE "+filters.manual+" AND c.course_id IS NULL AND c.course_desc='Mobile manual course'"), '1');
+for (const kind of ['linked','manual']){
+  assert.equal(query("SELECT additional_info FROM reported_institutions r WHERE "+filters[kind]), 'Synthetic report details', kind+' additional information persisted');
+}
 assert.equal(query("SELECT COUNT(*) FROM contact_us WHERE email='mobile-contact@example.invalid' AND phone_number='0710000000' AND message='Mobile E2E contact message'"), '1');
 assert.equal(query("SELECT COUNT(*) FROM contact_us WHERE email='mobile-failure@example.invalid'"), '0');
 assert.ok(Number(query("SELECT COUNT(*) FROM statistic WHERE channel='MOBILE APP'")) > 0);
 console.log('Contact persistence, rejected request and mobile usage statistics verified.');
 console.log('All independent MySQL persistence checks passed.');
+

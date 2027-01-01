@@ -70,11 +70,12 @@ class ResultBottomSheet extends StatelessWidget {
               tooltip: 'Close',
               icon: const Icon(Icons.close),
               onPressed: () {
-                final navigator = Navigator.of(context);
-                navigator.pop();
-                if (success && navTo.isNotEmpty) {
-                  navigator.pushNamed(navTo);
-                }
+                Common.closeResult(
+                  context,
+                  success ? navTo : '',
+                  eventTitle,
+                  eventDesc,
+                );
               },
             ),
           ),
@@ -95,7 +96,7 @@ class ResultBottomSheet extends StatelessWidget {
             width: double.infinity,
             child: Common.buildCloseOutlinedButton(
               context,
-              navTo,
+              success ? navTo : '',
               eventTitle,
               eventDesc,
             ),

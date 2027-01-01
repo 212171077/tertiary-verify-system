@@ -2,6 +2,7 @@ import 'package:validators/validators.dart' as validator;
 
 class CommonValidator {
   static String? validateFullName(String? value) {
+    value = value?.trim();
     if (value == null || value.isEmpty) {
       return 'Please enter your full name';
     }
@@ -19,11 +20,13 @@ class CommonValidator {
   }
 
   static String? validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter email address';
     }
-    final emailRegex = RegExp(r'^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$');
-    if (!emailRegex.hasMatch(value)) {
+    // Support standard plus-addressing and longer modern domain suffixes.
+    // Do not accept surrounding whitespace here: reporting forms send the
+    // email verbatim, and their backend requires a valid email address.
+    if (value != value.trim() || !validator.isEmail(value)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -42,7 +45,7 @@ class CommonValidator {
   }
 
   static String? validateMessage(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter a message';
     }
     if (value.length > 500) {

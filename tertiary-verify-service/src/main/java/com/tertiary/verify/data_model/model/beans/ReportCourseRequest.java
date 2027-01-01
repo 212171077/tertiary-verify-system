@@ -50,4 +50,7 @@ public class ReportCourseRequest {
   private String courseType;
   private String courseLevel;
   private String courseDesc;
+  // Optional for compatibility with existing web and mobile clients.
+  private String additionalInfo;
 }
+

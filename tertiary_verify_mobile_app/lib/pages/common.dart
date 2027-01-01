@@ -453,9 +453,27 @@ class Common {
 
   static AppBar buildHomeAppBar(BuildContext context) =>
       _appBar(context, home: true);
-  static AppBar buildAppBar(BuildContext context) =>
-      _appBar(context, home: false);
-  static AppBar _appBar(BuildContext context, {required bool home}) => AppBar(
+  static AppBar buildAppBar(
+    BuildContext context, {
+    bool navigationEnabled = true,
+  }) => _appBar(context, home: false, navigationEnabled: navigationEnabled);
+
+  /// Reuse the existing home route instead of stacking another copy of it.
+  static void goHome(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = route.settings.name == 'home';
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushNamed('home');
+  }
+
+  static AppBar _appBar(
+    BuildContext context, {
+    required bool home,
+    bool navigationEnabled = true,
+  }) => AppBar(
     titleSpacing: 0,
     title: const Text(
       'Tertiary Verify',
@@ -471,12 +489,12 @@ class Common {
         : IconButton(
             tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => Navigator.pop(context),
+            onPressed: navigationEnabled ? () => Navigator.pop(context) : null,
           ),
     actions: [
       IconButton(
         tooltip: 'Home',
-        onPressed: () => Navigator.pushNamed(context, 'home'),
+        onPressed: navigationEnabled ? () => goHome(context) : null,
         icon: const Icon(Icons.home_outlined),
       ),
       const SizedBox(width: 4),
@@ -523,30 +541,36 @@ class Common {
   static String parseHtmlString(String htmlString) =>
       parse(parse(htmlString).body?.text).documentElement?.text ?? htmlString;
 
+  static void closeResult(
+    BuildContext context,
+    String navTo,
+    String title,
+    String eventDesc,
+  ) {
+    final session = Provider.of<SessionProvider>(context, listen: false);
+    TertiaryVerifyService.saveStatistic(
+      title: title,
+      description: eventDesc,
+      sessionId: session.sessionId,
+    );
+    final navigator = Navigator.of(context);
+    if (navTo == 'home') {
+      goHome(context);
+    } else {
+      navigator.pop();
+      if (navTo.isNotEmpty) navigator.pushNamed(navTo);
+    }
+  }
+
   static OutlinedButton buildCloseOutlinedButton(
     BuildContext context,
     String navTo,
-    title,
-    eventDesc,
-  ) {
-    final sessionProvider = Provider.of<SessionProvider>(context);
-    return OutlinedButton(
-      onPressed: () {
-        TertiaryVerifyService.saveStatistic(
-          title: title,
-          description: eventDesc,
-          sessionId: sessionProvider.sessionId,
-        );
-        if (navTo.isEmpty) {
-          Navigator.pop(context);
-        } else {
-          Navigator.pop(context);
-          Navigator.pushNamed(context, navTo);
-        }
-      },
-      child: const Text('CLOSE'),
-    );
-  }
+    String title,
+    String eventDesc,
+  ) => OutlinedButton(
+    onPressed: () => closeResult(context, navTo, title, eventDesc),
+    child: const Text('CLOSE'),
+  );
 
   /// RawAutocomplete constrains its overlay to the measured input width.
   /// Keep the full width, cap its height and show compact, selectable rows.

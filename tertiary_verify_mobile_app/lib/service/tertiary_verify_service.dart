@@ -26,6 +26,39 @@ class TertiaryVerifyService {
     return 'assets/images/institution.png';
   }
 
+  // A directory response may contain partial contact or accreditation details.
+  // Preserve its identity and render absent display fields as unavailable.
+  static String _displayText(dynamic value) =>
+      value is String ? value.trim() : '';
+
+  static Institution _publicInstitution(dynamic inst) {
+    final addressList = inst['addressList'];
+    final applyLink = _displayText(inst['applyLink']);
+    return Institution(
+      id: inst['id'],
+      name: inst['name'],
+      knownAs: _displayText(inst['knownAs']),
+      cellNumber: _displayText(inst['cellNumber']),
+      email: _displayText(inst['email']),
+      accreditedNumber: _displayText(inst['accreditedNumber']),
+      addressList: addressList is List
+          ? addressList
+                .whereType<String>()
+                .map((address) => address.trim())
+                .where((address) => address.isNotEmpty)
+                .toList()
+          : <String>[],
+      image: institutionImage(inst['image']),
+      accreditedStartDate: _displayText(inst['accreditedStartDate']),
+      accreditedEndDate: _displayText(inst['accreditedEndDate']),
+      applyLink: applyLink,
+      showApplyLink: inst['prioritize'] == true && applyLink.isNotEmpty,
+      status: _displayText(inst['status']),
+      statusDescription: _displayText(inst['statusDescription']),
+      prioritize: inst['prioritize'] == true,
+    );
+  }
+
   static Future<List<CourseDetail>> fetchAccreditedCourses() async {
     final response = await http
         .get(Uri.parse('$hostName/find_accredited_courses'))
@@ -44,29 +77,11 @@ class TertiaryVerifyService {
           institutions: [],
         );
 
-        for (var inst in courseData['institutionList']) {
-          final institution = Institution(
-            id: inst['id'],
-            name: inst['name'],
-            knownAs: inst['knownAs'],
-            cellNumber: inst['cellNumber'],
-            email: inst['email'],
-            accreditedNumber: inst['accreditedNumber'],
-            addressList: inst['addressList'].cast<String>(),
-            image: institutionImage(inst['image']),
-            accreditedStartDate: inst['accreditedStartDate'],
-            accreditedEndDate: inst['accreditedEndDate'],
-            applyLink: inst['applyLink'] ?? '',
-            showApplyLink:
-                inst['prioritize'] == true &&
-                inst['applyLink'] != null &&
-                inst['applyLink'].isNotEmpty,
-            status: inst['status'],
-            statusDescription: inst['statusDescription'],
-            prioritize: inst['prioritize'] == true,
-          );
-
-          course.institutions.add(institution);
+        final providers = courseData['institutionList'];
+        if (providers is List) {
+          for (final inst in providers) {
+            course.institutions.add(_publicInstitution(inst));
+          }
         }
         courses.add(course);
       }
@@ -112,28 +127,8 @@ class TertiaryVerifyService {
 
       final List<Institution> institutions = [];
 
-      for (var inst in data) {
-        final institution = Institution(
-          id: inst['id'],
-          name: inst['name'],
-          knownAs: inst['knownAs'],
-          cellNumber: inst['cellNumber'],
-          email: inst['email'],
-          accreditedNumber: inst['accreditedNumber'],
-          addressList: inst['addressList'].cast<String>(),
-          image: institutionImage(inst['image']),
-          accreditedStartDate: inst['accreditedStartDate'],
-          accreditedEndDate: inst['accreditedEndDate'],
-          applyLink: inst['applyLink'] ?? '',
-          showApplyLink:
-              inst['prioritize'] == true &&
-              inst['applyLink'] != null &&
-              inst['applyLink'].isNotEmpty,
-          status: inst['status'],
-          statusDescription: inst['statusDescription'],
-          prioritize: inst['prioritize'] == true,
-        );
-        institutions.add(institution);
+      for (final inst in data) {
+        institutions.add(_publicInstitution(inst));
       }
 
       return institutions;
@@ -355,6 +350,7 @@ class TertiaryVerifyService {
     required String userCellNumber,
     required String courseLevel,
     required String courseDesc,
+    String additionalInfo = '',
   }) async {
     final url = Uri.parse('$hostName/report_bogus_course');
     final data = {
@@ -369,6 +365,7 @@ class TertiaryVerifyService {
       'courseType': courseType,
       'courseLevel': courseLevel,
       'courseDesc': courseDesc,
+      'additionalInfo': additionalInfo,
     };
 
     try {

@@ -85,10 +85,21 @@ class _WelcomeState extends State<Welcome> {
                 description: 'Data privacy link opened',
                 sessionId: sessionProvider.sessionId,
               );
-              final url = snapshot.data!.dataPrivacyUrl;
-              if (await canLaunchUrlString(url)) {
-                await launchUrlString(url);
-              } else if (context.mounted) {
+              try {
+                final url = Uri.tryParse(snapshot.data!.dataPrivacyUrl.trim());
+                if (url != null &&
+                    (url.scheme == 'https' || url.scheme == 'http') &&
+                    url.host.isNotEmpty &&
+                    await launchUrlString(
+                      url.toString(),
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                  return;
+                }
+              } catch (_) {
+                // An unavailable external browser must not crash the app.
+              }
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Unable to open privacy information.'),

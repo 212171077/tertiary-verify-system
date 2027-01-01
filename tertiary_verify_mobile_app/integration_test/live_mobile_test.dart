@@ -96,6 +96,32 @@ Future<String> referenceFor(String recipient) async {
   return reference;
 }
 
+/// Deliberate network failure against an unforwarded loopback port. The
+/// actual report/contact payload is subsequently submitted to the isolated API.
+Future<void> failThenRetry(
+  MobileUi screen,
+  String screenshot,
+  String field,
+  String value,
+) async {
+  final saved = TertiaryVerifyService.hostName;
+  TertiaryVerifyService.hostName = 'http://127.0.0.1:1/api/tertiary_verify';
+  try {
+    await screen.tap(screen.text('SUBMIT'));
+    await screen.wait(screen.text('Service unavailable'));
+    await screen.shot(screenshot);
+  } finally {
+    TertiaryVerifyService.hostName = saved;
+  }
+  await screen.tap(screen.text('CLOSE'));
+  await screen.settle();
+  await screen.wait(screen.field(field));
+  expect(
+    screen.tester.widget<TextField>(screen.field(field)).controller?.text,
+    value,
+  );
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
@@ -132,7 +158,15 @@ void main() {
   });
 
   testWidgets('contact validation and real SMTP delivery', (tester) async {
-    await ui(tester).contact(contactEmail);
+    await ui(tester).contact(
+      contactEmail,
+      beforeSubmit: (screen) => failThenRetry(
+        screen,
+        '48-contact-retry',
+        'Message',
+        'Mobile E2E contact message',
+      ),
+    );
     await mailBody(
       'support@example.invalid',
       'Tertiary Verify Contact us',
@@ -144,7 +178,15 @@ void main() {
   testWidgets(
     'report institution wizard, persist, email and track the new report',
     (tester) async {
-      await ui(tester).reportInstitution(institutionEmail);
+      await ui(tester).reportInstitution(
+        institutionEmail,
+        beforeSubmit: (screen) => failThenRetry(
+          screen,
+          '49-institution-report-failure',
+          'Postal code',
+          '1234',
+        ),
+      );
       final reference = await referenceFor(institutionEmail);
       await ui(tester).checkStatus(reference, 'Mobile E2E Bogus College');
       await mailBody(
@@ -156,15 +198,48 @@ void main() {
   );
 
   testWidgets('report a linked course through lookup choices', (tester) async {
-    await ui(tester).reportCourse(linkedEmail, manual: false);
-    await referenceFor(linkedEmail);
+    await ui(tester).reportCourse(
+      linkedEmail,
+      manual: false,
+      beforeSubmit: (screen) => failThenRetry(
+        screen,
+        '50-course-report-failure',
+        'Additional Info',
+        'Synthetic report details',
+      ),
+    );
+    final ref = await referenceFor(linkedEmail);
+    await ui(tester).checkStatus(
+      ref,
+      'E2E Public Approved',
+      screenshotName: '51-course-report-status',
+      expectedReportType: 'Bogus Courses',
+      expectedStatus: 'Submitted',
+    );
+    await mailBody(
+      linkedEmail,
+      'Status of Reported Institution',
+      contains: ref,
+    );
   });
 
   testWidgets('report a manually entered course without a selected course ID', (
     tester,
   ) async {
     await ui(tester).reportCourse(manualEmail, manual: true);
-    await referenceFor(manualEmail);
+    final ref = await referenceFor(manualEmail);
+    await ui(tester).checkStatus(
+      ref,
+      'E2E Public Approved',
+      screenshotName: '52-manual-course-report-status',
+      expectedReportType: 'Bogus Courses',
+      expectedStatus: 'Submitted',
+    );
+    await mailBody(
+      manualEmail,
+      'Status of Reported Institution',
+      contains: ref,
+    );
   });
 
   testWidgets(
@@ -462,4 +537,92 @@ void main() {
       await screen.shot('46-expanded-institution-course-details');
     },
   );
+
+  testWidgets('track closed report and recover from unreachable status API', (
+    tester,
+  ) async {
+    final screen = ui(tester);
+    await screen.openHome();
+    await screen.go('Check Status');
+    await screen.enter('Reference Number', ' E2E-CLOSED-mobile ');
+    final saved = TertiaryVerifyService.hostName;
+    TertiaryVerifyService.hostName = 'http://127.0.0.1:1/api/tertiary_verify';
+    try {
+      await screen.tap(screen.text('CHECK STATUS'));
+      await screen.wait(
+        screen.text('Service unavailable. Please try again later.'),
+      );
+      await screen.shot('53-status-network-failure');
+    } finally {
+      TertiaryVerifyService.hostName = saved;
+    }
+    await screen.tap(screen.text('CLOSE'));
+    await screen.settle();
+    await screen.wait(screen.field('Reference Number'));
+    await screen.tap(screen.text('CHECK STATUS'));
+    await screen.wait(screen.text('Status details'));
+    expect(screen.text('E2E Closed Report mobile'), findsOneWidget);
+    expect(screen.text('Closed'), findsOneWidget);
+    await screen.shot('54-closed-report-status');
+    await mailBody(
+      'closed-reporter@example.invalid',
+      'Status of Reported Institution',
+      contains: 'E2E-CLOSED-mobile',
+    );
+    await screen.tap(screen.text('CLOSE'));
+    await screen.wait(screen.text('How can we help?'));
+    for (final (suffix, status, screenshot) in [
+      ('UNDER', 'Under Investigation', '59-under-investigation-status'),
+      ('PENDING', 'Investigation Pending', '60-investigation-pending-status'),
+    ]) {
+      final ref = 'E2E-$suffix-mobile';
+      await screen.checkStatus(
+        ref,
+        'E2E $suffix Report mobile',
+        screenshotName: screenshot,
+        expectedReportType: 'Bogus Institute',
+        expectedStatus: status,
+      );
+      await mailBody(
+        'mobile-status-${suffix.toLowerCase()}@example.invalid',
+        'Status of Reported Institution',
+        contains: ref,
+      );
+    }
+  });
+
+  testWidgets('directory and institution help dialogs remain readable', (
+    tester,
+  ) async {
+    final screen = ui(tester);
+    await screen.openHome();
+    await screen.go('Search Institution');
+    await screen.wait(screen.field('Enter keyword...'));
+    await screen.tap(find.byTooltip('Search information'));
+    await screen.wait(screen.text('Search Information'));
+    await screen.shot('55-institution-search-help');
+    await screen.tap(screen.text('OK'));
+    await screen.enter('Enter keyword...', 'E2E-PUBLIC-0');
+    await screen.tap(screen.text('E2E Public Approved'));
+    await screen.tap(screen.text('MORE INFO'));
+    await screen.settle();
+    await screen.wait(screen.text('Institution Details'));
+    await screen.tap(find.byTooltip('Status description'));
+    await screen.wait(screen.text('Status description'));
+    await screen.shot('56-accreditation-status-help');
+    await screen.tap(screen.text('OK'));
+    await screen.wait(screen.field('Enter course name...'));
+    await screen.tap(find.byTooltip('Search information'));
+    await screen.wait(screen.text('Search Information'));
+    await screen.shot('57-profile-course-search-help');
+    await screen.tap(screen.text('OK'));
+    await screen.tap(find.byTooltip('Home'));
+    await screen.wait(screen.text('How can we help?'));
+    await screen.go('Search Course');
+    await screen.wait(screen.field('Enter course name...'));
+    await screen.tap(find.byTooltip('Search information'));
+    await screen.wait(screen.text('Search Information'));
+    await screen.shot('58-course-search-help');
+    await screen.tap(screen.text('OK'));
+  });
 }

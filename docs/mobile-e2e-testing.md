@@ -91,34 +91,42 @@ production or web-only E2E runs.
 
 One fictional institution also has a working test-only Apply link to the local proxy’s `/demo-apply` page; the page explicitly accepts no actual applications.
 
-The full mobile suite now includes 12 integration scenarios and 47 named screen
+The full mobile suite now includes 14 integration scenarios and 60 named screen
 captures: the existing workflow and validation screenshots plus populated
 directory results, regional filters, multi-campus institutions, course-provider
-choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and field-width-aligned institution, course and province dropdowns. The standalone persistence check verifies
+choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and field-width-aligned institution, course and province dropdowns, failure/retry states, linked/manual course tracking, all four investigation statuses and directory-help dialogs. The standalone persistence check verifies
 the exact seeded counts in the disposable database.
 
 ## Test coverage
 
 | Feature | Widget / unit | Live device / database |
 | --- | --- | --- |
-| Welcome, home, navigation, privacy link availability | ✓ | ✓ |
-| Accredited institution search by name and accreditation number, visible vs non-current institutions, empty results, details, institution courses | ✓ | ✓ |
-| Course search, accredited institution cards, details, no results | ✓ | ✓ |
-| Contact form required fields, phone/email validation, payload, server failure | ✓ | ✓; actual persistence and support/reporter emails |
-| Report institution, 3 steps, back navigation, required fields, province choice, exact postal code | ✓ | ✓; stored address, investigator, reference, email, tracking |
-| Report course, 2 steps, lookup selection, required fields, linked or manually entered course | ✓ | ✓; linked IDs or manual description, assigned investigator, acknowledgement emails |
-| Report status help, empty/unknown/deleted references, valid case-insensitive reference | ✓ | ✓; status email and new report tracking |
-| Network errors | ✓; directory error and retry | ✓; unreachable contact endpoint and zero persistence |
-| Populated directories, province/accreditation filters, multiple campuses and course-provider links | | ✓; volume and access checks, realistic fixture captures |
-| Smaller screen | ✓; 360×800 layout in widget runner | Run on additional clean AVDs |
-| Session identity, validation boundaries, institution image fallback | ✓ | Covered via UI |
+| Welcome and home, all six menu entries, back/home stack, close buttons | ✓; compact phone/tablet and enlarged text | ✓; real route navigation |
+| Data privacy and institution Apply links | ✓; valid, unsafe, false and thrown launches mocked at plugin boundary | ✓; test-only Apply link and demo page response |
+| Institution name, alias, accreditation number, province/address filters; visibility; empty/missing data | ✓ | ✓; eligibility, region, accreditation, multi-campus |
+| Course name/type/level filters, provider sheet name/alias/reference/address search, no results/providers; institution profile and help dialogs | ✓ | ✓; real catalogue and provider links, help captures |
+| Contact form, required/invalid/boundary values, duplicate-submit guard, failed or malformed response and retry | ✓ | ✓; offline failure/retry, persistence once and support/reporter emails |
+| Report institution, three steps, previous/next, preserved address/province, stale choice, validation, duplicate guard, failed/retry | ✓ | ✓; offline failure/retry, stored address, investigator, reference, email and tracking |
+| Report course, two steps, preserved/stale lookup selections, lookup errors and retry, linked/manual course, Additional Info | ✓ | ✓; offline failure/retry, IDs or manual description, Additional Info, investigator and acknowledgement/status emails |
+| Report tracking, empty/unknown/deleted/case-insensitive/encoded references, duplicate guard, all four investigation statuses | ✓ | ✓; offline failure/retry, linked/manual course tracking, four seeded/created status variants and status emails |
+| Mobile layout and accessibility | ✓; 320×568, 360×640/760, 412×915, 800×1000 and 900×600, enlarged text, aligned autocomplete geometry | Run on additional clean Android AVDs |
+| Independent persistence checks | Payload assertions and one-request guards | ✓; actual report/contact records, addresses, linked/manual course, Additional Info, fixture counts and mobile statistics |
 
-All eight active named routes, wizard steps, expanded results, empty states,
-reference-number dialog, validation and success/failure sheets are exercised.
-The privacy link is verified as available; opening an external browser and
-third-party institution/application links are not automated. The live test
-does not exercise Angular-only sign-in, administrative approval or user editing
-pages, which remain covered by the web suites.
+All nine named routes, wizard steps, expanded results, empty states, help
+dialogs, validation, success and recoverable failure sheets are exercised.
+The exact 60 named screenshots are required by the live gallery; a
+mistitled capture with the same number does not satisfy the check.
+
+Remaining platform verification: run on a smaller and newer/older supported
+Android AVD (for example minSdk 24 and API 35/36). Check the native keyboard,
+back gesture, TalkBack and the actual external browser handoff. The iOS
+simulator/VoiceOver and App Store signing require a Mac and separate tooling.
+Widget tests intercept external launches so no real third-party website is
+contacted. The existing local demo apply page is verified by the live test but
+the browser itself is not driven. The suite does not verify server-side
+idempotency for a timeout after the server has already committed a write.
+Angular-only login, administration and investigator workflows stay in the web
+suite, which uses separate fixtures.
 
 ## Results
 
@@ -164,5 +172,6 @@ The native Android/MySQL execution must be verified on a computer with Docker
 and an Android emulator. The Flutter widget suite uses the same UI helper
 flows with deterministic HTTP payloads; it is not evidence of native device or
 MySQL success on its own.
+
 
 

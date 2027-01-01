@@ -32,7 +32,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
   void _filterList(String value) {
     setState(() {
       _filteredList = items.where((item) {
-        String lowerCaseValue = value.toLowerCase();
+        final lowerCaseValue = value.trim().toLowerCase();
         return item.name.toLowerCase().contains(lowerCaseValue) ||
             item.type.toLowerCase().contains(lowerCaseValue) ||
             item.level.toLowerCase().contains(lowerCaseValue);
@@ -45,7 +45,7 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
     super.initState();
     _searchController.addListener(() => _filterList(_searchController.text));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (institution != null) {
+      if (mounted && institution != null) {
         fetchInstitutionCourses(institution!.id);
       }
     });
@@ -120,7 +120,9 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                             Common.infoDialog(
                               context,
                               title: 'Status description',
-                              message: item.statusDescription,
+                              message: item.statusDescription.trim().isEmpty
+                                  ? 'No status description available.'
+                                  : item.statusDescription,
                               onClose: () => track(
                                 'Status Description Dialog, Ok Button Clicked',
                               ),
@@ -359,7 +361,17 @@ class _AccreditationSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isApproved = item.status.trim().toLowerCase() == 'approved';
+    final normalized = item.status.trim().toUpperCase().replaceAll('-', ' ');
+    final isApproved = normalized == 'APPROVED';
+    final isProvisional =
+        normalized == 'PROV APPROVED' ||
+        normalized == 'PROVISIONAL APPROVED' ||
+        normalized == 'PROVISIONALLY APPROVED';
+    final statusLabel = isApproved
+        ? 'Approved'
+        : isProvisional
+        ? 'Provisionally approved'
+        : _valueOrUnavailable(item.status);
     final statusColor = isApproved
         ? Common.primaryColor
         : const Color(0xFF805400);
@@ -406,7 +418,7 @@ class _AccreditationSummary extends StatelessWidget {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              _valueOrUnavailable(item.status),
+                              statusLabel,
                               style: TextStyle(
                                 color: statusColor,
                                 fontSize: 13,

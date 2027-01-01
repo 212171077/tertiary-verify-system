@@ -90,6 +90,7 @@ public class ReportedInstitutionsService extends AbstractService {
     reportedInstitutions.setReporterSurname(request.getUserSurname());
     reportedInstitutions.setReporterEmail(request.getUserEmail());
     reportedInstitutions.setReporterCell(request.getUserCellNumber());
+    reportedInstitutions.setAdditionalInfo(request.getAdditionalInfo());
 
     ArrayList<ReportedInstitutionCourse> reportedInstitutionCourseList = new ArrayList<>();
     ReportedInstitutionCourse course = new ReportedInstitutionCourse();
@@ -301,3 +302,4 @@ public class ReportedInstitutionsService extends AbstractService {
   }
 
 }
+

@@ -150,7 +150,18 @@ public class E2eConfiguration {
           .reporterCell("0710000000").createDate(now).deleted(false).build());
     }
     PublicReportFixtures.seed(em, now, admin, supervisor, type, courseType, level, city, province, investigator);
-    if (mobileDirectoryFixtures) MobileDirectoryFixtures.seed(em, now, admin, supervisor, gauteng, mobileApplyBaseUrl);
+    if (mobileDirectoryFixtures) {
+      MobileDirectoryFixtures.seed(em, now, admin, supervisor, gauteng, mobileApplyBaseUrl);
+      for (ReportedInstitutionsStatus status : Arrays.asList(
+          ReportedInstitutionsStatus.UnderInvestigation, ReportedInstitutionsStatus.InvestigationPending)) {
+        String suffix = status == ReportedInstitutionsStatus.UnderInvestigation ? "UNDER" : "PENDING";
+        em.persist(ReportedInstitutions.builder().institutionName("E2E " + suffix + " Report mobile").knownAs("")
+            .reportType(ReportTypeEnum.BogusInstitute).status(status)
+            .refNumber("E2E-" + suffix + "-mobile").investigator(investigator).reporterName("Synthetic")
+            .reporterSurname("Reporter").reporterEmail("mobile-status-" + suffix.toLowerCase(Locale.ROOT) + "@example.invalid")
+            .reporterCell("0710000000").createDate(now).deleted(false).build());
+      }
+    }
     config("DISPLAY_DEFAULT_IMAGES", "true");
     config("DEFAULT_PROFILE_IMAGE", "/assets/images/profile.png");
     config("DEFAULT_INST_IMAGE", "/assets/images/profile.png");
@@ -196,3 +207,4 @@ class E2eReady {
     return result;
   }
 }
+

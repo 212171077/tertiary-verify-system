@@ -230,6 +230,7 @@ class MobileUi {
     String email, {
     bool failure = false,
     bool alreadyOpen = false,
+    Future<void> Function(MobileUi)? beforeSubmit,
   }) async {
     if (!alreadyOpen) {
       await openHome();
@@ -243,12 +244,16 @@ class MobileUi {
     await enter('Email', email);
     await enter('Phone Number', '+27710000000');
     await enter('Message', 'Mobile E2E contact message');
+    await beforeSubmit?.call(this);
     await tap(text('SUBMIT'));
     await wait(text(failure ? 'Service unavailable' : 'Message sent'));
     await shot(failure ? '14-contact-failure' : '13-contact-success');
   }
 
-  Future<void> reportInstitution(String email) async {
+  Future<void> reportInstitution(
+    String email, {
+    Future<void> Function(MobileUi)? beforeSubmit,
+  }) async {
     await openHome();
     await go('Report Institution');
     await shot('15-institution-personal-details');
@@ -294,6 +299,7 @@ class MobileUi {
       ),
     );
     await enter('Postal code', '1234');
+    await beforeSubmit?.call(this);
     await tap(text('SUBMIT'));
     await wait(text('Institution reported'));
     await shot('19-institution-report-success');
@@ -309,7 +315,11 @@ class MobileUi {
     expect(popupRect.height, lessThanOrEqualTo(241));
   }
 
-  Future<void> reportCourse(String email, {required bool manual}) async {
+  Future<void> reportCourse(
+    String email, {
+    required bool manual,
+    Future<void> Function(MobileUi)? beforeSubmit,
+  }) async {
     await openHome();
     await go('Report Course');
     if (!manual) await shot('20-course-personal-details');
@@ -357,6 +367,7 @@ class MobileUi {
     await shot(
       manual ? '24-course-manual-completed' : '23-course-linked-completed',
     );
+    await beforeSubmit?.call(this);
     await tap(text('SUBMIT'));
     await wait(text('Bogus course reported'));
     await shot(
@@ -368,6 +379,9 @@ class MobileUi {
     String reference,
     String name, {
     bool info = false,
+    String? screenshotName,
+    String? expectedReportType,
+    String? expectedStatus,
   }) async {
     await openHome();
     await go('Check Status');
@@ -403,6 +417,12 @@ class MobileUi {
     await wait(text('Status details'));
     expect(text(name), findsOneWidget);
     expect(text(reference), findsOneWidget);
-    await shot(info ? '31-reference-status' : '32-submitted-report-status');
+    if (expectedReportType != null)
+      expect(text(expectedReportType), findsOneWidget);
+    if (expectedStatus != null) expect(text(expectedStatus), findsOneWidget);
+    await shot(
+      screenshotName ??
+          (info ? '31-reference-status' : '32-submitted-report-status'),
+    );
   }
 }

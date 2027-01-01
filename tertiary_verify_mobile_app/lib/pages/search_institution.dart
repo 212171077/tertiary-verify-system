@@ -29,7 +29,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
   void _filterList(String value) {
     setState(() {
       _filteredList = items.where((item) {
-        String lowerCaseValue = value.toLowerCase();
+        final lowerCaseValue = value.trim().toLowerCase();
         return item.name.toLowerCase().contains(lowerCaseValue) ||
             item.knownAs.toLowerCase().contains(lowerCaseValue) ||
             item.accreditedNumber.toLowerCase().contains(lowerCaseValue) ||
@@ -162,7 +162,10 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                                     _AccreditationBadge(status: item.status),
                                   const SizedBox(height: 5),
                                   Text(
-                                    'Valid: ${item.accreditedStartDate.trim()} – ${item.accreditedEndDate.trim()}',
+                                    item.accreditedStartDate.isEmpty &&
+                                            item.accreditedEndDate.isEmpty
+                                        ? 'Accreditation dates unavailable'
+                                        : 'Valid: ${_displayDate(item.accreditedStartDate)} – ${_displayDate(item.accreditedEndDate)}',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: Common.grey,
@@ -182,71 +185,91 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                               const Divider(height: 16),
                               _InstitutionQuickDetails(item: item),
                               const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      icon: const Icon(
-                                        Icons.info_outline,
-                                        size: 18,
-                                      ),
-                                      label: const Text('MORE INFO'),
-                                      onPressed: () {
-                                        track(
-                                          'More Info button Clicked, Viewing ${item.name}',
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final moreInfo = OutlinedButton.icon(
+                                    icon: const Icon(
+                                      Icons.info_outline,
+                                      size: 18,
+                                    ),
+                                    label: const Text('MORE INFO'),
+                                    onPressed: () {
+                                      track(
+                                        'More Info button Clicked, Viewing ${item.name}',
+                                      );
+                                      Navigator.pushNamed(
+                                        context,
+                                        'institution_details',
+                                        arguments: item,
+                                      );
+                                    },
+                                  );
+                                  if (!item.showApplyLink) {
+                                    return SizedBox(
+                                      width: double.infinity,
+                                      child: moreInfo,
+                                    );
+                                  }
+                                  final apply = ElevatedButton.icon(
+                                    icon: const Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text('APPLY HERE'),
+                                    onPressed: () async {
+                                      track(
+                                        'Apply here button Clicked, Institution name: ${item.name}',
+                                      );
+                                      try {
+                                        final url = Uri.tryParse(
+                                          item.applyLink.trim(),
                                         );
-                                        Navigator.pushNamed(
+                                        if (url != null &&
+                                            (url.scheme == 'http' ||
+                                                url.scheme == 'https') &&
+                                            url.host.isNotEmpty &&
+                                            await launchUrlString(
+                                              url.toString(),
+                                              mode: LaunchMode
+                                                  .externalApplication,
+                                            )) {
+                                          return;
+                                        }
+                                      } catch (_) {
+                                        // The browser may be unavailable.
+                                      }
+                                      if (context.mounted) {
+                                        Common.infoDialog(
                                           context,
-                                          'institution_details',
-                                          arguments: item,
+                                          title: 'Unable to open link',
+                                          message: 'Please try again later.',
                                         );
-                                      },
-                                    ),
-                                  ),
-                                  if (item.showApplyLink) ...[
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: ElevatedButton.icon(
-                                        icon: const Icon(
-                                          Icons.open_in_new_rounded,
-                                          size: 18,
-                                        ),
-                                        label: const Text('APPLY HERE'),
-                                        onPressed: () async {
-                                          track(
-                                            'Apply here button Clicked, Institution name: ${item.name}',
-                                          );
-                                          try {
-                                            final url = Uri.tryParse(
-                                              item.applyLink.trim(),
-                                            );
-                                            if (url != null &&
-                                                (url.scheme == 'http' ||
-                                                    url.scheme == 'https') &&
-                                                url.host.isNotEmpty &&
-                                                await launchUrlString(
-                                                  url.toString(),
-                                                  mode: LaunchMode
-                                                      .externalApplication,
-                                                )) {
-                                              return;
-                                            }
-                                          } catch (_) {
-                                            // The browser may be unavailable; show a recoverable message.
-                                          }
-                                          if (context.mounted) {
-                                            Common.infoDialog(
-                                              context,
-                                              title: 'Unable to open link',
-                                              message:
-                                                  'Please try again later.',
-                                            );
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                                      }
+                                    },
+                                  );
+                                  if (constraints.maxWidth < 300 ||
+                                      MediaQuery.textScalerOf(
+                                            context,
+                                          ).scale(1) >
+                                          1.25) {
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        moreInfo,
+                                        const SizedBox(height: 8),
+                                        apply,
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    children: [
+                                      Expanded(child: moreInfo),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: apply),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -260,6 +283,9 @@ class _SearchInstitutionState extends State<SearchInstitution> {
     );
   }
 }
+
+String _displayDate(String value) =>
+    value.trim().isEmpty ? 'Not available' : value.trim();
 
 class _AccreditationBadge extends StatelessWidget {
   final String status;
@@ -352,7 +378,10 @@ class _InstitutionQuickDetails extends StatelessWidget {
             ],
           ),
         ),
-        if (campuses.isNotEmpty) ...[
+        if (campuses.isEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('No address available', style: Common.body),
+        ] else ...[
           const SizedBox(height: 16),
           Row(
             children: [

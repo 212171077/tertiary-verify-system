@@ -30,7 +30,7 @@ class _SearchCourseState extends State<SearchCourse> {
   void _filterList(String value) {
     setState(() {
       _filteredList = items.where((item) {
-        String lowerCaseValue = value.toLowerCase();
+        final lowerCaseValue = value.trim().toLowerCase();
         return item.name.toLowerCase().contains(lowerCaseValue) ||
             item.type.toLowerCase().contains(lowerCaseValue) ||
             item.level.toLowerCase().contains(lowerCaseValue);
