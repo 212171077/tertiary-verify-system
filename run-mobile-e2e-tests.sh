@@ -127,9 +127,31 @@ if [[ -z "$device" ]]; then
   device="${devices[0]}"
 fi
 [[ "$device" =~ ^emulator-[0-9]+$ ]] || { echo "Use a dedicated Android emulator, not a physical device." >&2; exit 1; }
-[[ "$(adb -s "$device" get-state)" == "device" && "$(adb -s "$device" shell getprop sys.boot_completed | tr -d '\r')" == "1" ]] || {
-  echo "Wait for $device to finish booting." >&2; exit 1;
+# Check both ADB connectivity and Android boot readiness. The emulator can
+# disappear while Docker builds or starts the backend, especially on a busy host.
+device_ready() {
+  [[ "$(timeout 5s adb -s "$device" get-state 2>/dev/null)" == "device" &&
+     "$(timeout 5s adb -s "$device" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]
 }
+device_diagnostics() {
+  {
+    printf '\n[%s] %s\n' "$(date -Is)" "$1"
+    timeout 5s adb devices -l || true
+    if command -v free >/dev/null; then free -h || true; fi
+  } >> "$logdir/emulator.log" 2>&1
+}
+device_failure() {
+  device_diagnostics "$1"
+  echo "$1" >&2
+  echo "Check Android Studio Device Manager; start the dedicated emulator and wait until adb devices shows it as device." >&2
+  echo "If the emulator closed during Docker startup, check available RAM and host OOM logs." >&2
+  echo "Diagnostics: $logdir/emulator.log" >&2
+}
+if ! device_ready; then
+  device_failure "$device is not connected or has not finished booting."
+  exit 1
+fi
+device_diagnostics "Emulator ready before Docker startup."
 # Never replace an existing installation or run against a physical production device.
 app_id=com.tertiary.verify.tertiary_verify
 if adb -s "$device" shell pm path "$app_id" | grep -q '^package:'; then
@@ -151,11 +173,20 @@ if [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$TV_E2E_RUN
   echo "Refusing to reuse an existing project." >&2; exit 1
 fi
 # Refuse to change a forwarding rule belonging to another process.
-for port in "$E2E_WEB_PORT" "$E2E_MAIL_PORT"; do
-  if adb -s "$device" reverse --list | awk '{print $2}' | grep -Fxq "tcp:$port"; then
-    echo "adb reverse port $port already in use on $device." >&2; exit 1
+check_forwarding() {
+  local rules port
+  if ! rules=$(timeout 5s adb -s "$device" reverse --list); then
+    device_failure "Unable to read ADB forwarding rules on $device."
+    return 1
   fi
-done
+  for port in "$E2E_WEB_PORT" "$E2E_MAIL_PORT"; do
+    if awk '{print $2}' <<< "$rules" | grep -Fxq "tcp:$port"; then
+      echo "adb reverse port $port already in use on $device." >&2
+      return 1
+    fi
+  done
+}
+check_forwarding
 started=0
 web_forward=0
 mail_forward=0
@@ -186,9 +217,34 @@ trap 'exit 143' TERM
 started=1
 "${compose[@]}" up --build -d 2>&1 | tee "$logdir/startup.log"
 node "$root/e2e-live/wait-ready.mjs" 2>&1 | tee "$logdir/readiness.log"
-adb -s "$device" reverse --no-rebind "tcp:$E2E_WEB_PORT" "tcp:$E2E_WEB_PORT"
+if ! device_ready; then
+  device_diagnostics "Emulator disconnected during stack startup."
+  echo "Waiting briefly for $device to reconnect..."
+  for ((attempt=0; attempt<15; attempt++)); do
+    sleep 2
+    if device_ready; then break; fi
+  done
+  if ! device_ready; then
+    device_failure "$device disconnected during Docker startup and did not reconnect."
+    exit 1
+  fi
+fi
+device_diagnostics "Emulator ready after Docker startup."
+# Recheck after waiting: do not take ownership of an existing app or forwarding rules.
+if adb -s "$device" shell pm path "$app_id" | grep -q '^package:'; then
+  echo "Use a clean test emulator: Tertiary Verify is already installed on $device." >&2
+  exit 1
+fi
+check_forwarding
+if ! adb -s "$device" reverse --no-rebind "tcp:$E2E_WEB_PORT" "tcp:$E2E_WEB_PORT"; then
+  device_failure "Could not establish API forwarding on $device."
+  exit 1
+fi
 web_forward=1
-adb -s "$device" reverse --no-rebind "tcp:$E2E_MAIL_PORT" "tcp:$E2E_MAIL_PORT"
+if ! adb -s "$device" reverse --no-rebind "tcp:$E2E_MAIL_PORT" "tcp:$E2E_MAIL_PORT"; then
+  device_failure "Could not establish Mailpit forwarding on $device."
+  exit 1
+fi
 mail_forward=1
 cd "$root/tertiary_verify_mobile_app"
 install_attempted=1

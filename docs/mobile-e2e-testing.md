@@ -61,6 +61,14 @@ nonzero exit code. Nothing is deployed. The default host ports are 4311 and
 E2E_WEB_PORT=4411 E2E_MAIL_PORT=8227 bash run-mobile-e2e-tests.sh
 ```
 
+If Docker reaches readiness but ADB reports that the emulator disappeared, the
+runner briefly waits for the same emulator to reconnect. It never switches to
+another device. Check Android Studio Device Manager and run `adb devices -l`,
+`free -h`, and (on Ubuntu) `journalctl -k -b --grep='Out of memory|Killed process'`
+if the emulator closed unexpectedly. Close other resource-intensive applications
+or use a lighter test AVD if memory pressure is confirmed. The run retains
+`logs/emulator.log` with ADB device and host memory diagnostics.
+
 The Android emulator is the supported live runner. iOS testing needs a Mac and
 separate simulator configuration; neither the iOS target nor Play Store release
 signing is changed here. Re-run on another clean emulator to compare devices.
