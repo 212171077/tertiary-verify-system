@@ -3,6 +3,7 @@ import path from 'node:path';
 import net from 'node:net';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { recoveryDirectory } from './prune-reports.mjs';
 
 const runPattern = /^tv-e2e-[a-f0-9]{16}$/;
 const devicePattern = /^emulator-[0-9]+$/;
@@ -67,9 +68,12 @@ export async function resetTestState({ root, device, runId, preferred, exec = co
   const recoverable = [];
   // A prior report with startup.log is proof this checkout started that
   // exact randomly named mobile test project. Never scan/prune all of Docker.
-  for (const entry of fs.readdirSync(reports, { withFileTypes: true })) {
+  const archived = recoveryDirectory(reports);
+  const candidates = [reports, ...(archived ? [archived] : [])].flatMap(parent =>
+    fs.readdirSync(parent, { withFileTypes: true }).map(entry => ({parent, entry})));
+  for (const {parent, entry} of candidates) {
     const old = entry.name;
-    const dir = path.join(reports, old);
+    const dir = path.join(parent, old);
     if (!entry.isDirectory() || old === runId || !runPattern.test(old) ||
         !fs.existsSync(path.join(dir, 'logs', 'startup.log')) ||
         fs.existsSync(path.join(dir, 'cleanup-complete'))) continue;
@@ -128,7 +132,14 @@ export async function resetTestState({ root, device, runId, preferred, exec = co
     log(`Removing the previous Tertiary Verify test installation from ${device}`);
     adb(['uninstall', appId]);
   }
-  for (const dir of recoverable) fs.writeFileSync(path.join(dir, 'cleanup-complete'), 'recovered\n');
+  for (const dir of recoverable) {
+    if (archived && path.dirname(dir) === archived) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } else {
+      fs.writeFileSync(path.join(dir, 'cleanup-complete'), 'recovered\n');
+    }
+  }
+  if (archived && fs.readdirSync(archived).length === 0) fs.rmdirSync(archived);
   const reserved = new Set(mappings().map(([port]) => Number(port.slice(4))));
   const selected = await pick(ports, reserved, log);
   fs.writeFileSync(path.join(reports, runId, 'run-settings.json'),

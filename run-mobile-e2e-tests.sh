@@ -27,6 +27,18 @@ export TV_MOBILE_REPORT_DIR="$root/test-results/mobile/$TV_E2E_RUN_ID"
 logdir="$TV_MOBILE_REPORT_DIR/logs"
 mkdir -p "$logdir"
 echo "Reports: $TV_MOBILE_REPORT_DIR"
+prune_reports() {
+  node "$root/e2e-mobile/prune-reports.mjs" "$root" "$TV_E2E_RUN_ID"
+}
+# Also retain only the latest report after widget-only runs or preflight errors.
+# Unfinished stack ownership is saved separately for the next live recovery.
+early_exit() {
+  local code=$?
+  trap - EXIT
+  prune_reports || code=1
+  exit "$code"
+}
+trap early_exit EXIT
 cd "$root/tertiary_verify_mobile_app"
 # Flutter pins SDK packages (flutter_test, matcher, test_api, etc.) to
 # versions that can differ between compatible Flutter releases. Keep the
@@ -227,6 +239,7 @@ cleanup() {
     echo "Some test resources remain; the next run will attempt recovery." >&2
   fi
   node "$root/e2e-mobile/gallery.mjs" "$TV_MOBILE_REPORT_DIR" "$code" || code=1
+  prune_reports || code=1
   echo "Report: $TV_MOBILE_REPORT_DIR/index.html"
   exit "$code"
 }

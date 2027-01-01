@@ -56,7 +56,7 @@ specific Compose project and its disposable volume. A failed scenario gives a
 nonzero exit code. Nothing is deployed. The default host ports are 4311 (API), 8127 (Mailpit), and 4312 (screenshot
 capture). Before live startup the runner recovers abandoned mobile test stacks
 from this checkout, their disposable volumes, known test ADB mappings and the
-Tertiary Verify test installation. It preserves reports and Docker image caches.
+Tertiary Verify test installation. It preserves Docker image caches.
 An exclusive checkout lock prevents overlapping runs. If another service holds a
 requested host port or an unrelated ADB mapping uses it, a free loopback port is
 chosen instead; no unrelated process or container is stopped. Actual ports are
@@ -120,7 +120,7 @@ pages, which remain covered by the web suites.
 
 ## Results
 
-Each full run writes an independent directory:
+Each run writes an independent directory (only the latest run is retained):
 `test-results/mobile/tv-e2e-<run-id>/`.
 
 - `index.html` – open in a browser for the screenshot gallery, pass/fail
@@ -133,6 +133,12 @@ Each full run writes an independent directory:
   results (the latter is additional driver response information, when returned).
 - `logs/flutter-drive.log`, `logs/android.log`, `logs/persistence.log`,
   `logs/startup.log`, `logs/readiness.log`, `logs/stack.log` – diagnostics.
+
+When a run ends, older generated `tv-e2e-*` directories are removed, including
+older screenshot galleries. Unfinished-run ownership metadata is kept separately
+in a hidden recovery directory until the next live run can remove its leftover
+containers and mappings. No user files or other test-result folders are pruned.
+Copy the latest gallery elsewhere before starting another run if you want to keep it.
 
 The unit-only command emits the widget JSONL report and dependency/test logs;
 it doesn't create device screenshots. Screenshots available only after
