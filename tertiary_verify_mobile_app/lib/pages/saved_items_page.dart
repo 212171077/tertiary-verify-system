@@ -121,7 +121,9 @@ class _SavedItemsPageState extends State<SavedItemsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear saved items?'),
-        content: const Text('This removes your bookmarks from this device.'),
+        content: const Text(
+          'This removes all saved institutions and courses from this device.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -145,6 +147,156 @@ class _SavedItemsPageState extends State<SavedItemsPage> {
     }
   }
 
+  Widget _categoryButton({
+    required String kind,
+    required String title,
+    required IconData icon,
+    required int count,
+  }) {
+    final selected = _kind == kind;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected ? Common.paleGreen : Colors.white,
+          side: BorderSide(
+            color: selected ? Common.primaryColor : Common.dividerGreyColor,
+            width: selected ? 1.5 : 1,
+          ),
+          minimumSize: const Size(0, 68),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        ),
+        onPressed: () => setState(() => _kind = kind),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 23),
+            const SizedBox(height: 5),
+            Text(
+              '$title ($count)',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: Common.primaryColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _savedCard(SavedItem item) {
+    final isInstitution = item.kind == 'institution';
+    final isOpening = _opening == item.key;
+    final metadata = [
+      item.type,
+      item.level,
+    ].where((part) => part.trim().isNotEmpty).join(' • ');
+    return Common.surface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Common.iconBadge(
+                isInstitution
+                    ? Icons.account_balance_outlined
+                    : Icons.school_outlined,
+                size: 42,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isInstitution ? 'INSTITUTION' : 'QUALIFICATION',
+                      style: Common.label.copyWith(
+                        fontSize: 11,
+                        letterSpacing: .5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                        color: Common.ink,
+                      ),
+                    ),
+                    if (!isInstitution && metadata.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(metadata, style: Common.label),
+                    ],
+                  ],
+                ),
+              ),
+              BookmarkButton(item: item),
+            ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _opening == null ? () => _open(item) : null,
+            icon: isOpening
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.arrow_forward_rounded, size: 19),
+            label: Text(
+              isOpening
+                  ? 'Opening...'
+                  : isInstitution
+                  ? 'View institution'
+                  : 'View course',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState() => Common.surface(
+    padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Common.iconBadge(Icons.bookmark_add_outlined, size: 58),
+        const SizedBox(height: 16),
+        Text(
+          'No saved ${_kind == 'institution' ? 'institutions' : 'courses'} yet',
+          style: Common.heading.copyWith(fontSize: 18),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Explore the directory and tap the bookmark icon to build your shortlist.',
+          style: Common.body,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: Common.getButtonStyle(),
+            onPressed: () => Navigator.pushNamed(
+              context,
+              _kind == 'institution' ? 'search_institution' : 'search_course',
+            ),
+            icon: const Icon(Icons.search_rounded, size: 19),
+            label: const Text('Explore directory'),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: Common.buildAppBar(context),
@@ -152,132 +304,115 @@ class _SavedItemsPageState extends State<SavedItemsPage> {
       child: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
+          final institutions = store.items
+              .where((item) => item.kind == 'institution')
+              .length;
+          final courses = store.items
+              .where((item) => item.kind == 'course')
+              .length;
           final entries = store.items
               .where((item) => item.kind == _kind)
               .toList();
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 16),
             children: [
-              Row(
-                children: [
-                  Common.iconBadge(Icons.bookmarks_outlined, size: 48),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Saved items', style: Common.heading),
-                  ),
-                  if (store.items.isNotEmpty || store.unavailable)
-                    IconButton(
-                      tooltip: 'Clear saved items',
-                      onPressed: store.busy ? null : _clear,
-                      icon: const Icon(Icons.delete_sweep_outlined),
-                    ),
-                ],
+              Common.buildFormCardHeader(
+                'Saved items',
+                'Keep all your favourite institutions and courses in one place.',
+                'assets/images/how_can_we_help.png',
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Your shortlist stays on this device. Open an entry to check the current directory; saved items are not proof of accreditation.',
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: Text(
-                      'Institutions (${store.items.where((item) => item.kind == 'institution').length})',
-                    ),
-                    selected: _kind == 'institution',
-                    onSelected: (_) => setState(() => _kind = 'institution'),
-                  ),
-                  ChoiceChip(
-                    label: Text(
-                      'Courses (${store.items.where((item) => item.kind == 'course').length})',
-                    ),
-                    selected: _kind == 'course',
-                    onSelected: (_) => setState(() => _kind = 'course'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (!store.ready)
-                const Center(child: CircularProgressIndicator())
-              else if (store.unavailable)
-                Column(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text('Saved items are unavailable on this device.'),
-                    TextButton(
-                      onPressed: store.reload,
-                      child: const Text('Try again'),
+                    Expanded(
+                      child: _categoryButton(
+                        kind: 'institution',
+                        title: 'Institutions',
+                        icon: Icons.account_balance_outlined,
+                        count: institutions,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _categoryButton(
+                        kind: 'course',
+                        title: 'Courses',
+                        icon: Icons.school_outlined,
+                        count: courses,
+                      ),
                     ),
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${entries.length} saved ${_kind == 'institution' ? (entries.length == 1 ? 'institution' : 'institutions') : (entries.length == 1 ? 'course' : 'courses')}',
+                      style: Common.heading.copyWith(fontSize: 17),
+                    ),
+                    if (store.items.isNotEmpty || store.unavailable)
+                      TextButton.icon(
+                        onPressed: store.busy ? null : _clear,
+                        icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                        label: const Text('Clear all'),
+                      ),
+                  ],
+                ),
+              ),
+              if (!store.ready)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (store.unavailable)
+                Common.surface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Saved items are unavailable on this device.',
+                        style: Common.body,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: store.reload,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Try again'),
+                      ),
+                    ],
+                  ),
                 )
               else if (entries.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      children: [
-                        const Icon(
-                          Icons.bookmark_border_rounded,
-                          size: 42,
-                          color: Common.grey,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'No saved ${_kind == 'institution' ? 'institutions' : 'courses'} yet',
-                          style: Common.heading,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Tap the bookmark icon next to an entry to add it here.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            _kind == 'institution'
-                                ? 'search_institution'
-                                : 'search_course',
-                          ),
-                          child: const Text('Explore directory'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
+                _emptyState()
               else
-                for (final item in entries)
-                  Card(
-                    child: ListTile(
-                      leading: Icon(
-                        item.kind == 'institution'
-                            ? Icons.account_balance_outlined
-                            : Icons.school_outlined,
-                        color: Common.primaryColor,
+                for (final item in entries) _savedCard(item),
+              if (store.ready && !store.unavailable)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: Common.grey,
                       ),
-                      title: Text(
-                        item.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Saved on this device. Always check the current accreditation before applying.',
+                          style: Common.body,
+                        ),
                       ),
-                      subtitle: item.kind == 'course'
-                          ? Text(
-                              [
-                                item.type,
-                                item.level,
-                              ].where((part) => part.isNotEmpty).join(' • '),
-                            )
-                          : const Text('View institution'),
-                      onTap: _opening == null ? () => _open(item) : null,
-                      trailing: _opening == item.key
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : BookmarkButton(item: item),
-                    ),
+                    ],
                   ),
+                ),
             ],
           );
         },

@@ -163,4 +163,85 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'saved shortlist fits compact large text, retains exact course and confirms clear',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+      final store = SavedItemsStore.instance;
+      await store.reload();
+      final selected = SavedItem.course(
+        CourseDetail(
+          image: '',
+          name:
+              'Advanced Diploma in Business Administration and Financial Management',
+          type: 'Advanced Diploma',
+          level: 'NQF 7',
+          institutions: [],
+        ),
+      );
+      await store.toggle(SavedItem.institution(institution(1)));
+      await store.toggle(selected);
+      SavedItem? opened;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: Common.theme,
+          home: const SavedItemsPage(),
+          routes: {
+            'search_course': (context) {
+              opened = ModalRoute.of(context)!.settings.arguments as SavedItem;
+              return Scaffold(
+                appBar: AppBar(),
+                body: const Text('Course result'),
+              );
+            },
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Institutions (1)'), findsOneWidget);
+      expect(find.text('Courses (1)'), findsOneWidget);
+      await tester.tap(find.text('Courses (1)'));
+      await tester.pumpAndSettle();
+      final view = find.text('View course');
+      await tester.scrollUntilVisible(
+        view,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(view);
+      await tester.pumpAndSettle();
+      await tester.tap(view);
+      await tester.pumpAndSettle();
+      expect(opened?.key, selected.key);
+      expect(find.text('Course result'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final clear = find.text('Clear all');
+      await tester.scrollUntilVisible(
+        clear,
+        -100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(store.items, hasLength(2));
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      expect(store.items, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

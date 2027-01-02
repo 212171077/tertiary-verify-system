@@ -310,19 +310,28 @@ class _FilterSheetState extends State<_FilterSheet> {
             (value) => setState(() => second = value),
           ),
           const SizedBox(height: 20),
-          FilledButton(
+          ElevatedButton(
+            style: Common.getWizardSubmitButtonStyle(),
             onPressed: () => Navigator.pop(
               context,
               DirectoryFilters(first: first, second: second),
             ),
-            child: const Text('Apply filters'),
+            child: Text(
+              'Apply filters',
+              style: Common.getWizardSubmitButtonTextStyle(),
+            ),
           ),
-          TextButton(
+          const SizedBox(height: 10),
+          ElevatedButton(
+            style: Common.getWizardButtonStyle(),
             onPressed: () => setState(() {
               first = '';
               second = '';
             }),
-            child: const Text('Reset filters'),
+            child: Text(
+              'Reset filters',
+              style: Common.getWizardButtonTextStyle(),
+            ),
           ),
         ],
       ),
