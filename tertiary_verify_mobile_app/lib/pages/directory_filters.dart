@@ -310,27 +310,48 @@ class _FilterSheetState extends State<_FilterSheet> {
             (value) => setState(() => second = value),
           ),
           const SizedBox(height: 20),
-          ElevatedButton(
-            style: Common.getWizardSubmitButtonStyle(),
-            onPressed: () => Navigator.pop(
-              context,
-              DirectoryFilters(first: first, second: second),
-            ),
-            child: Text(
-              'Apply filters',
-              style: Common.getWizardSubmitButtonTextStyle(),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ElevatedButton(
-            style: Common.getWizardButtonStyle(),
-            onPressed: () => setState(() {
-              first = '';
-              second = '';
-            }),
-            child: Text(
-              'Reset filters',
-              style: Common.getWizardButtonTextStyle(),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: Common.getWizardButtonStyle().copyWith(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                      ),
+                    ),
+                    onPressed: () => setState(() {
+                      first = '';
+                      second = '';
+                    }),
+                    child: Text(
+                      'Reset filters',
+                      style: Common.getWizardButtonTextStyle(),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: Common.getWizardSubmitButtonStyle().copyWith(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(
+                      context,
+                      DirectoryFilters(first: first, second: second),
+                    ),
+                    child: Text(
+                      'Apply filters',
+                      style: Common.getWizardSubmitButtonTextStyle(),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

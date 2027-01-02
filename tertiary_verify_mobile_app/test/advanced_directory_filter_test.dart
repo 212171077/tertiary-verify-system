@@ -148,6 +148,25 @@ Future<void> _pick(MobileUi ui, String label, String value) async {
 Future<void> _openFilters(MobileUi ui) async {
   await ui.tap(find.byKey(const ValueKey('directory-filters')));
   await ui.wait(ui.text('Refine results'));
+  await ui.tester.pumpAndSettle();
+  _assertActionsInOneRow(ui);
+}
+
+void _assertActionsInOneRow(MobileUi ui) {
+  final reset = find.ancestor(
+    of: ui.text('Reset filters'),
+    matching: find.byType(ElevatedButton),
+  );
+  final apply = find.ancestor(
+    of: ui.text('Apply filters'),
+    matching: find.byType(ElevatedButton),
+  );
+  final resetRect = ui.tester.getRect(reset);
+  final applyRect = ui.tester.getRect(apply);
+  expect(resetRect.top, closeTo(applyRect.top, 1));
+  expect(resetRect.bottom, closeTo(applyRect.bottom, 1));
+  expect(resetRect.width, closeTo(applyRect.width, 1));
+  expect(resetRect.right, lessThan(applyRect.left));
 }
 
 Future<void> _apply(MobileUi ui) async {
@@ -287,7 +306,7 @@ void main() {
       expect(ui.text('1 institution found'), findsOneWidget);
       expect(ui.text('Beta College'), findsOneWidget);
     },
-    size: const Size(360, 640),
-    scale: 1.3,
+    size: const Size(320, 568),
+    scale: 1.4,
   );
 }
