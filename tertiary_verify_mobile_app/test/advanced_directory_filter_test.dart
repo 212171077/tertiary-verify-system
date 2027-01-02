@@ -309,4 +309,50 @@ void main() {
     size: const Size(320, 568),
     scale: 1.4,
   );
+  _scenario(
+    'bookmark glyph aligns with both expanded cards and preserves touch target',
+    (ui, api) async {
+      Future<void> verify(String tooltip, IconData glyph) async {
+        final target = find.byTooltip(tooltip);
+        await ui.wait(target);
+        await ui.tester.ensureVisible(target);
+        await ui.tester.pumpAndSettle();
+        final icon = find.descendant(of: target, matching: find.byIcon(glyph));
+        final row = find.ancestor(of: target, matching: find.byType(Row)).first;
+        final iconRect = ui.tester.getRect(icon);
+        final rowRect = ui.tester.getRect(row);
+        final hitRect = ui.tester.getRect(target);
+        expect(iconRect.right, closeTo(rowRect.right, 1));
+        expect(hitRect.width, greaterThanOrEqualTo(48));
+        expect(hitRect.height, greaterThanOrEqualTo(48));
+      }
+
+      await ui.openHome();
+      await ui.go('Search Institution');
+      await ui.wait(ui.text('Alpha Academy'));
+      await ui.enter('Enter keyword...', 'Alpha');
+      await ui.tap(
+        find.descendant(
+          of: find.byType(ExpansionTile),
+          matching: ui.text('Alpha Academy'),
+        ),
+      );
+      await verify('Save institution', Icons.bookmark_border_rounded);
+      await ui.tap(find.byTooltip('Save institution'));
+      await verify('Remove from saved', Icons.bookmark_rounded);
+      await ui.tap(find.byTooltip('Home'));
+      await ui.go('Search Course');
+      await ui.wait(ui.text('Engineering'));
+      await ui.enter('Enter course name...', 'Engineering');
+      await ui.tap(
+        find.descendant(
+          of: find.byType(ExpansionTile),
+          matching: ui.text('Engineering'),
+        ),
+      );
+      await verify('Save course', Icons.bookmark_border_rounded);
+      await ui.tap(find.byTooltip('Save course'));
+      await verify('Remove from saved', Icons.bookmark_rounded);
+    },
+  );
 }

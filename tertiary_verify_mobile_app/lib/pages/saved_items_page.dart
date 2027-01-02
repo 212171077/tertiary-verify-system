@@ -33,6 +33,13 @@ class _BookmarkButtonState extends State<BookmarkButton> {
       final saved = store.contains(widget.item);
       return IconButton(
         tooltip: saved ? 'Remove from saved' : 'Save ${widget.item.kind}',
+        // Align the visible glyph with the content edge without reducing
+        // the accessible 48×48 touch target.
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: EdgeInsets.zero,
+          alignment: Alignment.centerRight,
+        ),
         color: Common.primaryColor,
         icon: Icon(
           saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
