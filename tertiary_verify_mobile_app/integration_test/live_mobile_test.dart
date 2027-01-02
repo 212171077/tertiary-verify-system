@@ -188,7 +188,12 @@ void main() {
         ),
       );
       final reference = await referenceFor(institutionEmail);
-      await ui(tester).checkStatus(reference, 'Mobile E2E Bogus College');
+      await ui(tester).checkStatus(
+        reference,
+        'Mobile E2E Bogus College',
+        expectedReportType: 'Bogus Institute',
+        expectedStatus: 'Submitted',
+      );
       await mailBody(
         institutionEmail,
         'Status of Reported Institution',

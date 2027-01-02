@@ -18,6 +18,14 @@ Future<void> main() async {
       port > 65535) {
     throw StateError('Use the root mobile test runner.');
   }
+  final phase = Platform.environment['TV_MOBILE_PHASE'] ?? 'live';
+  if (phase != 'live' && phase != 'cross-platform-verify') {
+    throw StateError('Unknown mobile test phase.');
+  }
+  final responseDirectory = phase == 'live'
+      ? output
+      : '$output/cross-platform-mobile';
+  await Directory(responseDirectory).create(recursive: true);
   final server = await startScreenshotServer(
     output: output,
     device: device,
@@ -29,7 +37,10 @@ Future<void> main() async {
     await integrationDriver(
       writeResponseOnFailure: true,
       responseDataCallback: (data) async {
-        await writeResponseData(data ?? {}, destinationDirectory: output);
+        await writeResponseData(
+          data ?? {},
+          destinationDirectory: responseDirectory,
+        );
       },
     );
   } finally {

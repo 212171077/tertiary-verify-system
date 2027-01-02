@@ -3,19 +3,23 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 root=$PWD
 usage() {
-  echo "Usage: bash run-mobile-e2e-tests.sh [--device emulator-5554] [--unit-only]"
+  echo "Usage: bash run-mobile-e2e-tests.sh [--device emulator-5554] [--unit-only | --cross-platform]"
   echo "Requires Flutter 3.35.7 or compatible, Java 17, and (live) an Android emulator, Node 22+, Docker Compose."
 }
 device=""
 unit_only=0
+cross_platform=0
 while (( $# )); do
   case "$1" in
     --device|-d) [[ $# -ge 2 ]] || { usage; exit 2; }; device="$2"; shift 2;;
     --unit-only) unit_only=1; shift;;
+    --cross-platform) cross_platform=1; shift;;
     --help|-h) usage; exit 0;;
     *) usage >&2; exit 2;;
   esac
 done
+if (( unit_only && cross_platform )); then usage >&2; exit 2; fi
+export TV_CROSS_PLATFORM="$cross_platform"
 command -v flutter >/dev/null || { echo "Flutter SDK is not on PATH." >&2; exit 1; }
 command -v node >/dev/null || { echo "Node.js is required." >&2; exit 1; }
 command -v flock >/dev/null || { echo "flock is required for safe mobile test cleanup." >&2; exit 1; }
@@ -137,6 +141,15 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null || ! do
   echo "Docker Engine and Docker Compose with a running daemon are required." >&2
   exit 1
 fi
+if (( cross_platform )); then
+  # Fail before creating a stack if the browser tooling cannot be prepared.
+  command -v npm >/dev/null || { echo "npm is required for cross-platform tests." >&2; exit 1; }
+  (
+    cd "$root/tertiary-verify-webapp-ng"
+    node e2e/ensure-deps.mjs
+    if [[ -z "${E2E_CHROMIUM_EXECUTABLE:-}" ]]; then npx playwright install chromium; fi
+  ) 2>&1 | tee "$logdir/cross-platform-browser-setup.log"
+fi
 if [[ -z "$device" ]]; then
   mapfile -t devices < <(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2=="device" {print $1}')
   [[ ${#devices[@]} -eq 1 ]] || { echo "Start one Android emulator, or specify --device emulator-5554." >&2; exit 1; }
@@ -187,6 +200,9 @@ for(const p of ports) if (!/^\d+$/.test(p)||+p<1024||+p>65535) throw Error('Inva
 if(new Set(ports.map(Number)).size !== ports.length) throw Error('Ports must be distinct');
 JS
 compose=(docker compose --env-file "$root/e2e-live/compose.env" --project-name "$TV_E2E_RUN_ID" --file "$root/docker-compose.e2e.yml" --file "$root/docker-compose.mobile-e2e.yml")
+if (( cross_platform )); then
+  compose+=(--file "$root/docker-compose.cross-platform-e2e.yml")
+fi
 if [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" || -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$TV_E2E_RUN_ID")" ]]; then
   echo "Refusing to reuse an existing project." >&2; exit 1
 fi
@@ -238,7 +254,7 @@ cleanup() {
     code=1
     echo "Some test resources remain; the next run will attempt recovery." >&2
   fi
-  node "$root/e2e-mobile/gallery.mjs" "$TV_MOBILE_REPORT_DIR" "$code" || code=1
+  node "$root/e2e-mobile/gallery.mjs" "$TV_MOBILE_REPORT_DIR" "$code" "$cross_platform" || code=1
   prune_reports || code=1
   echo "Report: $TV_MOBILE_REPORT_DIR/index.html"
   exit "$code"
@@ -285,6 +301,7 @@ fi
 screenshot_forward=1
 cd "$root/tertiary_verify_mobile_app"
 install_attempted=1
+export TV_MOBILE_PHASE=live
 flutter drive --no-pub --debug --device-id="$device" \
   --driver=test_driver/mobile_driver.dart --target=integration_test/live_mobile_test.dart \
   --dart-define="TV_E2E_RUN_ID=$TV_E2E_RUN_ID" \
@@ -294,4 +311,39 @@ flutter drive --no-pub --debug --device-id="$device" \
   2>&1 | tee "$logdir/flutter-drive.log"
 cd "$root"
 node e2e-mobile/verify-persistence.mjs 2>&1 | tee "$logdir/persistence.log"
+
+
+if (( cross_platform )); then
+  # The first phase already produced the exact reports and verified Submitted
+  # persistence. Do not restart, reset or reseed the stack between platforms.
+  echo "Cross-platform phase 2: investigator web UI and contact mailbox"
+  (
+    cd "$root/tertiary-verify-webapp-ng"
+    npx playwright test --config e2e-cross-platform/playwright.cross-platform.config.ts
+  ) 2>&1 | tee "$logdir/cross-platform-web.log"
+
+  if ! device_ready; then
+    device_failure "$device disconnected during the web phase."
+    exit 1
+  fi
+  # Only the test-owned installation is removed. Keep the DB, mail and all
+  # forwarding rules alive so the next mobile launch can track the same refs.
+  if adb -s "$device" shell pm path "$app_id" | grep -q '^package:'; then
+    adb -s "$device" uninstall "$app_id" >> "$logdir/cross-platform-reinstall.log" 2>&1
+  fi
+  echo "Cross-platform phase 3: mobile reads web-updated statuses"
+  cases=$(node -e 'process.stdout.write(JSON.stringify(require(process.argv[1])))' "$root/e2e-mobile/cross-platform-cases.json")
+  cd "$root/tertiary_verify_mobile_app"
+  export TV_MOBILE_PHASE=cross-platform-verify
+  flutter drive --no-pub --debug --device-id="$device" \
+    --driver=test_driver/mobile_driver.dart --target=integration_test/cross_platform_verify_test.dart \
+    --dart-define="TV_E2E_RUN_ID=$TV_E2E_RUN_ID" \
+    --dart-define="TV_E2E_WEB_PORT=$E2E_WEB_PORT" \
+    --dart-define="TV_E2E_MAIL_PORT=$E2E_MAIL_PORT" \
+    --dart-define="TV_MOBILE_SCREENSHOT_PORT=$TV_MOBILE_SCREENSHOT_PORT" \
+    --dart-define="TV_CROSS_PLATFORM_CASES=$cases" \
+    2>&1 | tee "$logdir/cross-platform-mobile.log"
+  cd "$root"
+  node e2e-mobile/verify-cross-platform.mjs 2>&1 | tee "$logdir/cross-platform-persistence.log"
+fi
 

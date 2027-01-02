@@ -97,6 +97,54 @@ directory results, regional filters, multi-campus institutions, course-provider
 choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and field-width-aligned institution, course and province dropdowns, failure/retry states, linked/manual course tracking, all four investigation statuses and directory-help dialogs. The standalone persistence check verifies
 the exact seeded counts in the disposable database.
 
+## Shared mobile → web → mobile integration
+
+When you are ready to test both applications together, boot a dedicated
+Android emulator and run from the monorepo root:
+
+```bash
+bash run-mobile-e2e-tests.sh --cross-platform
+# or select a specific emulator:
+bash run-mobile-e2e-tests.sh --cross-platform --device emulator-5554
+```
+
+This opt-in mode uses one randomly identified Docker Compose stack, including
+the real Angular web build, the real Flutter app, Spring Boot, disposable MySQL
+and Mailpit. It prepares the host Playwright browser first. No production
+credentials, database, mail server or externally accessible website is used.
+
+1. Run the existing mobile unit/widget + live suite. Flutter submits the
+   institution, selected/linked course and manual course reports and a Contact
+   us message. Acknowledgement emails supply the generated references. The
+   suite verifies Submitted status and exact initial database persistence.
+2. Playwright signs in as the assigned investigator and locates each existing
+   mobile report by its exact reference (even when two rows have the same
+   institution name). It enters feedback and sets distinct statuses (Under
+   Investigation, Investigation Pending and Closed) through the actual web
+   form. It signs in as admin and verifies the status/history and submitted
+   Additional Info. All writes are UI actions, not test API mutations.
+3. Verify the mobile Contact us message reached the shared support mailbox,
+   submit a separate Contact us message through Angular, and verify both
+   messages in the database, support emails in the actual local Mailpit web
+   UI, and the two sender acknowledgements. The current application handles
+   contact through email; it has no authenticated contact inbox, reply or
+   mobile message tracking screen.
+4. Launch Flutter again on the same dedicated emulator and stack, using the
+   original acknowledgement references. Assert the new status, matching
+   institution/report type, and the updated feedback email for each report.
+   The status screen directs the user to their email for investigation details.
+5. Independently confirm exact persisted reports, statuses, one feedback row
+   per reference, and exactly one contact message from each client using the
+   guarded read-only database user. Finally clean up only this run.
+
+The normal mobile suite is unchanged without the flag; the ordinary web suite
+does not include the cross-platform spec. The optional mode requires all 68
+mobile screenshot checkpoints plus 12 browser/Mailpit screenshots. The single
+`test-results/mobile/tv-e2e-<run-id>/index.html` gallery links the Playwright
+HTML report, original and second mobile phase results and separate logs.
+The second launch can take extra time for the Android build. Do not close the
+emulator until the final report is produced.
+
 ## Test coverage
 
 | Feature | Widget / unit | Live device / database |
@@ -172,6 +220,7 @@ The native Android/MySQL execution must be verified on a computer with Docker
 and an Android emulator. The Flutter widget suite uses the same UI helper
 flows with deterministic HTTP payloads; it is not evidence of native device or
 MySQL success on its own.
+
 
 
 

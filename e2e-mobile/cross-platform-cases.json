@@ -1,0 +1,46 @@
+{
+  "reports": [
+    {
+      "key": "institution",
+      "reporter": "mobile-institution@example.invalid",
+      "institution": "Mobile E2E Bogus College",
+      "reportType": "Bogus Institute",
+      "additionalInfo": "Synthetic mobile institution report",
+      "course": null,
+      "status": "Under Investigation",
+      "databaseStatus": 1,
+      "feedback": "Cross-platform investigation: institution records are being reviewed.",
+      "screenshot": "66-cross-platform-institution-updated"
+    },
+    {
+      "key": "linked-course",
+      "reporter": "mobile-linked@example.invalid",
+      "institution": "E2E Public Approved",
+      "reportType": "Bogus Courses",
+      "additionalInfo": "Synthetic report details",
+      "course": "E2E Public Course",
+      "status": "Investigation Pending",
+      "databaseStatus": 2,
+      "feedback": "Cross-platform investigation: awaiting linked course accreditation records.",
+      "screenshot": "67-cross-platform-linked-course-updated"
+    },
+    {
+      "key": "manual-course",
+      "reporter": "mobile-manual@example.invalid",
+      "institution": "E2E Public Approved",
+      "reportType": "Bogus Courses",
+      "additionalInfo": "Synthetic report details",
+      "course": "Mobile manual course",
+      "status": "Closed",
+      "databaseStatus": 3,
+      "feedback": "Cross-platform investigation: review of the manually reported course is complete.",
+      "screenshot": "68-cross-platform-manual-course-updated"
+    }
+  ],
+  "contact": {
+    "mobileReporter": "mobile-contact@example.invalid",
+    "mobileMessage": "Mobile E2E contact message",
+    "webReporter": "cross-platform-web-contact@example.invalid",
+    "webMessage": "Cross-platform E2E contact message submitted on the web."
+  }
+}

@@ -1,0 +1,6 @@
+# Applied after docker-compose.mobile-e2e.yml. Keep the same isolated DB,
+# Mailpit and mobile fixtures, but also serve the real Angular application.
+services:
+  web:
+    build:
+      target: web
