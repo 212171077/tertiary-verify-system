@@ -166,7 +166,7 @@ void _assertActionsInOneRow(MobileUi ui) {
   expect(resetRect.top, closeTo(applyRect.top, 1));
   expect(resetRect.bottom, closeTo(applyRect.bottom, 1));
   expect(resetRect.width, closeTo(applyRect.width, 1));
-  expect(resetRect.right, lessThan(applyRect.left));
+  expect(applyRect.right, lessThan(resetRect.left));
 }
 
 Future<void> _apply(MobileUi ui) async {

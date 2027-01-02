@@ -316,25 +316,6 @@ class _FilterSheetState extends State<_FilterSheet> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    style: Common.getWizardButtonStyle().copyWith(
-                      padding: const WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                      ),
-                    ),
-                    onPressed: () => setState(() {
-                      first = '';
-                      second = '';
-                    }),
-                    child: Text(
-                      'Reset filters',
-                      style: Common.getWizardButtonTextStyle(),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
                     style: Common.getWizardSubmitButtonStyle().copyWith(
                       padding: const WidgetStatePropertyAll(
                         EdgeInsets.symmetric(horizontal: 8, vertical: 14),
@@ -347,6 +328,25 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: Text(
                       'Apply filters',
                       style: Common.getWizardSubmitButtonTextStyle(),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: Common.getWizardButtonStyle().copyWith(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                      ),
+                    ),
+                    onPressed: () => setState(() {
+                      first = '';
+                      second = '';
+                    }),
+                    child: Text(
+                      'Reset filters',
+                      style: Common.getWizardButtonTextStyle(),
                       textAlign: TextAlign.center,
                     ),
                   ),
