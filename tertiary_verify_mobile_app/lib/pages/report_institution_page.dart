@@ -17,6 +17,8 @@ class ReportInstitutionPage extends StatefulWidget {
 
 class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationStarted = false;
+  bool _submitting = false;
   late TextEditingController _nameController;
   late TextEditingController _surnameController;
   late TextEditingController _emailController;
@@ -40,9 +42,10 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
     'Mpumalanga',
     'North West',
     'Northern Cape',
-    'Western Cape'
+    'Western Cape',
   ];
   String _province = '';
+  String _provinceInput = '';
   int _currentPageIndex = 0;
   bool _isProvinceSelected = false;
 
@@ -84,62 +87,81 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
   }
 
   Future<void> _submitForm() async {
-    final sessionProvider = Provider.of<SessionProvider>(context, listen: false);
+    if (_submitting) return;
+    final sessionProvider = Provider.of<SessionProvider>(
+      context,
+      listen: false,
+    );
     TertiaryVerifyService.saveStatistic(
-        title: 'Report Institution',
-        description: 'Report Institution, Submit Button Clicked',
-        sessionId: sessionProvider.sessionId);
+      title: 'Report Institution',
+      description: 'Report Institution, Submit Button Clicked',
+      sessionId: sessionProvider.sessionId,
+    );
 
+    setState(() => _validationStarted = true);
     if (_formKey.currentState!.validate()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _submitting = true);
       bool isSent = await TertiaryVerifyService.reportBogusInstitution(
-          userName: _nameController.text,
-          userSurname: _surnameController.text,
-          userEmail: _emailController.text,
-          userCellNumber: _cellController.text.trim(),
-          instName: _institutionController.text,
-          instKnownAs: _knownAsController.text,
-          instAddressLine1: _address1Controller.text,
-          instAddressLine2: _address2Controller.text,
-          instAddressLine3: _address3Controller.text,
-          provinceName: _province,
-          instSuburb: _suburbController.text,
-          instPostalCode: _postalCodeController.text,
-          additionalInfo: _additionalInfo.text);
+        userName: _nameController.text,
+        userSurname: _surnameController.text,
+        userEmail: _emailController.text,
+        userCellNumber: _cellController.text.trim(),
+        instName: _institutionController.text,
+        instKnownAs: _knownAsController.text,
+        instAddressLine1: _address1Controller.text,
+        instAddressLine2: _address2Controller.text,
+        instAddressLine3: _address3Controller.text,
+        provinceName: _province,
+        instSuburb: _suburbController.text,
+        instPostalCode: _postalCodeController.text,
+        additionalInfo: _additionalInfo.text,
+      );
 
+      if (!mounted) return;
       if (isSent) {
-        showModalBottomSheet(
+        await showModalBottomSheet<void>(
+          isScrollControlled: true,
+          isDismissible: false,
+          enableDrag: false,
           context: context,
           builder: (BuildContext context) {
             return const SuccessBottomSheet(
               title: "Institution reported",
-              message: "Thank you for reporting this institution. "
+              message:
+                  "Thank you for reporting this institution. "
                   "We appreciate your efforts in helping us maintain "
                   "the standards and legitimacy of institutions in our system. "
                   "An acknowledgement email will be sent to you shortly with "
                   "further information regarding your report.",
-              navTo: "home",
+              navTo: '',
               eventTitle: 'Report Institution',
               eventDesc:
                   "Success Bottom Sheet, Close Button Clicked On Report Institution Page",
             );
           },
         );
+        // Every dismissal path (including system back) leaves the completed form.
+        if (mounted) Common.goHome(context);
       } else {
-        showModalBottomSheet(
+        await showModalBottomSheet<void>(
+          isScrollControlled: true,
           context: context,
           builder: (BuildContext context) {
             return const FailureBottomSheet(
               title: "Service unavailable",
-              message: "We apologize for the inconvenience, but we "
+              message:
+                  "We apologize for the inconvenience, but we "
                   "are unable to submit your report at this time. "
                   "Please try again later or contact our support team for assistance.",
-              navTo: "home",
+              navTo: '',
               eventTitle: 'Report Institution',
               eventDesc:
                   "Failure Bottom Sheet, Close Button Clicked On Report Institution",
             );
           },
         );
+        if (mounted) setState(() => _submitting = false);
       }
     }
   }
@@ -147,308 +169,382 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
   @override
   Widget build(BuildContext context) {
     final sessionProvider = Provider.of<SessionProvider>(context);
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: Common.buildAppBar(context),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Common.buildFormCardHeader(
-              "Report Bogus Institution",
-              "We deploy all efforts to protect the private nature of your personal information.",
-              "assets/images/report.png",
-            ),
-            Container(
-              padding: const EdgeInsets.all(16.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_currentPageIndex == 0)
-                      const Text(
-                        'Personal details',
-                        style: TextStyle(
-                          fontSize: 25.0,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "DefaultFont",
-                          color: Common.primaryColor,
-                        ),
-                      ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 15.0),
-                    if (_currentPageIndex == 0)
-                      TextFormField(
-                        controller: _nameController,
-                        decoration:
-                            Common.buildInputDecoration('Name', 'Enter name'),
-                        validator: CommonValidator.validateName,
-                      ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
-                    if (_currentPageIndex == 0)
-                      TextFormField(
-                        controller: _surnameController,
-                        decoration: Common.buildInputDecoration(
-                            'Surname', 'Enter surname'),
-                        validator: CommonValidator.validateSurname,
-                      ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
-                    if (_currentPageIndex == 0)
-                      TextFormField(
-                        controller: _emailController,
-                        decoration: Common.buildInputDecoration(
-                            'Email address', 'Enter email address'),
-                        validator: CommonValidator.validateEmail,
-                      ),
-                    if (_currentPageIndex == 0) const SizedBox(height: 20),
-                    if (_currentPageIndex == 0)
-                      TextFormField(
-                        controller: _cellController,
-                        keyboardType: TextInputType.phone,
-                        decoration: Common.buildInputDecoration(
-                            'Cell number', 'Enter cell number'),
-                        validator: CommonValidator.validateCellNumber,
-                      ),
-                    if (_currentPageIndex == 1)
-                      const Text(
-                        'Institution details',
-                        style: TextStyle(
-                          fontSize: 25.0,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "DefaultFont",
-                          color: Common.primaryColor,
-                        ),
-                      ),
-                    if (_currentPageIndex == 1) const SizedBox(height: 8.0),
-                    if (_currentPageIndex == 1)
-                      TextFormField(
-                        controller: _institutionController,
-                        decoration: Common.buildInputDecoration(
-                            'Institution Name', 'Enter institution name'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter institution name';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 1) const SizedBox(height: 20),
-                    if (_currentPageIndex == 1)
-                      TextFormField(
-                        controller: _knownAsController,
-                        decoration: Common.buildInputDecoration(
-                            'Known as', 'Enter know as name'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter institution name';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 1) const SizedBox(height: 20),
-                    if (_currentPageIndex == 1)
-                      TextFormField(
-                        controller: _additionalInfo,
-                        decoration: Common.buildInputDecoration(
-                            'Additional Info', 'Enter additional information'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter additional information';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 2)
-                      const Text(
-                        'Institution address',
-                        style: TextStyle(
-                          fontSize: 25.0,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "DefaultFont",
-                          color: Common.primaryColor,
-                        ),
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 15.0),
-                    if (_currentPageIndex == 2)
-                      TextFormField(
-                        controller: _address1Controller,
-                        decoration: Common.buildInputDecoration(
-                            'Address line 1', 'Enter address line 1'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter address line 1';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 20),
-                    if (_currentPageIndex == 2)
-                      TextFormField(
-                        controller: _address2Controller,
-                        decoration: Common.buildInputDecoration(
-                            'Address line 2', 'Enter address line 2'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter address line 2';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 20),
-                    if (_currentPageIndex == 2)
-                      TextFormField(
-                        controller: _address3Controller,
-                        decoration: Common.buildInputDecoration(
-                            'Address line 3', 'Enter address line 3'),
-                        validator: (value) {
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 20),
-                    if (_currentPageIndex == 2)
-                      Autocomplete<String>(
-                        optionsBuilder: (textEditingValue) {
-                          return _provinces.where((option) => option
-                              .toLowerCase()
-                              .contains(textEditingValue.text.toLowerCase()));
-                        },
-                        onSelected: (String selection) {
-                          setState(() {
-                            _province = selection;
-                            _isProvinceSelected = true;
-                          });
-                        },
-                        fieldViewBuilder: (BuildContext context,
-                            TextEditingController textEditingController,
-                            FocusNode focusNode,
-                            VoidCallback onFieldSubmitted) {
-                          return Column(
-                            children: [
-                              TextFormField(
-                                  controller: textEditingController,
-                                  focusNode: focusNode,
-                                  onFieldSubmitted: (_) => onFieldSubmitted(),
-                                  decoration: InputDecoration(
-                                    hintText: 'Search for province',
-                                    labelText: 'Province',
-                                    filled: true,
-                                    fillColor: Colors.grey[50],
-                                    labelStyle: const TextStyle(
-                                      color: Common.primaryColor,
-                                      fontFamily: "DefaultFont",
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(
-                                          color: Colors.orange),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide:
-                                          const BorderSide(color: Colors.black),
-                                    ),
-                                  ),
-                                  validator: (value) {
-                                    if (!_isProvinceSelected) {
-                                      return 'Please select a province'; // Return the error message if institution is not selected
-                                    }
-                                    return null; // Return null if there are no validation errors
-                                  }),
-                            ],
-                          );
-                        },
-                        displayStringForOption: (option) => option,
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 20),
-                    if (_currentPageIndex == 2)
-                      TextFormField(
-                        controller: _suburbController,
-                        decoration: Common.buildInputDecoration(
-                            'Suburb/Area', 'Enter suburb/area'),
-                        validator: (value) {
-                          if (value == null ||
-                              value.isEmpty ||
-                              value.trim().isEmpty) {
-                            return 'Please enter suburb/area';
-                          }
-                          return null;
-                        },
-                      ),
-                    if (_currentPageIndex == 2) const SizedBox(height: 20),
-                    if (_currentPageIndex == 2)
-                      TextFormField(
-                        controller: _postalCodeController,
-                        decoration: Common.buildInputDecoration(
-                            'Postal code', 'Enter postal code'),
-                        validator: CommonValidator.validatePostalCode,
-                      ),
-                    const SizedBox(height: 16.0),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return PopScope(
+      canPop: !_submitting,
+      child: Scaffold(
+        appBar: Common.buildAppBar(context, navigationEnabled: !_submitting),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              Common.buildFormCardHeader(
+                "Report Bogus Institution",
+                "We deploy all efforts to protect the private nature of your personal information.",
+                "assets/images/report.png",
+              ),
+              Common.surface(
+                child: AbsorbPointer(
+                  absorbing: _submitting,
+                  child: Form(
+                    key: _formKey,
+                    autovalidateMode: _validationStarted
+                        ? AutovalidateMode.onUserInteraction
+                        : AutovalidateMode.disabled,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_currentPageIndex > 0)
-                          ElevatedButton(
-                            style: Common.getWizardButtonStyle(),
-                            onPressed: () {
-                              TertiaryVerifyService.saveStatistic(
-                                  title: 'Report Institution',
-                                  description:
-                                      'Report Institution, Previous Button Clicked',
-                                  sessionId: sessionProvider.sessionId);
-                              setState(() {
-                                _currentPageIndex--;
-                              });
-                            },
-                           child: Text(
-                              'PREVIOUS',
-                              style: Common.getWizardButtonTextStyle(),
+                        Common.stepProgress(_currentPageIndex, 3),
+                        if (_currentPageIndex == 0)
+                          const Text(
+                            'Personal details',
+                            style: TextStyle(
+                              fontSize: 21.0,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: "DefaultFont",
+                              color: Common.primaryColor,
                             ),
                           ),
-                        if (_currentPageIndex < 2)
-                          ElevatedButton(
-                            style: Common.getWizardButtonStyle(),
-                            onPressed: () {
-                              TertiaryVerifyService.saveStatistic(
-                                  title: 'Report Institution',
-                                  description:
-                                      'Report Institution, Next Button Clicked',
-                                  sessionId: sessionProvider.sessionId);
-                              if (_formKey.currentState!.validate()) {
-                                setState(() {
-                                  _currentPageIndex++;
-                                });
+                        if (_currentPageIndex == 0)
+                          const SizedBox(height: 14.0),
+                        if (_currentPageIndex == 0)
+                          TextFormField(
+                            controller: _nameController,
+                            decoration: Common.buildInputDecoration(
+                              'Name',
+                              'Enter name',
+                            ),
+                            validator: CommonValidator.validateName,
+                          ),
+                        if (_currentPageIndex == 0) const SizedBox(height: 14),
+                        if (_currentPageIndex == 0)
+                          TextFormField(
+                            controller: _surnameController,
+                            decoration: Common.buildInputDecoration(
+                              'Surname',
+                              'Enter surname',
+                            ),
+                            validator: CommonValidator.validateSurname,
+                          ),
+                        if (_currentPageIndex == 0) const SizedBox(height: 14),
+                        if (_currentPageIndex == 0)
+                          TextFormField(
+                            controller: _emailController,
+                            decoration: Common.buildInputDecoration(
+                              'Email address',
+                              'Enter email address',
+                            ),
+                            validator: CommonValidator.validateEmail,
+                          ),
+                        if (_currentPageIndex == 0) const SizedBox(height: 14),
+                        if (_currentPageIndex == 0)
+                          TextFormField(
+                            controller: _cellController,
+                            keyboardType: TextInputType.phone,
+                            decoration: Common.buildInputDecoration(
+                              'Cell number',
+                              'Enter cell number',
+                            ),
+                            validator: CommonValidator.validateCellNumber,
+                          ),
+                        if (_currentPageIndex == 1)
+                          const Text(
+                            'Institution details',
+                            style: TextStyle(
+                              fontSize: 21.0,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: "DefaultFont",
+                              color: Common.primaryColor,
+                            ),
+                          ),
+                        if (_currentPageIndex == 1)
+                          const SizedBox(height: 14.0),
+                        if (_currentPageIndex == 1)
+                          TextFormField(
+                            controller: _institutionController,
+                            decoration: Common.buildInputDecoration(
+                              'Institution Name',
+                              'Enter institution name',
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter institution name';
                               }
+                              return null;
                             },
-                            child: Text(
-                              'NEXT',
-                              style: Common.getWizardButtonTextStyle(),
+                          ),
+                        if (_currentPageIndex == 1) const SizedBox(height: 14),
+                        if (_currentPageIndex == 1)
+                          TextFormField(
+                            controller: _knownAsController,
+                            decoration: Common.buildInputDecoration(
+                              'Known as',
+                              'Enter know as name',
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter institution name';
+                              }
+                              return null;
+                            },
+                          ),
+                        if (_currentPageIndex == 1) const SizedBox(height: 14),
+                        if (_currentPageIndex == 1)
+                          TextFormField(
+                            controller: _additionalInfo,
+                            decoration: Common.buildInputDecoration(
+                              'Additional Info',
+                              'Enter additional information',
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter additional information';
+                              }
+                              return null;
+                            },
+                          ),
+                        if (_currentPageIndex == 2)
+                          const Text(
+                            'Institution address',
+                            style: TextStyle(
+                              fontSize: 21.0,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: "DefaultFont",
+                              color: Common.primaryColor,
                             ),
                           ),
                         if (_currentPageIndex == 2)
-                          ElevatedButton(
-                            style:  Common.getWizardSubmitButtonStyle(),
-                            onPressed: _submitForm,
-                            child: Text(
-                              'SUBMIT',
-                              style: Common.getWizardSubmitButtonTextStyle(),
+                          const SizedBox(height: 14.0),
+                        if (_currentPageIndex == 2)
+                          TextFormField(
+                            controller: _address1Controller,
+                            decoration: Common.buildInputDecoration(
+                              'Address line 1',
+                              'Enter address line 1',
                             ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter address line 1';
+                              }
+                              return null;
+                            },
                           ),
+                        if (_currentPageIndex == 2) const SizedBox(height: 14),
+                        if (_currentPageIndex == 2)
+                          TextFormField(
+                            controller: _address2Controller,
+                            decoration: Common.buildInputDecoration(
+                              'Address line 2',
+                              'Enter address line 2',
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter address line 2';
+                              }
+                              return null;
+                            },
+                          ),
+                        if (_currentPageIndex == 2) const SizedBox(height: 14),
+                        if (_currentPageIndex == 2)
+                          TextFormField(
+                            controller: _address3Controller,
+                            decoration: Common.buildInputDecoration(
+                              'Address line 3',
+                              'Enter address line 3',
+                            ),
+                            validator: (value) {
+                              return null;
+                            },
+                          ),
+                        if (_currentPageIndex == 2) const SizedBox(height: 14),
+                        if (_currentPageIndex == 2)
+                          Autocomplete<String>(
+                            initialValue: TextEditingValue(
+                              text: _provinceInput,
+                            ),
+                            optionsBuilder: (textEditingValue) {
+                              return _provinces.where(
+                                (option) => option.toLowerCase().contains(
+                                  textEditingValue.text.toLowerCase(),
+                                ),
+                              );
+                            },
+                            onSelected: (String selection) {
+                              setState(() {
+                                _province = selection;
+                                _provinceInput = selection;
+                                _isProvinceSelected = true;
+                              });
+                              if (_validationStarted) {
+                                _formKey.currentState?.validate();
+                              }
+                            },
+                            fieldViewBuilder:
+                                (
+                                  BuildContext context,
+                                  TextEditingController textEditingController,
+                                  FocusNode focusNode,
+                                  VoidCallback onFieldSubmitted,
+                                ) {
+                                  return Column(
+                                    children: [
+                                      TextFormField(
+                                        controller: textEditingController,
+                                        focusNode: focusNode,
+                                        onFieldSubmitted: (_) =>
+                                            onFieldSubmitted(),
+                                        onChanged: (value) {
+                                          _provinceInput = value;
+                                          _isProvinceSelected = false;
+                                          if (_validationStarted) {
+                                            _formKey.currentState?.validate();
+                                          }
+                                        },
+                                        decoration:
+                                            Common.buildInputDecoration(
+                                              'Province',
+                                              'Search for province',
+                                            ).copyWith(
+                                              prefixIcon: const Icon(
+                                                Icons.location_on_outlined,
+                                              ),
+                                            ),
+                                        validator: (value) {
+                                          if (!_isProvinceSelected ||
+                                              value != _province) {
+                                            return 'Please select a province'; // Return the error message if institution is not selected
+                                          }
+                                          return null; // Return null if there are no validation errors
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                },
+                            displayStringForOption: (option) => option,
+                            optionsViewBuilder:
+                                (context, onSelected, options) =>
+                                    Common.autocompleteOptions<String>(
+                                      field: 'Province',
+                                      options: options,
+                                      onSelected: onSelected,
+                                      title: (option) => option,
+                                      leading: (_) => const Icon(
+                                        Icons.location_on_outlined,
+                                        color: Common.primaryColor,
+                                      ),
+                                    ),
+                          ),
+                        if (_currentPageIndex == 2) const SizedBox(height: 14),
+                        if (_currentPageIndex == 2)
+                          TextFormField(
+                            controller: _suburbController,
+                            decoration: Common.buildInputDecoration(
+                              'Suburb/Area',
+                              'Enter suburb/area',
+                            ),
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.trim().isEmpty) {
+                                return 'Please enter suburb/area';
+                              }
+                              return null;
+                            },
+                          ),
+                        if (_currentPageIndex == 2) const SizedBox(height: 14),
+                        if (_currentPageIndex == 2)
+                          TextFormField(
+                            controller: _postalCodeController,
+                            keyboardType: TextInputType.number,
+                            decoration: Common.buildInputDecoration(
+                              'Postal code',
+                              'Enter postal code',
+                            ),
+                            validator: CommonValidator.validatePostalCode,
+                          ),
+                        const SizedBox(height: 16.0),
+                        Row(
+                          mainAxisAlignment: _currentPageIndex == 0
+                              ? MainAxisAlignment.end
+                              : MainAxisAlignment.spaceBetween,
+                          children: [
+                            if (_currentPageIndex > 0)
+                              ElevatedButton(
+                                style: Common.getWizardButtonStyle(),
+                                onPressed: _submitting
+                                    ? null
+                                    : () {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                        TertiaryVerifyService.saveStatistic(
+                                          title: 'Report Institution',
+                                          description:
+                                              'Report Institution, Previous Button Clicked',
+                                          sessionId: sessionProvider.sessionId,
+                                        );
+                                        setState(() {
+                                          _currentPageIndex--;
+                                          _validationStarted = false;
+                                        });
+                                      },
+                                child: Text(
+                                  'PREVIOUS',
+                                  style: Common.getWizardButtonTextStyle(),
+                                ),
+                              ),
+                            if (_currentPageIndex < 2)
+                              ElevatedButton(
+                                style: Common.getWizardSubmitButtonStyle(),
+                                onPressed: () {
+                                  TertiaryVerifyService.saveStatistic(
+                                    title: 'Report Institution',
+                                    description:
+                                        'Report Institution, Next Button Clicked',
+                                    sessionId: sessionProvider.sessionId,
+                                  );
+                                  setState(() => _validationStarted = true);
+                                  if (_formKey.currentState!.validate()) {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    setState(() {
+                                      _validationStarted = false;
+                                      _currentPageIndex++;
+                                    });
+                                  }
+                                },
+                                child: Text(
+                                  'NEXT',
+                                  style:
+                                      Common.getWizardSubmitButtonTextStyle(),
+                                ),
+                              ),
+                            if (_currentPageIndex == 2)
+                              ElevatedButton(
+                                style: Common.getWizardSubmitButtonStyle(),
+                                onPressed: _submitting ? null : _submitForm,
+                                child: Text(
+                                  'SUBMIT',
+                                  style:
+                                      Common.getWizardSubmitButtonTextStyle(),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

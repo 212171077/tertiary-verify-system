@@ -2,6 +2,7 @@ import 'package:validators/validators.dart' as validator;
 
 class CommonValidator {
   static String? validateFullName(String? value) {
+    value = value?.trim();
     if (value == null || value.isEmpty) {
       return 'Please enter your full name';
     }
@@ -19,11 +20,13 @@ class CommonValidator {
   }
 
   static String? validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter email address';
     }
-    final emailRegex = RegExp(r'^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$');
-    if (!emailRegex.hasMatch(value)) {
+    // Support standard plus-addressing and longer modern domain suffixes.
+    // Do not accept surrounding whitespace here: reporting forms send the
+    // email verbatim, and their backend requires a valid email address.
+    if (value != value.trim() || !validator.isEmail(value)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -34,7 +37,7 @@ class CommonValidator {
     if (value == null || value.isEmpty) {
       return 'Please enter cell number';
     }
-    final cellNumberRegex = RegExp(r'^(\\+27|0)[6-8]\d{8}$');
+    final cellNumberRegex = RegExp(r'^(\+27|0)[6-8]\d{8}$');
     if (!cellNumberRegex.hasMatch(value)) {
       return 'Please enter a valid South African cell number';
     }
@@ -42,7 +45,7 @@ class CommonValidator {
   }
 
   static String? validateMessage(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Please enter a message';
     }
     if (value.length > 500) {
@@ -76,8 +79,7 @@ class CommonValidator {
     return null;
   }
 
-
-  static String?  validateSurname(String? value) {
+  static String? validateSurname(String? value) {
     if (value == null) {
       return 'Please enter your surname';
     }
@@ -109,14 +111,11 @@ class CommonValidator {
       return 'Please enter suburb';
     }
     // Check if postal code matches the pattern
-    final RegExp pattern = RegExp(r'\d{4}');
+    final RegExp pattern = RegExp(r'^\d{4}$');
     if (!pattern.hasMatch(instPostalCode)) {
       return 'Invalid suburb code. Please enter a valid South African suburb code.';
     }
 
     return null;
   }
-
-
-
 }
