@@ -6,6 +6,10 @@ import 'package:tertiary_verify/service/session_provider.dart';
 import '../model/course_detail.dart';
 import '../model/institution.dart';
 import '../service/tertiary_verify_service.dart';
+import 'directory_filters.dart';
+import 'directory_cache_notice.dart';
+import 'saved_items_page.dart';
+import '../service/saved_items.dart';
 
 class SearchCourse extends StatefulWidget {
   const SearchCourse({super.key});
@@ -19,6 +23,7 @@ class _SearchCourseState extends State<SearchCourse> {
   List<CourseDetail> items = [];
   bool _isLoading = true;
   bool _loadFailed = false;
+  DateTime? _cachedAt;
 
   // create a text controller for the search input field
   final TextEditingController _searchController = TextEditingController();
@@ -26,16 +31,57 @@ class _SearchCourseState extends State<SearchCourse> {
   // create a filtered list that will change based on the search input
   List<CourseDetail> _filteredList = [];
 
-  // function to filter the list based on the search input
+  DirectoryFilters _filters = const DirectoryFilters();
+  bool _initializedQuery = false;
+  SavedItem? _savedSelection;
+
   void _filterList(String value) {
+    if (_savedSelection != null && value != _savedSelection!.name.trim()) {
+      _savedSelection = null;
+    }
+    setState(
+      () => _filteredList = filterCourses(
+        items,
+        value,
+        _filters,
+        exactSavedName: _savedSelection?.name,
+      ),
+    );
+  }
+
+  void _applyFilters(DirectoryFilters filters) {
     setState(() {
-      _filteredList = items.where((item) {
-        final lowerCaseValue = value.trim().toLowerCase();
-        return item.name.toLowerCase().contains(lowerCaseValue) ||
-            item.type.toLowerCase().contains(lowerCaseValue) ||
-            item.level.toLowerCase().contains(lowerCaseValue);
-      }).toList();
+      _savedSelection = null;
+      _filters = filters;
+      _filteredList = filterCourses(items, _searchController.text, _filters);
     });
+  }
+
+  Future<void> _openFilters() async {
+    final selected = await showDirectoryFilters(
+      context,
+      current: _filters,
+      firstLabel: 'Qualification type',
+      secondLabel: 'NQF level',
+      firstOptions: directoryFilterOptions(items.map((item) => item.type)),
+      secondOptions: directoryFilterOptions(items.map((item) => item.level)),
+    );
+    if (mounted && selected != null) _applyFilters(selected);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initializedQuery) return;
+    _initializedQuery = true;
+    final query = ModalRoute.of(context)?.settings.arguments;
+    if (query is SavedItem && query.kind == 'course') {
+      _savedSelection = query;
+      _filters = DirectoryFilters(first: query.type, second: query.level);
+      _searchController.text = query.name.trim();
+    } else if (query is String && query.trim().isNotEmpty) {
+      _searchController.text = query.trim();
+    }
   }
 
   @override
@@ -55,11 +101,13 @@ class _SearchCourseState extends State<SearchCourse> {
     setState(() {
       _isLoading = true;
       _loadFailed = false;
+      _cachedAt = null;
     });
     try {
-      final result = await TertiaryVerifyService.fetchAccreditedCourses();
+      final snapshot = await TertiaryVerifyService.loadAccreditedCourses();
       if (!mounted) return;
-      items = result;
+      items = snapshot.items;
+      _cachedAt = snapshot.isCached ? snapshot.checkedAt : null;
       _filterList(_searchController.text);
       setState(() => _isLoading = false);
     } catch (_) {
@@ -80,17 +128,41 @@ class _SearchCourseState extends State<SearchCourse> {
       sessionId: session.sessionId,
     );
 
+    final viewport = MediaQuery.sizeOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final compactHeader =
+        viewport.height - MediaQuery.viewInsetsOf(context).bottom < 720 ||
+        (viewport.width < 390 && scale > 1.2) ||
+        _cachedAt != null;
     return Scaffold(
       appBar: Common.buildAppBar(context),
       body: SafeArea(
         child: Column(
           children: [
-            Common.buildHomeCard(
-              'Accredited Courses',
-              'Explore courses offered by registered institutions.',
-              'assets/images/search_course.png',
-            ),
+            if (compactHeader)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Accredited Courses', style: Common.heading),
+                ),
+              )
+            else
+              Common.buildHomeCard(
+                'Accredited Courses',
+                'Explore courses offered by registered institutions.',
+                'assets/images/search_course.png',
+              ),
             if (!_isLoading && !_loadFailed) ...[
+              if (_cachedAt != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: DirectoryCacheNotice(
+                    checkedAt: _cachedAt,
+                    compact: true,
+                    onRetry: fetchCourseDetails,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                 child: TextField(
@@ -108,7 +180,7 @@ class _SearchCourseState extends State<SearchCourse> {
                           context,
                           title: 'Search Information',
                           message:
-                              'Search by course name, course type or course level to filter your results.',
+                              'Search by course name, course type or course level. Use Filters to narrow results by qualification type and NQF level.',
                           onClose: () => track(
                             'Search Course Info Dialog, OK button Clicked',
                           ),
@@ -118,7 +190,13 @@ class _SearchCourseState extends State<SearchCourse> {
                   ),
                 ),
               ),
-              Common.resultsCount(_filteredList.length, 'course'),
+              DirectoryFilterBar(
+                resultCount: _filteredList.length,
+                singular: 'course',
+                filters: _filters,
+                onOpen: _openFilters,
+                onClear: () => _applyFilters(const DirectoryFilters()),
+              ),
             ],
             Expanded(
               child: _isLoading
@@ -126,9 +204,13 @@ class _SearchCourseState extends State<SearchCourse> {
                   : _loadFailed
                   ? Common.buildLoadError(fetchCourseDetails)
                   : _filteredList.isEmpty
-                  ? Common.emptyState(
-                      'Course not found',
-                      'Try a different course name, qualification type or level.',
+                  ? Center(
+                      child: SingleChildScrollView(
+                        child: Common.emptyState(
+                          'Course not found',
+                          'Try a different course name or clear your filters.',
+                        ),
+                      ),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.only(top: 4, bottom: 18),
@@ -170,6 +252,17 @@ class _SearchCourseState extends State<SearchCourse> {
                             },
                             children: [
                               const Divider(height: 16),
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Save for later',
+                                      style: Common.label,
+                                    ),
+                                  ),
+                                  BookmarkButton.course(item),
+                                ],
+                              ),
                               CourseInstitutionPreview(
                                 courseName: item.name,
                                 institutions: item.institutions,

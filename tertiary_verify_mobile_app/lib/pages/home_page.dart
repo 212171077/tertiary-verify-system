@@ -27,6 +27,8 @@ class HomePage extends StatelessWidget {
       HomeOption('Report Course', Icons.flag_outlined, 'report_course'),
       HomeOption('Contact us', Icons.mail_outline_rounded, 'contact_us'),
       HomeOption('Check Status', Icons.fact_check_outlined, 'check_status'),
+      HomeOption('Saved items', Icons.bookmarks_outlined, 'saved_items'),
+      HomeOption('My reports', Icons.receipt_long_outlined, 'my_reports'),
     ];
     const descriptions = [
       'Check institution accreditation',
@@ -35,6 +37,8 @@ class HomePage extends StatelessWidget {
       'Flag a suspicious course',
       'Get help or share feedback',
       'Track a submitted report',
+      'Revisit your shortlist',
+      'View your submitted references',
     ];
 
     return Scaffold(

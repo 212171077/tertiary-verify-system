@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher_string.dart';
 
 import '../model/institution.dart';
 import '../service/tertiary_verify_service.dart';
+import 'directory_filters.dart';
+import 'directory_cache_notice.dart';
+import 'saved_items_page.dart';
 
 class SearchInstitution extends StatefulWidget {
   const SearchInstitution({super.key});
@@ -19,6 +22,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
   List<Institution> items = [];
   bool _isLoading = true;
   bool _loadFailed = false;
+  DateTime? _cachedAt;
 
   // create a text controller for the search input field
   final TextEditingController _searchController = TextEditingController();
@@ -26,18 +30,45 @@ class _SearchInstitutionState extends State<SearchInstitution> {
   // create a filtered list that will change based on the search input
   List<Institution> _filteredList = [];
 
+  DirectoryFilters _filters = const DirectoryFilters();
+  bool _initializedQuery = false;
+
   void _filterList(String value) {
+    setState(() => _filteredList = filterInstitutions(items, value, _filters));
+  }
+
+  void _applyFilters(DirectoryFilters filters) {
     setState(() {
-      _filteredList = items.where((item) {
-        final lowerCaseValue = value.trim().toLowerCase();
-        return item.name.toLowerCase().contains(lowerCaseValue) ||
-            item.knownAs.toLowerCase().contains(lowerCaseValue) ||
-            item.accreditedNumber.toLowerCase().contains(lowerCaseValue) ||
-            item.addressList.any(
-              (address) => address.toLowerCase().contains(lowerCaseValue),
-            );
-      }).toList();
+      _filters = filters;
+      _filteredList = filterInstitutions(
+        items,
+        _searchController.text,
+        _filters,
+      );
     });
+  }
+
+  Future<void> _openFilters() async {
+    final selected = await showDirectoryFilters(
+      context,
+      current: _filters,
+      firstLabel: 'Province',
+      secondLabel: 'Accreditation status',
+      firstOptions: southAfricanProvinces,
+      secondOptions: const ['Approved', 'Provisionally approved'],
+    );
+    if (mounted && selected != null) _applyFilters(selected);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initializedQuery) return;
+    _initializedQuery = true;
+    final query = ModalRoute.of(context)?.settings.arguments;
+    if (query is String && query.trim().isNotEmpty) {
+      _searchController.text = query.trim();
+    }
   }
 
   @override
@@ -57,11 +88,13 @@ class _SearchInstitutionState extends State<SearchInstitution> {
     setState(() {
       _isLoading = true;
       _loadFailed = false;
+      _cachedAt = null;
     });
     try {
-      final result = await TertiaryVerifyService.fetchAccreditedInstitutions();
+      final snapshot = await TertiaryVerifyService.loadAccreditedInstitutions();
       if (!mounted) return;
-      items = result;
+      items = snapshot.items;
+      _cachedAt = snapshot.isCached ? snapshot.checkedAt : null;
       _filterList(_searchController.text);
       setState(() => _isLoading = false);
     } catch (_) {
@@ -82,17 +115,41 @@ class _SearchInstitutionState extends State<SearchInstitution> {
       sessionId: session.sessionId,
     );
 
+    final viewport = MediaQuery.sizeOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final compactHeader =
+        viewport.height - MediaQuery.viewInsetsOf(context).bottom < 720 ||
+        (viewport.width < 390 && scale > 1.2) ||
+        _cachedAt != null;
     return Scaffold(
       appBar: Common.buildAppBar(context),
       body: SafeArea(
         child: Column(
           children: [
-            Common.buildHomeCard(
-              'Accredited Institutions',
-              'Verify institutions registered with the Department of Higher Education and Training.',
-              'assets/images/search_inst.png',
-            ),
+            if (compactHeader)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Accredited Institutions', style: Common.heading),
+                ),
+              )
+            else
+              Common.buildHomeCard(
+                'Accredited Institutions',
+                'Verify institutions registered with the Department of Higher Education and Training.',
+                'assets/images/search_inst.png',
+              ),
             if (!_isLoading && !_loadFailed) ...[
+              if (_cachedAt != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: DirectoryCacheNotice(
+                    checkedAt: _cachedAt,
+                    compact: true,
+                    onRetry: fetchInstitutions,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                 child: TextField(
@@ -110,7 +167,7 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                           context,
                           title: 'Search Information',
                           message:
-                              'Search by institution name, alternative name, accreditation number, province or address.',
+                              'Search by name, accreditation number or address. Use Filters to narrow results by province and accreditation status.',
                           onClose: () => track(
                             'Search Institution Info Dialog, OK button Clicked',
                           ),
@@ -120,7 +177,13 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                   ),
                 ),
               ),
-              Common.resultsCount(_filteredList.length, 'institution'),
+              DirectoryFilterBar(
+                resultCount: _filteredList.length,
+                singular: 'institution',
+                filters: _filters,
+                onOpen: _openFilters,
+                onClear: () => _applyFilters(const DirectoryFilters()),
+              ),
             ],
             Expanded(
               child: _isLoading
@@ -128,9 +191,13 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                   : _loadFailed
                   ? Common.buildLoadError(fetchInstitutions)
                   : _filteredList.isEmpty
-                  ? Common.emptyState(
-                      'Institution not found',
-                      'Try a different institution name or accreditation number.',
+                  ? Center(
+                      child: SingleChildScrollView(
+                        child: Common.emptyState(
+                          'Institution not found',
+                          'Try a different institution name or clear your filters.',
+                        ),
+                      ),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.only(top: 4, bottom: 18),
@@ -183,6 +250,17 @@ class _SearchInstitutionState extends State<SearchInstitution> {
                             },
                             children: [
                               const Divider(height: 16),
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Save for later',
+                                      style: Common.label,
+                                    ),
+                                  ),
+                                  BookmarkButton.institution(item),
+                                ],
+                              ),
                               _InstitutionQuickDetails(item: item),
                               const SizedBox(height: 10),
                               LayoutBuilder(

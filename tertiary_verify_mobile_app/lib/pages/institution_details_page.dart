@@ -7,6 +7,9 @@ import '../model/course.dart';
 import '../model/institution.dart';
 import '../service/tertiary_verify_service.dart';
 import 'common.dart';
+import 'directory_cache_notice.dart';
+import 'saved_items_page.dart';
+import 'verification_card.dart';
 
 class InstitutionDetailsPage extends StatefulWidget {
   const InstitutionDetailsPage({super.key});
@@ -20,6 +23,8 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
   List<Course> items = [];
   bool _isLoading = true;
   bool _loadFailed = false;
+  bool _cachedCourses = false;
+  DateTime? _coursesCheckedAt;
   Institution? institution;
 
   // create a text controller for the search input field
@@ -61,13 +66,15 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
     setState(() {
       _isLoading = true;
       _loadFailed = false;
+      _cachedCourses = false;
+      _coursesCheckedAt = null;
     });
     try {
-      final result = await TertiaryVerifyService.fetchInstitutionCourses(
-        instID,
-      );
+      final result = await TertiaryVerifyService.loadInstitutionCourses(instID);
       if (!mounted) return;
-      items = result;
+      items = result.items;
+      _cachedCourses = result.isCached;
+      _coursesCheckedAt = result.checkedAt;
       _filterList(_searchController.text);
       setState(() => _isLoading = false);
     } catch (_) {
@@ -101,14 +108,30 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _InstitutionProfile(item: item),
+                  if (TertiaryVerifyService.isCachedInstitution(item))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DirectoryCacheNotice(
+                        checkedAt: TertiaryVerifyService.directoryCheckedAtFor(
+                          item,
+                        ),
+                      ),
+                    ),
                   Common.surface(
                     padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Institution Details',
-                          style: Common.heading,
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Institution Details',
+                                style: Common.heading,
+                              ),
+                            ),
+                            BookmarkButton.institution(item),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         _AccreditationSummary(
@@ -128,6 +151,26 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                               ),
                             );
                           },
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('share-verification-details'),
+                          icon: const Icon(Icons.ios_share_rounded, size: 18),
+                          label: const Text('Share verification details'),
+                          onPressed: () => VerificationSharing.open(
+                            context,
+                            snapshot: VerificationSnapshot(
+                              institution: item,
+                              checkedAt:
+                                  TertiaryVerifyService.directoryCheckedAtFor(
+                                    item,
+                                  ),
+                              isCached:
+                                  TertiaryVerifyService.isCachedInstitution(
+                                    item,
+                                  ),
+                            ),
+                          ),
                         ),
                         if (item.showApplyLink) ...[
                           const SizedBox(height: 12),
@@ -199,6 +242,14 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                       style: Common.heading,
                     ),
                   ),
+                  if (_cachedCourses)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DirectoryCacheNotice(
+                        checkedAt: _coursesCheckedAt,
+                        onRetry: () => fetchInstitutionCourses(item.id),
+                      ),
+                    ),
                   if (!_isLoading && !_loadFailed) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),

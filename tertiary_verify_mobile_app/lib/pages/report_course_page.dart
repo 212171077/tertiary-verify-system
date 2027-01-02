@@ -7,6 +7,8 @@ import 'package:tertiary_verify/validator/common_validator.dart';
 import '../model/course.dart';
 import '../model/institution.dart';
 import '../service/tertiary_verify_service.dart';
+import '../service/report_history.dart';
+import '../service/report_submission_service.dart';
 import 'common.dart';
 import 'failure_bottom_sheet.dart';
 
@@ -121,7 +123,7 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
         courseDesc = _courseController.text.trim();
       }
 
-      bool isSent = await TertiaryVerifyService.reportBogusCourse(
+      final submission = await ReportSubmissionService.reportBogusCourse(
         userName: _nameController.text,
         userSurname: _surnameController.text,
         userEmail: _emailController.text,
@@ -136,22 +138,24 @@ class _ReportCoursePageState extends State<ReportCoursePage> {
         additionalInfo: _additionalInfoController.text.trim(),
       );
 
+      final remembered = await submission.remember(ReportKind.course);
       if (!mounted) return;
-      if (isSent) {
+      if (submission.success) {
         await showModalBottomSheet<void>(
           isScrollControlled: true,
           isDismissible: false,
           enableDrag: false,
           context: context,
           builder: (BuildContext context) {
-            return const SuccessBottomSheet(
+            return SuccessBottomSheet(
               title: "Bogus course reported",
               message:
                   "Thank you for reporting this bogus course. "
                   "We appreciate your efforts in helping us maintain "
                   "the standards and legitimacy of institutions in our system. "
                   "An acknowledgement email will be sent to you shortly with "
-                  "further information regarding your report.",
+                  "further information regarding your report."
+                  "${submission.confirmation(remembered: remembered)}",
               navTo: '',
               eventTitle: 'Report course',
               eventDesc:

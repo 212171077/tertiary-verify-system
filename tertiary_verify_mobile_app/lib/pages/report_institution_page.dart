@@ -4,6 +4,8 @@ import 'package:tertiary_verify/pages/success_bottom_sheet.dart';
 import 'package:tertiary_verify/service/session_provider.dart';
 
 import '../service/tertiary_verify_service.dart';
+import '../service/report_history.dart';
+import '../service/report_submission_service.dart';
 import '../validator/common_validator.dart';
 import 'common.dart';
 import 'failure_bottom_sheet.dart';
@@ -102,7 +104,7 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
     if (_formKey.currentState!.validate()) {
       FocusManager.instance.primaryFocus?.unfocus();
       setState(() => _submitting = true);
-      bool isSent = await TertiaryVerifyService.reportBogusInstitution(
+      final submission = await ReportSubmissionService.reportBogusInstitution(
         userName: _nameController.text,
         userSurname: _surnameController.text,
         userEmail: _emailController.text,
@@ -118,22 +120,24 @@ class _ReportInstitutionPageState extends State<ReportInstitutionPage> {
         additionalInfo: _additionalInfo.text,
       );
 
+      final remembered = await submission.remember(ReportKind.institution);
       if (!mounted) return;
-      if (isSent) {
+      if (submission.success) {
         await showModalBottomSheet<void>(
           isScrollControlled: true,
           isDismissible: false,
           enableDrag: false,
           context: context,
           builder: (BuildContext context) {
-            return const SuccessBottomSheet(
+            return SuccessBottomSheet(
               title: "Institution reported",
               message:
                   "Thank you for reporting this institution. "
                   "We appreciate your efforts in helping us maintain "
                   "the standards and legitimacy of institutions in our system. "
                   "An acknowledgement email will be sent to you shortly with "
-                  "further information regarding your report.",
+                  "further information regarding your report."
+                  "${submission.confirmation(remembered: remembered)}",
               navTo: '',
               eventTitle: 'Report Institution',
               eventDesc:

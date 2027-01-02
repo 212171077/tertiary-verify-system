@@ -3,6 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import '../test_driver/screenshot_server.dart';
 
+// The shared Flutter test configuration installs a mock HttpClient that
+// returns 400 for every request. Only this host-side suite needs actual HTTP
+// to exercise the screenshot server bound to 127.0.0.1. The base override
+// creates the real client without changing global widget-test HTTP isolation.
+class _LoopbackHttpOverrides extends HttpOverrides {}
+
 void main() {
   const runId = 'tv-e2e-1234567812345678';
   final png = base64Decode(
@@ -13,7 +19,8 @@ void main() {
   HttpServer? server;
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('tv-screenshot-test');
-    client = HttpClient();
+    client = _LoopbackHttpOverrides().createHttpClient(null)
+      ..findProxy = (_) => 'DIRECT';
   });
   tearDown(() async {
     client.close(force: true);

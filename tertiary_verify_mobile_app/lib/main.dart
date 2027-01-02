@@ -13,6 +13,8 @@ import 'package:tertiary_verify/pages/welcome.dart';
 import 'package:provider/provider.dart';
 import 'service/session_provider.dart';
 import 'pages/common.dart';
+import 'pages/saved_items_page.dart';
+import 'pages/my_reports_page.dart';
 
 // Import your SessionProvider class here
 
@@ -51,6 +53,8 @@ class MyApp extends StatelessWidget {
         "search_institution": (context) => const SearchInstitution(),
         "institution_details": (context) => const InstitutionDetailsPage(),
         "home": (context) => const HomePage(),
+        "saved_items": (context) => const SavedItemsPage(),
+        "my_reports": (context) => const MyReportsPage(),
         "contact_us": (context) => const ContactPage(),
         "check_status": (context) => const CheckStatusPage(),
         "report_institution": (context) => const ReportInstitutionPage(),

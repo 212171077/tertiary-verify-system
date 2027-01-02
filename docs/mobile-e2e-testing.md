@@ -91,7 +91,7 @@ production or web-only E2E runs.
 
 One fictional institution also has a working test-only Apply link to the local proxy’s `/demo-apply` page; the page explicitly accepts no actual applications.
 
-The full mobile suite now includes 15 integration scenarios and 65 named screen
+The full mobile suite now includes 17 integration scenarios and 73 named screen
 captures: the existing workflow and validation screenshots plus populated
 directory results, regional filters, multi-campus institutions, course-provider
 choices, the searchable full provider directory, the isolated demo application link, independently captured expanded institution/course details, and field-width-aligned institution, course and province dropdowns, failure/retry states, linked/manual course tracking, all four investigation statuses and directory-help dialogs. The standalone persistence check verifies
@@ -138,7 +138,7 @@ credentials, database, mail server or externally accessible website is used.
    guarded read-only database user. Finally clean up only this run.
 
 The normal mobile suite is unchanged without the flag; the ordinary web suite
-does not include the cross-platform spec. The optional mode requires all 68
+does not include the cross-platform spec. The optional mode requires all 76
 mobile screenshot checkpoints plus 12 browser/Mailpit screenshots. The single
 `test-results/mobile/tv-e2e-<run-id>/index.html` gallery links the Playwright
 HTML report, original and second mobile phase results and separate logs.
@@ -162,7 +162,7 @@ emulator until the final report is produced.
 
 All nine named routes, wizard steps, expanded results, empty states, help
 dialogs, validation, success and recoverable failure sheets are exercised.
-The exact 65 named screenshots are required by the live gallery; a
+The exact 73 named screenshots are required by the live gallery; a
 mistitled capture with the same number does not satisfy the check.
 
 Remaining platform verification: run on a smaller and newer/older supported
@@ -225,3 +225,37 @@ MySQL success on its own.
 
 
 
+
+### Student tools
+
+The live mobile run also opens both advanced filter sheets, bookmarks a real synthetic institution and course, checks native bookmark persistence, previews the verification card without sending anything externally, and simulates directory disconnection with the same isolated server identity to verify the saved-data warning. The My reports scenario reopens the three references from actual previous mobile submissions and checks that the tracking screen is prefilled. The gallery requires eight additional named captures (69–76). Cross-platform mode still runs all three web investigation updates and the final mobile rechecks.
+
+## Student features and local data safety
+
+- Institution filters match the province of any campus (the API provides it in
+  the final address component) and accreditation status. Courses filter by
+  qualification type and NQF level. The result count reflects all active filters
+  and the search term. Saved course reopening matches its name, type and level.
+- Bookmarks store only institution IDs/names or qualification identities on the
+  device (200 maximum). Opening a bookmark consults the available directory;
+  the bookmark itself is not an accreditation decision.
+- Report history stores only the server-issued reference, submission type and
+  timestamp. Android uses an app-private, no-backup AES-GCM file with Android
+  Keystore; iOS uses device-only Keychain. Old servers without a reference
+  still submit successfully; delivery via acknowledgement email is unchanged.
+  Removing local history does not delete a server report.
+- The verification card is a PNG with actual accreditation status/number,
+  validity dates and directory retrieval timestamp. It explicitly is not an
+  official certificate. Native sharing opens the OS chooser; WhatsApp appears
+  if installed. Copy details is a fallback. No external message is sent by tests.
+- The public-data cache is limited to 8 MiB, 30 days, and 50 detail lists plus
+  two catalogues. Cached directory results are labelled stale with the actual
+  successful retrieval time. Reconnect to check current accreditation. Reports,
+  contact messages, tracking responses and other writes are never queued/cached.
+  The cache and bookmark bridge use app-private files excluded from backup.
+- For manual device smoke testing, use a clean Android emulator and a physical
+  Android/iOS phone: save a bookmark, terminate/reopen the app, disconnect and
+  verify cached results, reconnect/refresh, submit a synthetic report against
+  the isolated stack and test secure history, preview/share the verification PNG
+  to a local app and cancel the chooser. Never submit synthetic reports in
+  production. Native bridge behavior is not covered by host widget mocks.
