@@ -74,6 +74,14 @@ const expected = [
   '63-fifty-providers-directory-bottom.png',
   '64-fifty-providers-filtered.png',
   '65-fifty-provider-selected-profile.png',
+  '69-institution-filter-sheet.png',
+  '70-verification-card.png',
+  '71-course-filter-sheet.png',
+  '72-saved-institutions.png',
+  '73-saved-courses.png',
+  '74-offline-directory.png',
+  '75-my-reports.png',
+  '76-saved-report-tracking.png',
 ];
 let webPngs = [];
 let missingWeb = [];

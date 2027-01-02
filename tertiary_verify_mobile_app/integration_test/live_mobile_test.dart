@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:tertiary_verify/service/tertiary_verify_service.dart';
+import 'package:tertiary_verify/service/saved_items.dart';
 import '../test/mobile_ui.dart';
 
 const runId = String.fromEnvironment('TV_E2E_RUN_ID');
@@ -720,4 +721,152 @@ void main() {
     await screen.shot('58-course-search-help');
     await screen.tap(screen.text('OK'));
   });
+  testWidgets(
+    'student directory filters, bookmarks, verification card and offline browsing',
+    (tester) async {
+      final screen = ui(tester);
+      await screen.openHome();
+      await screen.go('Search Institution');
+      await screen.wait(screen.field('Enter keyword...'));
+      await screen.enter('Enter keyword...', 'E2E Public Approved');
+      await screen.wait(screen.text('E2E Public Approved'));
+      await screen.tap(screen.text('Filters'));
+      await screen.wait(screen.text('Refine results'));
+      await screen.tap(
+        find.byKey(const ValueKey('filter-accreditation status')),
+      );
+      await screen.settle();
+      await screen.tap(screen.text('Approved').last);
+      await screen.shot('69-institution-filter-sheet');
+      await screen.tap(screen.text('Apply filters'));
+      expect(screen.text('Filters (1)'), findsOneWidget);
+      await screen.tap(
+        find.descendant(
+          of: find.byType(ExpansionTile),
+          matching: screen.text('E2E Public Approved'),
+        ),
+      );
+      await screen.tap(find.byTooltip('Save institution'));
+      await screen.settle();
+      final saved = SavedItemsStore();
+      await saved.load();
+      expect(
+        saved.items.any(
+          (item) =>
+              item.kind == 'institution' && item.name == 'E2E Public Approved',
+        ),
+        isTrue,
+      );
+      await screen.tap(screen.text('MORE INFO'));
+      await screen.wait(screen.text('Institution Details'));
+      await screen.tap(
+        find.byKey(const ValueKey('share-verification-details')),
+      );
+      await screen.wait(screen.text('INSTITUTION VERIFICATION SNAPSHOT'));
+      await screen.shot('70-verification-card');
+      Navigator.of(
+        tester.element(screen.text('INSTITUTION VERIFICATION SNAPSHOT')),
+      ).pop();
+      await screen.settle();
+      await screen.tap(find.byTooltip('Home'));
+      await screen.go('Search Course');
+      await screen.wait(screen.field('Enter course name...'));
+      await screen.enter('Enter course name...', 'E2E Public Course');
+      await screen.wait(screen.text('E2E Public Course'));
+      await screen.tap(screen.text('Filters'));
+      final catalogue = await TertiaryVerifyService.loadAccreditedCourses();
+      final selectedCourse = catalogue.items.firstWhere(
+        (course) => course.name == 'E2E Public Course',
+      );
+      await screen.tap(find.byKey(const ValueKey('filter-qualification type')));
+      await screen.settle();
+      await screen.tap(screen.text(selectedCourse.type).last);
+      await screen.shot('71-course-filter-sheet');
+      await screen.tap(screen.text('Apply filters'));
+      expect(screen.text('Filters (1)'), findsOneWidget);
+      await screen.tap(
+        find.descendant(
+          of: find.byType(ExpansionTile),
+          matching: screen.text('E2E Public Course'),
+        ),
+      );
+      await screen.tap(find.byTooltip('Save course'));
+      await screen.tap(find.byTooltip('Home'));
+      await screen.go('Saved items');
+      await screen.wait(screen.text('E2E Public Approved'));
+      await screen.shot('72-saved-institutions');
+      await screen.tap(screen.text('Courses (1)'));
+      await screen.wait(screen.text('E2E Public Course'));
+      await screen.shot('73-saved-courses');
+
+      // Fail only directory reads from the isolated API while retaining native
+      // persistence and the screenshot-service transport.
+      final originalGet = TertiaryVerifyService.directoryGet;
+      TertiaryVerifyService.directoryGet = (uri) async {
+        if (uri.path.endsWith('/find_accredited_institutions')) {
+          throw http.ClientException(
+            'Simulated directory connection loss',
+            uri,
+          );
+        }
+        return originalGet(uri);
+      };
+      try {
+        await screen.openHome();
+        await screen.go('Search Institution');
+        await screen.wait(find.byKey(const ValueKey('directory-cache-notice')));
+        await screen.enter('Enter keyword...', 'E2E Public Approved');
+        await screen.wait(screen.text('E2E Public Approved'));
+        await screen.shot('74-offline-directory');
+      } finally {
+        TertiaryVerifyService.directoryGet = originalGet;
+      }
+    },
+  );
+
+  testWidgets(
+    'my reports reopen actual report references saved by mobile submissions',
+    (tester) async {
+      final screen = ui(tester);
+      final references = [
+        await referenceFor(institutionEmail),
+        await referenceFor(linkedEmail),
+        await referenceFor(manualEmail),
+      ];
+      await screen.openHome();
+      await screen.go('My reports');
+      await screen.wait(screen.text('3 saved reports'));
+      await screen.shot('75-my-reports');
+      for (final reference in references.reversed) {
+        if (screen.text(reference).evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            screen.text(reference),
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        expect(screen.text(reference), findsOneWidget);
+      }
+      final institutionCard = find
+          .ancestor(
+            of: screen.text(references.first),
+            matching: find.byType(Card),
+          )
+          .first;
+      final track = find.descendant(
+        of: institutionCard,
+        matching: screen.text('TRACK REPORT'),
+      );
+      await screen.tap(track);
+      await screen.wait(screen.field('Reference Number'));
+      expect(
+        tester
+            .widget<TextField>(screen.field('Reference Number'))
+            .controller
+            ?.text,
+        references.first,
+      );
+      await screen.shot('76-saved-report-tracking');
+    },
+  );
 }

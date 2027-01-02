@@ -8,7 +8,9 @@ import '../service/tertiary_verify_service.dart';
 import 'failure_bottom_sheet.dart';
 
 class CheckStatusPage extends StatefulWidget {
-  const CheckStatusPage({super.key});
+  final String? initialReference;
+
+  const CheckStatusPage({super.key, this.initialReference});
 
   @override
   State<CheckStatusPage> createState() => _CheckStatusPageState();
@@ -61,6 +63,7 @@ class _CheckStatusPageState extends State<CheckStatusPage> {
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
+                        initialValue: widget.initialReference,
                         decoration:
                             Common.buildInputDecoration(
                               'Reference Number',
